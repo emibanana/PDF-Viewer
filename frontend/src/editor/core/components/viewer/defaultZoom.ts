@@ -4,7 +4,7 @@ import type { ViewerZoomSetting } from "@editor/services/preferencesService";
 
 /** Typed zoom is held to the range the zoom buttons step through. */
 export const MIN_ZOOM_PERCENT = 20;
-export const MAX_ZOOM_PERCENT = 500;
+export const MAX_ZOOM_PERCENT = 5000;
 
 /**
  * The zoom that resetting returns to. "auto" picks fit-to-width or a fixed

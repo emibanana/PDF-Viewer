@@ -17,7 +17,7 @@ import { patchEmbedpdfFontFallback } from "./embedpdfFontFallbackPatch.mts";
 
 const EXPECTED_VERSION = "2.15.1";
 const EXPECTED_ANNOTATION_VERSION = "2.15.1";
-const PATCH_REVISION = "7";
+const PATCH_REVISION = "8";
 const ENGINES_DIST =
   /[\\/]node_modules[\\/]@embedpdf[\\/]engines[\\/]dist[\\/]/;
 const ANNOTATION_DIST =
@@ -174,6 +174,22 @@ const ENGINE_EDITS: PatchSite[] = [
 ];
 
 const ANNOTATION_EDITS: PatchSite[] = [
+  {
+    name: "free text click placement",
+    edits: [
+      {
+        // A click-to-place text box centres on the click, so typing starts half a box to the
+        // right of where the user clicked. Anchoring its left edge on the click puts the first
+        // letter under the pointer; the box stays vertically centred on the click.
+        from: `        const { width, height } = clickConfig.defaultSize;
+        const rect = {
+          origin: { x: pos.x - width / 2, y: pos.y - height / 2 },`,
+        to: `        const { width, height } = clickConfig.defaultSize;
+        const rect = {
+          origin: { x: pos.x, y: pos.y - height / 2 },`,
+      },
+    ],
+  },
   {
     name: "appearance image blob URL lifetime",
     edits: [

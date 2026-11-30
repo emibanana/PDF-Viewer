@@ -65,7 +65,7 @@ Build tools and dependencies a PC may lack are installed per user, never machine
 - **Location:** `%USERPROFILE%\tools\<name>` (MSVC and the Windows SDK live in `tools\msvc`). Nothing is installed inside the repo, and no persistent PATH or registry changes are made.
 - **Installer:** a script under `scripts/windows/` in the repo (`install-msvc.py`: downloads only from Microsoft's VS manifest, checks SHA-256, extracts without admin, writes `setup_x64.bat`). It is idempotent, so rerunning repairs a partial install.
 - **Wiring:** `dev-env.ps1` at the repo root, dot-sourced, sets PATH/INCLUDE/LIB for the current PowerShell process only. It prefers a system Visual Studio Build Tools install and otherwise runs the installer on first use.
-- **Entrypoints:** every build script dot-sources `dev-env.ps1` (`frontend/scripts/build-msi-peruser.ps1`, and `Build and Install.cmd` through it), so running the normal build is the whole setup. Do the same in any new build script.
+- **Entrypoints:** every build script dot-sources `dev-env.ps1` (`frontend/scripts/build-msi.ps1`, and `Build and Install.cmd` through it), so running the normal build is the whole setup. Do the same in any new build script.
 - **Adding another tool:** same three parts (installer script in `scripts/windows/`, target `%USERPROFILE%\tools\<name>`, a block in `dev-env.ps1`).
 
 The one prerequisite is Python on PATH, needed only for the first MSVC install.

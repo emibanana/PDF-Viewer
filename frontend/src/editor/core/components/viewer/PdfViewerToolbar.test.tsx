@@ -241,8 +241,8 @@ describe("PdfViewerToolbar zoom controls", () => {
     const user = userEvent.setup();
     renderToolbar();
     await user.click(screen.getByTestId("viewer-zoom-input"));
-    await user.keyboard("5000{Enter}");
-    expect(viewer.value.zoomActions.setZoomLevel).toHaveBeenCalledWith(5);
+    await user.keyboard("9999{Enter}");
+    expect(viewer.value.zoomActions.setZoomLevel).toHaveBeenCalledWith(50);
   });
 
   it("leaves the zoom alone on Escape or on text that is not a number", async () => {

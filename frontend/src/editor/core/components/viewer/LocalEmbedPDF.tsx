@@ -1560,7 +1560,7 @@ export function LocalEmbedPDF({
       createPluginRegistration(ZoomPluginPackage, {
         defaultZoomLevel: ZoomMode.FitWidth,
         minZoom: 0.2,
-        maxZoom: 5.0,
+        maxZoom: 50,
       }),
 
       // Register tiling plugin (depends on Render, Scroll, Viewport)

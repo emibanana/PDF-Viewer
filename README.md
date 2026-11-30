@@ -126,7 +126,7 @@ You need:
   - nothing at all: `dev-env.ps1` (loaded by the build scripts) installs a per-user MSVC to `%USERPROFILE%\tools\msvc` on first use, no admin needed (requires Python once)
 - PowerShell (not Git Bash: its GNU `link` shadows the MSVC linker)
 
-To build the installer and install it in one step, double-click **`Build and Install.cmd`** at the repo root. It writes a per-user MSI to `frontend/src-tauri/target/release/bundle/msi/` and launches it.
+To build the installer and install it in one step, double-click **`Build and Install.cmd`** at the repo root. It writes two MSIs to `frontend/src-tauri/target/release/bundle/msi/`: `PDF-Viewer_<version>_x64_user.msi` (current user only, no admin prompt) and `PDF-Viewer_<version>_x64_system.msi` (all users, asks for admin), then launches the per-user one. `frontend/scripts/build-msi.ps1 -Scope user|system` builds just one.
 
 To run the app while developing, from `frontend/`:
 
