@@ -1,0 +1,108 @@
+version: '3'
+
+output: prefixed
+
+# Loaded for every task. Move any STIRLING_CHECK_JOBS override from root .env.local to .task/.env.local.
+dotenv: ['.task/.env.local', '.task/.env']
+
+includes:
+  frontend:
+    taskfile: .taskfiles/frontend.yml
+    dir: frontend
+  desktop:
+    taskfile: .taskfiles/desktop.yml
+    dir: frontend
+  pre-commit:
+    taskfile: .taskfiles/pre-commit.yml
+    dir: .
+
+tasks:
+  default:
+    desc: "List the most common commands"
+    silent: true
+    cmds:
+      - |
+        echo "Common commands (run 'task --list' to see all):"
+        echo ""
+        echo "  task dev            Start the frontend dev server (browser)"
+        echo "  task desktop:dev    Start the desktop app (same as 'npx tauri dev' in frontend/)"
+        echo "  task check          Quality gate (lint, typecheck, test, etc.)"
+
+  install:
+    desc: "Install all project dependencies"
+    cmds:
+      - task: frontend:install
+
+  dev:
+    desc: "Start the frontend dev server"
+    cmds:
+      - task: frontend:dev
+        vars: { OPEN: "true" }
+
+  build:
+    desc: "Build the frontend"
+    cmds:
+      - task: frontend:build
+
+  test:
+    desc: "Run all tests (frontend and Rust)"
+    cmds:
+      - task: frontend:test
+      - task: desktop:test
+
+  lint:
+    desc: "Run all linters"
+    cmds:
+      - task: frontend:lint
+      - task: desktop:lint
+      - task: comment-lint
+
+  comment-lint:
+    desc: "Check comment quality on the lines this branch adds"
+    aliases: [comments]
+    cmds:
+      - task: pre-commit:comment-lint
+        vars: { CLI_ARGS: '{{.CLI_ARGS}}' }
+
+  comment-lint:branch:
+    desc: "Check comment quality on everything this branch adds over its base"
+    cmds:
+      - task: pre-commit:comment-lint:branch
+        vars: { BASE: '{{.BASE}}' }
+
+  fix:
+    desc: "Auto-fix all components"
+    cmds:
+      - task: frontend:fix
+      - task: desktop:format
+
+  format:
+    desc: "Auto-fix formatting across all components"
+    cmds:
+      - task: frontend:format
+      - task: desktop:format
+
+  format:check:
+    desc: "Check formatting across all components"
+    cmds:
+      - task: frontend:format:check
+      - task: desktop:format:check
+
+  check:
+    desc: "Quick quality gate for local development"
+    cmds:
+      - task: frontend:check
+      - task: desktop:check
+
+  check:all:
+    desc: "Full quality gate"
+    cmds:
+      - task: frontend:check:all
+      - task: desktop:check
+
+  clean:
+    desc: "Clean all build artifacts"
+    cmds:
+      - task: frontend:clean
+      - task: desktop:clean
+      - task: pre-commit:clean
