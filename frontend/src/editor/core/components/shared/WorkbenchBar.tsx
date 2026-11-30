@@ -104,9 +104,6 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   const saveButton = useSaveButton({
     saver: workbenchSave.saver,
     targets: workbenchSave.targetStubs,
-    singleFile: currentView === "viewer",
-    onSaveLocalCopy: () => void workbenchSave.saveCopy(),
-    fileFor: workbenchSave.viewerFileFor,
   });
 
   const printAccess = usePdfAccess(activeFileId);
@@ -147,13 +144,13 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
     showsFileActions: !isCustomView,
     actionsDisabled,
     policyEnforcing,
-    saveLabel: saveButton.label ?? (currentView === "viewer" ? t("save", "Save") : t("workbenchBar.saveAll", "Save All")),
+    saveLabel: saveButton.label ?? t("save", "Save"),
     saveIconName: saveButton.icon ?? "save",
     saveUnsaved: saveButton.unsaved,
-    saveMenu: saveButton.menu,
     onPrint: canPrint ? handlePrint : undefined,
     printDisabledReason,
     onExport: () => void workbenchSave.save(),
+    onSaveAs: () => void workbenchSave.saveCopy(),
     onClose: handleClose,
   };
 

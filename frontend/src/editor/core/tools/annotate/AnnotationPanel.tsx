@@ -139,8 +139,6 @@ interface AnnotationPanelProps {
   redo: () => void;
   historyAvailability: { canUndo: boolean; canRedo: boolean };
   onClearDocumentAnnotations: () => boolean | Promise<boolean>;
-  onApplyChanges: () => void | Promise<void>;
-  applyDisabled: boolean;
 }
 
 // AnnotationPanel component extracted from Annotate.tsx to keep the main file smaller.
@@ -152,7 +150,6 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     useState(false);
   const [isClearingDocumentAnnotations, setIsClearingDocumentAnnotations] =
     useState(false);
-  const [isApplyingChanges, setIsApplyingChanges] = useState(false);
 
   const {
     activeTool,
@@ -176,8 +173,6 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     redo,
     historyAvailability,
     onClearDocumentAnnotations,
-    onApplyChanges,
-    applyDisabled,
   } = props;
 
   const {
@@ -369,7 +364,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
   }, [isMultiClickShape]);
 
   const handleConfirmClearDocumentAnnotations = async () => {
-    if (isClearingDocumentAnnotations || isApplyingChanges) {
+    if (isClearingDocumentAnnotations) {
       return;
     }
 
@@ -381,21 +376,6 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
       }
     } finally {
       setIsClearingDocumentAnnotations(false);
-    }
-  };
-
-  const handleApplyChangesClick = async () => {
-    if (isApplyingChanges || isClearingDocumentAnnotations || applyDisabled) {
-      return;
-    }
-
-    setIsApplyingChanges(true);
-    try {
-      await onApplyChanges();
-    } catch {
-      // The viewer-level save handler reports the failure to the user.
-    } finally {
-      setIsApplyingChanges(false);
     }
   };
 
@@ -1243,7 +1223,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
                   <ActionIcon
                     variant="tertiary"
                     size="lg"
-                    disabled={isApplyingChanges}
+                    disabled={false}
                     aria-label={t("annotation.moreActions", "More actions")}
                   >
                     <Icon name="ellipsis" size={20} />
@@ -1253,7 +1233,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
               <Menu.Dropdown>
                 <Menu.Item
                   color="red"
-                  disabled={isClearingDocumentAnnotations || isApplyingChanges}
+                  disabled={isClearingDocumentAnnotations}
                   leftSection={<Icon name="trash" size={18} />}
                   onClick={() => setIsClearDocumentModalOpen(true)}
                 >
@@ -1311,19 +1291,6 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
 
       {colorPickerComponent}
 
-      <Button
-        fullWidth
-        size="md"
-        disabled={
-          applyDisabled || isApplyingChanges || isClearingDocumentAnnotations
-        }
-        loading={isApplyingChanges}
-        onClick={() => void handleApplyChangesClick()}
-        style={{ marginTop: "0.75rem" }}
-      >
-        {t("annotation.saveChanges", "Save Changes")}
-      </Button>
-
       <SuggestedToolsSection />
 
       <Modal
@@ -1356,7 +1323,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
             <Button
               accent="danger"
               loading={isClearingDocumentAnnotations}
-              disabled={isApplyingChanges}
+              disabled={false}
               leftSection={<Icon name="trash" size={18} />}
               onClick={() => void handleConfirmClearDocumentAnnotations()}
             >

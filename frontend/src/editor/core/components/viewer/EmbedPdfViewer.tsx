@@ -2172,7 +2172,6 @@ const EmbedPdfViewerContent = ({
               isFormFillToolActive={isFormFillToolActive}
               hidden={!!pageTool?.hidesFormNotice}
               onApply={handleFormApply}
-              policyEnforcing={policyEnforcing}
             />
             <StampPlacementOverlay
               containerRef={pdfContainerRef}

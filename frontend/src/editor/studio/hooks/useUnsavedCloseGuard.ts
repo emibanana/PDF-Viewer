@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { useAllFiles } from "@editor/contexts/FileContext";
 import { isTauriRuntime } from "@editor/services/tauriFiles";
+import { hasUnsavedWork } from "@editor/services/unsavedWork";
 
 /** Names shown in the prompt; the rest are summarised so the dialog stays short. */
 const LISTED_NAMES = 5;
@@ -23,7 +24,8 @@ export function useUnsavedCloseGuard(): void {
     if (!isTauriRuntime()) return;
     const appWindow = getCurrentWindow();
     const unlisten = appWindow.onCloseRequested(async (event) => {
-      const names = unsavedNames.current;
+      // Edits an open editor has not committed yet are unsaved work too.
+      const names = unsavedNames.current.length > 0 ? unsavedNames.current : hasUnsavedWork() ? ["The open document"] : [];
       if (names.length === 0) return;
       event.preventDefault();
       const discard = await ask(unsavedPrompt(names), {

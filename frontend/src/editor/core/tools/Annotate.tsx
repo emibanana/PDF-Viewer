@@ -80,8 +80,7 @@ const isKnownAnnotationTool = (
 
 const Annotate = (_props: BaseToolProps) => {
   const { t } = useTranslation();
-  const { selectedTool, workbench, hasUnsavedChanges, setHasUnsavedChanges } =
-    useNavigation();
+  const { selectedTool, workbench, setHasUnsavedChanges } = useNavigation();
   const scopedFiles = useViewScopedFiles();
   usePdfAccess(undefined);
   const editableFiles = scopedFiles.filter((file) => {
@@ -109,7 +108,6 @@ const Annotate = (_props: BaseToolProps) => {
   const {
     getZoomState,
     registerImmediateZoomUpdate,
-    applyChanges,
     activeFileIndex,
     panActions,
     setCommentsSidebarVisible,
@@ -225,12 +223,6 @@ const Annotate = (_props: BaseToolProps) => {
     setShapeFillOpacity,
     setTextAlignment,
   } = styleActions;
-
-  const handleApplyChanges = useCallback(async () => {
-    if (applyChanges) {
-      await applyChanges();
-    }
-  }, [applyChanges]);
 
   // Deactivate all annotation tools when the Annotate component unmounts (e.g. switching to Sign tool).
   // The dep-change effect below only fires while mounted, so unmount needs its own cleanup.
@@ -855,8 +847,6 @@ const Annotate = (_props: BaseToolProps) => {
                 redo={redo}
                 historyAvailability={historyAvailability}
                 onClearDocumentAnnotations={handleClearDocumentAnnotations}
-                onApplyChanges={handleApplyChanges}
-                applyDisabled={!hasUnsavedChanges}
               />
             ),
           },

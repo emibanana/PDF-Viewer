@@ -5,13 +5,6 @@ import {
   WorkbenchBarButtonWithAction,
 } from "@editor/hooks/useWorkbenchBarButtons";
 import { Icon } from "@editor/ui/Icon";
-import { useFileActionTerminology } from "@editor/hooks/useFileActionTerminology";
-import { useFileActionIcons } from "@editor/hooks/useFileActionIcons";
-import { ActionIcon } from "@editor/ui/ActionIcon";
-import { Tooltip } from "@editor/components/shared/Tooltip";
-import styles from "@editor/components/pageTracks/PageTracks.module.css";
-import { SelectedPagesLayout } from "@editor/components/pageTracks/buildTrackFile";
-import { DownloadSelectedPagesMenu } from "@editor/components/pageTracks/DownloadSelectedPagesMenu";
 import {
   SelectByNumberPopover,
   SelectByNumberPopoverProps,
@@ -22,8 +15,6 @@ export interface PageTracksBarParams {
   selectedCount: number;
   canUndo: boolean;
   canRedo: boolean;
-  isDirty: boolean;
-  saving: boolean;
   wrap: boolean;
   onToggleWrap: () => void;
   canZoomIn: boolean;
@@ -42,12 +33,8 @@ export interface PageTracksBarParams {
   onInsertBlankAfter: () => void;
   onSplitAfter: () => void;
   onDuplicate: () => void;
-  downloadingSelection: boolean;
-  /** Downloads the selected pages without saving the edits. */
-  onDownloadSelected: (layout: SelectedPagesLayout) => void;
   onUndo: () => void;
   onRedo: () => void;
-  onSave: () => void;
 }
 
 export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
@@ -56,8 +43,6 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
     selectedCount,
     canUndo,
     canRedo,
-    isDirty,
-    saving,
     wrap,
     onToggleWrap,
     canZoomIn,
@@ -71,15 +56,10 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
     onInsertBlankAfter,
     onSplitAfter,
     onDuplicate,
-    downloadingSelection,
-    onDownloadSelected,
     onUndo,
     onRedo,
-    onSave,
   } = params;
   const { t } = useTranslation();
-  const terminology = useFileActionTerminology();
-  const fileActionIcons = useFileActionIcons();
 
   const labels = {
     wrap: t("pageTracks.wrap.label", "Wrap pages"),
@@ -98,9 +78,6 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
     ),
     deleteSelected: t("pageTracks.deleteSelected", "Delete selected pages"),
     duplicate: t("pageTracks.duplicateSelected", "Duplicate selected pages"),
-    downloadSelected: terminology.downloadSelectedPages,
-    downloadEachPage: terminology.downloadEachPage,
-    downloadAsOneFile: terminology.downloadAsOneFile,
     insertBlankAfter: t(
       "pageTracks.insertBlankAfterSelected",
       "Insert blank pages after selected pages",
@@ -111,12 +88,10 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
     ),
     undo: t("pageTracks.undo", "Undo"),
     redo: t("pageTracks.redo", "Redo"),
-    save: t("pageTracks.saveChanges", "Save changes to all files"),
   };
 
   const hasPages = totalPages > 0;
   const hasSelection = selectedCount > 0;
-  const multipleSelected = selectedCount > 1;
   const allSelected = hasPages && selectedCount === totalPages;
   const selectAllLabel = allSelected ? labels.deselectAll : labels.selectAll;
 
@@ -251,31 +226,6 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
         onClick: onDelete,
       },
       {
-        id: "tracks-download-selected",
-        icon: <Icon name={fileActionIcons.download} size="1.25rem" />,
-        tooltip: labels.downloadSelected,
-        ariaLabel: labels.downloadSelected,
-        section: "middle" as const,
-        order: 29,
-        disabled: !hasSelection || downloadingSelection,
-        visible: hasPages,
-        // One page has only one way to go out, so it skips the menu.
-        onClick: () => onDownloadSelected("eachPage"),
-        // A custom render bypasses the bar's click action and tooltip wrapper.
-        render: multipleSelected
-          ? ({ disabled }) => (
-              <DownloadSelectedPagesMenu
-                label={labels.downloadSelected}
-                eachPageLabel={labels.downloadEachPage}
-                oneFileLabel={labels.downloadAsOneFile}
-                iconName={fileActionIcons.download}
-                disabled={disabled}
-                onDownload={onDownloadSelected}
-              />
-            )
-          : undefined,
-      },
-      {
         id: "tracks-undo",
         icon: <Icon name="undo-2" size="1.25rem" />,
         tooltip: labels.undo,
@@ -297,35 +247,6 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
         visible: hasPages,
         onClick: onRedo,
       },
-      {
-        id: "tracks-save",
-        tooltip: labels.save,
-        ariaLabel: labels.save,
-        section: "bottom" as const,
-        order: 30,
-        disabled: !isDirty || saving,
-        visible: hasPages,
-        onClick: onSave,
-        // Custom render for the unsaved-changes dot. A custom render also
-        // bypasses the bar's own tooltip wrapper, hence the Tooltip here.
-        render: ({ disabled, triggerAction }) => (
-          <Tooltip content={labels.save} position="bottom" offset={6} arrow>
-            <ActionIcon
-              variant="quiet"
-              hover={false}
-              // The bar's own class carries the muted colour and 24px clamp the
-              // default renderer would have applied.
-              className={`workbench-bar-action-icon ${styles.saveButton}`}
-              onClick={triggerAction}
-              disabled={disabled}
-              aria-label={labels.save}
-            >
-              <Icon name="save" size="1.5rem" />
-              {isDirty && <span className={styles.unsavedDot} aria-hidden />}
-            </ActionIcon>
-          </Tooltip>
-        ),
-      },
     ],
     [
       labels.wrap,
@@ -338,22 +259,14 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
       labels.rotateRight,
       labels.deleteSelected,
       labels.duplicate,
-      labels.downloadSelected,
-      labels.downloadEachPage,
-      labels.downloadAsOneFile,
-      multipleSelected,
-      fileActionIcons.download,
       labels.insertBlankAfter,
       labels.splitAfter,
       labels.undo,
       labels.redo,
-      labels.save,
       hasPages,
       hasSelection,
       canUndo,
       canRedo,
-      isDirty,
-      saving,
       wrap,
       onToggleWrap,
       canZoomIn,
@@ -367,11 +280,8 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
       onInsertBlankAfter,
       onSplitAfter,
       onDuplicate,
-      downloadingSelection,
-      onDownloadSelected,
       onUndo,
       onRedo,
-      onSave,
     ],
   );
 

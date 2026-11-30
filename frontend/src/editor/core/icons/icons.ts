@@ -257,6 +257,7 @@ import Rows3 from "lucide-static/icons/rows-3.svg?react";
 import Ruler from "lucide-static/icons/ruler.svg?react";
 import Save from "lucide-static/icons/save.svg?react";
 import SaveAll from "lucide-static/icons/save-all.svg?react";
+import SavePen from "lucide-static/icons/save-pen.svg?react";
 import Scale from "lucide-static/icons/scale.svg?react";
 import Scan from "lucide-static/icons/scan.svg?react";
 import ScanLine from "lucide-static/icons/scan-line.svg?react";
@@ -696,6 +697,7 @@ export const ICONS = {
   ruler: { Component: Ruler, kind: "lucide" },
   save: { Component: Save, kind: "lucide" },
   "save-all": { Component: SaveAll, kind: "lucide" },
+  "save-pen": { Component: SavePen, kind: "lucide" },
   scale: { Component: Scale, kind: "lucide" },
   scan: { Component: Scan, kind: "lucide" },
   "scan-line": { Component: ScanLine, kind: "lucide" },

@@ -40,16 +40,12 @@ import {
 import { useWorkbenchViewFileActions } from "@editor/hooks/useWorkbenchViewFileActions";
 import { CloseFilesConfirmModal } from "@editor/components/shared/CloseFilesConfirmModal";
 import { alert } from "@editor/components/toast";
-import { downloadFileWithPolicy } from "@editor/services/exportWithPolicy";
 import {
   PolicyBlockedError,
   assertFilesNotBlocked,
 } from "@editor/services/policyFileGuard";
 import {
-  SelectedPagesLayout,
-  buildSelectedPagesFiles,
   buildTrackFile,
-  policyIdsForPages,
   policyIdsForTracks,
 } from "@editor/components/pageTracks/buildTrackFile";
 import { tracksEntangledWith } from "@editor/components/pageTracks/trackWorkspaceReducer";
@@ -801,9 +797,6 @@ export default function PageTracks() {
     return () => cancellation.abort();
   }, []);
   const redo = useCallback(() => dispatch({ type: "redo" }), [dispatch]);
-  const saveNow = useCallback(() => {
-    void save();
-  }, [save]);
 
   // Exports what the editor shows: an unchanged track is its stored file, an
   // edited one or a split is rendered from its pages without being saved. A save
@@ -860,49 +853,6 @@ export default function PageTracks() {
       }
     },
     [changedSet, fileSelectors, save, t, workspace],
-  );
-
-  const [downloadingSelection, setDownloadingSelection] = useState(false);
-  const downloadSelection = useCallback(
-    async (layout: SelectedPagesLayout) => {
-      const lookup = {
-        getStub: fileSelectors.getStirlingFileStub,
-        getFile: fileSelectors.getFile,
-        signal: inspectionLifetime.current.signal,
-      };
-      setDownloadingSelection(true);
-      try {
-        const policyIds = policyIdsForPages(
-          workspace,
-          selection.selectedIds,
-          lookup.getStub,
-        );
-        assertFilesNotBlocked(policyIds);
-        const built = await buildSelectedPagesFiles(
-          workspace,
-          selection.selectedIds,
-          layout,
-          lookup,
-        );
-        // A policy can fail while the files are being built.
-        assertFilesNotBlocked(policyIds);
-        for (const { file } of built) {
-          await downloadFileWithPolicy({ data: file, filename: file.name });
-        }
-      } catch (error) {
-        if (lookup.signal.aborted) return;
-        alertExportFailure(error, t);
-      } finally {
-        setDownloadingSelection(false);
-      }
-    },
-    [fileSelectors, selection.selectedIds, t, workspace],
-  );
-  const downloadSelectionNow = useCallback(
-    (layout: SelectedPagesLayout) => {
-      void downloadSelection(layout);
-    },
-    [downloadSelection],
   );
 
   // Closing a file drops every page sourced from it, including ones moved into
@@ -1042,8 +992,6 @@ export default function PageTracks() {
     selectedCount: selection.selectedCount,
     canUndo,
     canRedo,
-    isDirty,
-    saving,
     wrap,
     onToggleWrap: toggleWrap,
     canZoomIn: zoom < ZOOM_MAX,
@@ -1057,11 +1005,8 @@ export default function PageTracks() {
     onInsertBlankAfter: insertBlankAfterSelection,
     onSplitAfter: splitAfterSelection,
     onDuplicate: duplicateSelection,
-    downloadingSelection,
-    onDownloadSelected: downloadSelectionNow,
     onUndo: undo,
     onRedo: redo,
-    onSave: saveNow,
   });
 
   const renderTrackRow = (fileId: FileId) => {

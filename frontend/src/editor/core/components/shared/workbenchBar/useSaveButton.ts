@@ -4,7 +4,6 @@ import type { SaveStoredFile } from "@editor/hooks/useSaveStoredFile";
 import {
   saveTargetLabel,
   sharedSaveTarget,
-  type SaveMenuItem,
 } from "@editor/services/saveTargets";
 import type { StirlingFileStub } from "@editor/types/fileContext";
 
@@ -13,28 +12,15 @@ export interface SaveButton {
   label?: string;
   icon?: IconName;
   unsaved: boolean;
-  /** The other destinations, for the "More save options" menu. */
-  menu?: SaveMenuItem[];
 }
 
 interface Options {
   saver: SaveStoredFile;
   targets: StirlingFileStub[];
-  /** The viewer acts on one file, so it also offers that file's destinations. */
-  singleFile: boolean;
-  onSaveLocalCopy: () => void;
-  /** The file as the viewer shows it, annotations included. */
-  fileFor: (stub: StirlingFileStub) => Promise<File | undefined>;
 }
 
-/** What the toolbar's Save does for these files, and the other destinations. */
-export function useSaveButton({
-  saver,
-  targets,
-  singleFile,
-  onSaveLocalCopy,
-  fileFor,
-}: Options): SaveButton {
+/** What the toolbar's Save is called and shows for these files. */
+export function useSaveButton({ saver, targets }: Options): SaveButton {
   const { t } = useTranslation();
   const unsaved = targets.some(saver.isUnsaved);
   const shared = sharedSaveTarget(targets, saver.targetFor);
@@ -45,18 +31,5 @@ export function useSaveButton({
       : undefined;
   const icon = shared?.icon;
 
-  const stub = singleFile ? targets[0] : undefined;
-  const target = stub ? saver.targetFor(stub) : undefined;
-
-  const menu: SaveMenuItem[] = [
-    {
-      key: "local",
-      label: t("saveFile.menu.saveCopy", "Save a copy..."),
-      icon: "laptop",
-      onClick: onSaveLocalCopy,
-    },
-  ];
-  if (stub && target?.menuItems)
-    menu.push(...target.menuItems(stub, () => fileFor(stub)));
-  return { label, icon, unsaved, menu };
+  return { label, icon, unsaved };
 }

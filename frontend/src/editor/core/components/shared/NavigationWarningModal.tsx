@@ -1,8 +1,14 @@
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect } from "react";
 import { flushSync } from "react-dom";
 import { useNavigationGuard } from "@editor/contexts/NavigationContext";
 import { UnsavedChangesDialog } from "@editor/components/shared/UnsavedChangesDialog";
 
+/**
+ * Leaving a tool or view never asks about the file: an editor that can commit
+ * its edits (annotations, page edits, form values) does so silently and the
+ * file stays unsaved until the user saves it. Only an editor with nothing to
+ * commit into the file, the PDF text editor, still asks before dropping edits.
+ */
 const NavigationWarningModal = () => {
   const {
     showNavigationWarning,
@@ -13,7 +19,6 @@ const NavigationWarningModal = () => {
     navigationWarningHandlersRef,
   } = useNavigationGuard();
 
-  const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
 
   // Store pendingNavigation in a ref so async handlers always have the latest,
@@ -22,6 +27,35 @@ const NavigationWarningModal = () => {
   useEffect(() => {
     pendingNavigationRef.current = pendingNavigation;
   }, [pendingNavigation]);
+
+  const handlers = navigationWarningHandlersRef.current;
+  const commitsItself = !!handlers?.onApplyAndContinue;
+  const commitRunning = useRef(false);
+  useEffect(() => {
+    if (
+      !showNavigationWarning ||
+      !hasUnsavedChanges ||
+      !pendingNavigation ||
+      !commitsItself ||
+      commitRunning.current
+    ) {
+      return;
+    }
+    commitRunning.current = true;
+    void (async () => {
+      try {
+        await navigationWarningHandlersRef.current?.onApplyAndContinue?.();
+        finishAndNavigate();
+      } catch (error) {
+        console.error("Failed to commit edits before navigating:", error);
+        cancelNavigation();
+      } finally {
+        commitRunning.current = false;
+      }
+    })();
+    // finishAndNavigate reads the latest pending navigation through a ref.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [showNavigationWarning, hasUnsavedChanges, pendingNavigation, commitsItself]);
 
   const handleKeepWorking = () => {
     if (savingRef.current) return;
@@ -49,24 +83,6 @@ const NavigationWarningModal = () => {
     finishAndNavigate();
   };
 
-  const handleApplyAndContinue = async () => {
-    if (savingRef.current) return;
-    savingRef.current = true;
-    setSaving(true);
-    const handlers = navigationWarningHandlersRef.current;
-    try {
-      if (handlers?.onApplyAndContinue) {
-        await handlers.onApplyAndContinue();
-      }
-      finishAndNavigate();
-    } catch (error) {
-      console.error("Failed to apply changes before navigating:", error);
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
-  };
-
   const handleExportAndContinue = async () => {
     const handlers = navigationWarningHandlersRef.current;
     if (handlers?.onExportAndContinue) {
@@ -75,23 +91,17 @@ const NavigationWarningModal = () => {
     finishAndNavigate();
   };
 
-  // Read handler availability at render time for button visibility
-  const handlers = navigationWarningHandlersRef.current;
-  const hasApply = !!handlers?.onApplyAndContinue;
   const hasExport = !!handlers?.onExportAndContinue;
 
-  // Only show modal if there are unsaved changes AND there's an actual pending navigation
-  if (!hasUnsavedChanges || !pendingNavigation) {
+  if (!hasUnsavedChanges || !pendingNavigation || commitsItself) {
     return null;
   }
 
   return (
     <UnsavedChangesDialog
       opened={showNavigationWarning}
-      saving={saving}
       onKeepWorking={handleKeepWorking}
       onDiscard={handleDiscardChanges}
-      onSave={hasApply ? handleApplyAndContinue : undefined}
       onExport={hasExport ? handleExportAndContinue : undefined}
     />
   );

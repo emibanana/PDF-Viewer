@@ -400,26 +400,6 @@ const FormFill = (_props: BaseToolProps) => {
     setPendingMode(null);
   }, [handleSave, pendingMode, setMode]);
 
-  // Keyboard shortcut: Ctrl+S to save
-  const flattenChangedRef = useRef(flattenChanged);
-  flattenChangedRef.current = flattenChanged;
-  useEffect(() => {
-    if (!isActive) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
-        e.preventDefault();
-        if (
-          isDirtyRef.current ||
-          flattenChangedRef.current ||
-          hasUncommittedRef.current
-        )
-          void handleSave();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isActive, handleSave]);
-
   // Data loss prevention: warn on beforeunload if dirty
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {

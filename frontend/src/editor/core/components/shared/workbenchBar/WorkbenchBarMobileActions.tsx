@@ -16,10 +16,10 @@ export default function WorkbenchBarMobileActions({
   saveLabel,
   saveIconName,
   saveUnsaved,
-  saveMenu,
   onPrint,
   printDisabledReason,
   onExport,
+  onSaveAs,
   onClose,
 }: WorkbenchBarActionsProps) {
   const { t } = useTranslation();
@@ -74,22 +74,15 @@ export default function WorkbenchBarMobileActions({
             {saveLabel}
           </Menu.Item>
         )}
-        {showFileActions &&
-          saveMenu?.map((item) => (
-            <Menu.Item
-              key={item.key}
-              leftSection={<Icon name={item.icon} size="1.1rem" />}
-              disabled={exportDisabled}
-              onClick={item.onClick}
-            >
-              {item.label}
-              {item.description && (
-                <span className="workbench-bar-menu-hint">
-                  {item.description}
-                </span>
-              )}
-            </Menu.Item>
-          ))}
+        {showFileActions && (
+          <Menu.Item
+            leftSection={<Icon name="save-pen" size="1.1rem" />}
+            disabled={exportDisabled}
+            onClick={() => void onSaveAs()}
+          >
+            {t("saveAs", "Save as")}
+          </Menu.Item>
+        )}
         {showFileActions && (
           <>
             <Menu.Divider />

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Menu, Stack, Text } from "@mantine/core";
+import { Stack } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
@@ -16,8 +16,6 @@ import i18n from "@editor/i18n";
 import { useSaveStoredFile } from "@editor/hooks/useSaveStoredFile";
 import { useSaveButton } from "@editor/components/shared/workbenchBar/useSaveButton";
 import type { FileId } from "@editor/types/file";
-
-const SAVE_MENU_BUTTON_WIDTH = "3rem";
 
 /**
  * Nearest scrolling ancestor - in the right rail that is the tool panel's
@@ -72,22 +70,7 @@ function ReviewStepContent<TParams = unknown>({
   );
   // Results inherit their source's home, so Save sends them back there too.
   const savesToTarget = outputStubs.some((stub) => saver.targetFor(stub));
-  const saveButton = useSaveButton({
-    saver,
-    targets: outputStubs,
-    singleFile: outputStubs.length === 1,
-    onSaveLocalCopy: () =>
-      void (async () => {
-        for (const stub of outputStubs) {
-          const outcome = await saver.saveLocalCopy(
-            stub,
-            selectors.getFile(stub.id),
-          );
-          if (outcome === "cancelled") break;
-        }
-      })(),
-    fileFor: async (stub) => selectors.getFile(stub.id),
-  });
+  const saveButton = useSaveButton({ saver, targets: outputStubs });
   const saveLabel = saveButton.label ?? terminology.download;
 
   const handleUndo = async () => {
@@ -104,6 +87,16 @@ function ReviewStepContent<TParams = unknown>({
       file,
       thumbnail: operation.thumbnails[index],
     })) || [];
+
+  const handleSaveAs = async () => {
+    for (const stub of outputStubs) {
+      const outcome = await saver.saveLocalCopy(
+        stub,
+        selectors.getFile(stub.id),
+      );
+      if (outcome === "cancelled") break;
+    }
+  };
 
   const handleDownload = async () => {
     if (!operation.downloadUrl) return;
@@ -209,66 +202,26 @@ function ReviewStepContent<TParams = unknown>({
           </Button>
         </Tooltip>
       )}
-      {operation.downloadUrl && !saveButton.menu && (
-        <Button
-          data-testid="download-result-button"
-          leftSection={<Icon name={saveButton.icon ?? icons.download} />}
-          fullWidth
-          style={{ marginBottom: "1rem" }}
-          onClick={handleDownload}
-        >
-          {saveLabel}
-        </Button>
-      )}
-      {operation.downloadUrl && saveButton.menu && (
-        <Button.Group style={{ marginBottom: "1rem", width: "100%" }}>
+      {operation.downloadUrl && (
+        <Stack gap="xs" style={{ marginBottom: "1rem" }}>
           <Button
             data-testid="download-result-button"
             leftSection={<Icon name={saveButton.icon ?? icons.download} />}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              // Mantine's left-section padding plus the menu button's width, so the
-              // label centres on the whole group rather than this half.
-              paddingInlineStart: `calc(var(--button-padding-x) / 1.5 + ${SAVE_MENU_BUTTON_WIDTH})`,
-            }}
+            fullWidth
             onClick={handleDownload}
           >
             {saveLabel}
           </Button>
-          <Menu shadow="md" width={270} position="bottom-end">
-            <Menu.Target>
-              <Button
-                data-testid="download-result-menu"
-                px="none"
-                style={{
-                  width: SAVE_MENU_BUTTON_WIDTH,
-                  borderInlineStart:
-                    "1px solid color-mix(in srgb, currentColor 35%, transparent)",
-                }}
-                aria-label={t("saveFile.menu.more", "More save options")}
-              >
-                <Icon name="chevron-down" />
-              </Button>
-            </Menu.Target>
-            <Menu.Dropdown>
-              {saveButton.menu.map((item) => (
-                <Menu.Item
-                  key={item.key}
-                  leftSection={<Icon name={item.icon} size="1rem" />}
-                  onClick={item.onClick}
-                >
-                  {item.label}
-                  {item.description && (
-                    <Text size="xs" c="dimmed">
-                      {item.description}
-                    </Text>
-                  )}
-                </Menu.Item>
-              ))}
-            </Menu.Dropdown>
-          </Menu>
-        </Button.Group>
+          <Button
+            data-testid="save-result-as-button"
+            leftSection={<Icon name="save-pen" />}
+            variant="secondary"
+            fullWidth
+            onClick={() => void handleSaveAs()}
+          >
+            {t("saveAs", "Save as")}
+          </Button>
+        </Stack>
       )}
 
       <SuggestedToolsSection />

@@ -1,22 +1,18 @@
 import { useEffect, useRef } from "react";
-import { useNavigationState } from "@editor/contexts/NavigationContext";
 
 /**
- * Ctrl+S runs the same Save as the toolbar's download button, so a file opened from disk is
- * written back in place. Form Fill has its own Ctrl+S (it applies its field values first), and
- * the keystroke is left to it there.
+ * Ctrl+S runs the same Save as the toolbar's Save button from every view and tool, so a file
+ * opened from disk is written back in place after the open editor commits its edits.
  */
 export function useCtrlSSave(save: () => Promise<void>, enabled: boolean) {
-  const { selectedTool } = useNavigationState();
-  const latest = useRef({ save, enabled, selectedTool });
-  latest.current = { save, enabled, selectedTool };
+  const latest = useRef({ save, enabled });
+  latest.current = { save, enabled };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       if (event.key.toLowerCase() !== "s") return;
-      const { enabled: canSave, selectedTool: tool } = latest.current;
-      if (tool === "formFill") return;
+      const { enabled: canSave } = latest.current;
       event.preventDefault();
       if (event.repeat || !canSave) return;
       // A text box still being typed in commits on blur, which clicking the toolbar's Save

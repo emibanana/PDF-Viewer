@@ -24,14 +24,6 @@ const cloud: SaveTarget = {
   statusLabel: () => "Not in cloud",
   icon: "cloud-upload",
   save: async () => "saved",
-  menuItems: () => [
-    {
-      key: "copy",
-      label: "Save a copy to cloud",
-      icon: "copy",
-      onClick: vi.fn(),
-    },
-  ],
 };
 
 function saver(targets: SaveTarget[]): SaveStoredFile {
@@ -44,42 +36,30 @@ function saver(targets: SaveTarget[]): SaveStoredFile {
   };
 }
 
-const base = {
-  singleFile: true,
-  onSaveLocalCopy: vi.fn(),
-  fileFor: async () => undefined,
-};
-
-it("puts Save a copy in the menu and dots unsaved disk edits", () => {
+it("dots unsaved disk edits", () => {
   const { result } = renderHook(() =>
     useSaveButton({
-      ...base,
       saver: saver([]),
       targets: [stub("a", { isDirty: true, localFilePath: "C:/a.pdf" })],
     }),
   );
   expect(result.current.unsaved).toBe(true);
-  expect(result.current.menu?.map((item) => item.label)).toEqual(["Save a copy..."]);
 });
 
-it("names the target and lists its destinations for one file", () => {
+it("names the target for one file", () => {
   const { result } = renderHook(() =>
     useSaveButton({
-      ...base,
       saver: saver([cloud]),
       targets: [stub("c1")],
     }),
   );
   expect(result.current.label).toBe("Update c1.pdf in cloud");
   expect(result.current.icon).toBe("cloud-upload");
-  expect(result.current.menu?.map((item) => item.label)).toEqual(["Save a copy...", "Save a copy to cloud"]);
 });
 
 it("says each file goes home when targets are mixed", () => {
   const { result } = renderHook(() =>
     useSaveButton({
-      ...base,
-      singleFile: false,
       saver: saver([cloud]),
       targets: [stub("c1"), stub("a")],
     }),

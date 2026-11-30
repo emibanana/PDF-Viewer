@@ -25,3 +25,7 @@ It is the "PDF Library": every stored file, newest first, with a per-row menu (v
 ## Save, not Download
 
 There is no download in this app: the toolbar button is Save (Save icon, "Save" tooltip) and writes to the open file's path, or asks once for a location. In the page editor it saves every open file. `studio/hooks/useFileActionTerminology.ts` and `studio/hooks/useFileActionIcons.ts` give every shared "download" label and icon its Save wording, so a new button that reads `terminology.download` or `icons.download` already says and shows Save.
+
+## One level of saving
+
+A file is either saved or unsaved; there is no "applied but not saved" step the user has to know about. The workbench bar has two buttons, Save (Ctrl+S, from every view and tool) and Save as (a copy; the open file keeps its home). Save first makes the open editor commit its edits (annotations, page edits, form values) as a version, then writes each file to disk. Leaving a tool or view never prompts: `NavigationWarningModal` runs the editor's `onApplyAndContinue` silently and the file stays unsaved. The one exception is the PDF text editor, which registers no commit handler and so still gets the keep-working/discard dialog. The page editor has no save buttons of its own, and Annotate has no Save Changes button. Closing the window asks once if any file is unsaved or an editor holds uncommitted edits.

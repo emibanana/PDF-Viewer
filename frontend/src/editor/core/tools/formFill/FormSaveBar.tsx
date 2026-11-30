@@ -2,8 +2,7 @@
  * FormSaveBar — A notification banner for form-filled PDFs.
  *
  * Appears at the top-right of the PDF viewer when the current PDF has
- * fillable form fields. Provides options to apply changes or download
- * the filled PDF.
+ * fillable form fields. Applies the filled values to the open document.
  *
  * This component is used in normal viewer mode (pdf-lib provider) where
  * the dedicated FormFill tool panel is NOT active. It provides a clean
@@ -16,7 +15,6 @@ import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { useFormFill } from "@editor/tools/formFill/FormFillContext";
-import { downloadFileWithPolicy } from "@editor/services/exportWithPolicy";
 import { getFormFillFileId } from "@editor/types/fileContext";
 
 interface FormSaveBarProps {
@@ -26,8 +24,6 @@ interface FormSaveBarProps {
   isFormFillToolActive: boolean;
   /** Callback when form changes are applied (should reload PDF with filled values) */
   onApply?: (filledBlob: Blob) => Promise<void>;
-  /** Disable download while an ingestion-time policy run is in flight. */
-  policyEnforcing?: boolean;
   /** Kept out of sight without forgetting a dismissal, for while something else covers its corner. */
   hidden?: boolean;
 }
@@ -36,13 +32,11 @@ export function FormSaveBar({
   file,
   isFormFillToolActive,
   onApply,
-  policyEnforcing = false,
   hidden = false,
 }: FormSaveBarProps) {
   const { t } = useTranslation();
   const { state, submitForm } = useFormFill();
   const { fields, isDirty, loading } = state;
-  const [saving, setSaving] = useState(false);
   const [applying, setApplying] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
@@ -57,7 +51,7 @@ export function FormSaveBar({
   }
 
   const handleApply = useCallback(async () => {
-    if (!file || applying || saving) return;
+    if (!file || applying) return;
     setApplying(true);
     try {
       // Generate the filled PDF
@@ -72,25 +66,7 @@ export function FormSaveBar({
     } finally {
       setApplying(false);
     }
-  }, [file, applying, saving, submitForm, onApply]);
-
-  const handleDownload = useCallback(async () => {
-    if (!file || saving || applying) return;
-    setSaving(true);
-    try {
-      const blob = await submitForm(file, false);
-      // Route through the export gateway so a "run on export" policy enforces on
-      // the filled PDF before it leaves the app (no-op when no such policy is set).
-      await downloadFileWithPolicy({
-        data: blob,
-        filename: file instanceof File ? file.name : "filled-form.pdf",
-      });
-    } catch (err) {
-      console.error("[FormSaveBar] Download failed:", err);
-    } finally {
-      setSaving(false);
-    }
-  }, [file, saving, applying, submitForm]);
+  }, [file, applying, submitForm, onApply]);
 
   // Don't show when:
   // - formFill tool is active (it has its own save panel)
@@ -183,21 +159,10 @@ export function FormSaveBar({
                     variant="secondary"
                     leftSection={<Icon name="save" size={18} />}
                     loading={applying}
-                    disabled={saving}
                     onClick={handleApply}
                     style={{ flex: "1 1 10rem", minWidth: 0 }}
                   >
                     {t("viewer.formBar.apply", "Apply Changes")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    leftSection={<Icon name="download" size={18} />}
-                    loading={saving}
-                    disabled={applying || policyEnforcing}
-                    onClick={handleDownload}
-                    style={{ flex: "1 1 10rem", minWidth: 0 }}
-                  >
-                    {t("viewer.formBar.download", "Download PDF")}
                   </Button>
                 </Group>
               )}
