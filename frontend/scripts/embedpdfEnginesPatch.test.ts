@@ -100,7 +100,7 @@ describe("embedpdfEnginesPatch annotation appearance image", () => {
   it("anchors a click-placed text box's left edge on the click", () => {
     const code = patchAnnotation("index.js");
     expect(code).not.toBeNull();
-    expect(code).toContain("origin: { x: pos.x, y: pos.y - height / 2 },");
+    expect(code).toContain("origin: { x: pos.x, y: pos.y - defaults.fontSize * 0.6 },");
     expect(code).toContain("origin: { x: pos.x - width / 2, y: pos.y - height / 2 },");
   });
 });
