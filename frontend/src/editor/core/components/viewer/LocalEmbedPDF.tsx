@@ -69,6 +69,7 @@ import {
 } from "@embedpdf/models";
 import type { PdfAnnotationObject, Rect } from "@embedpdf/models";
 import { registerAnnotationTools } from "@editor/components/viewer/annotationTools";
+import { prepareViewerBytes } from "@editor/services/viewerBytes";
 import "@editor/components/viewer/AnnotationDrawArmed.css";
 import { MeasureLabelLayer } from "@editor/components/viewer/markups/MeasureLabelLayer";
 import { useMarkupTools } from "@editor/components/viewer/markups/useMarkupTools";
@@ -1363,13 +1364,15 @@ export function LocalEmbedPDF({
     if (file && typeof file.arrayBuffer === "function") {
       file
         .arrayBuffer()
-        .then((buf) => {
+        .then(async (buf) => {
           if (cancelled) return;
-          bindPdfViewerSource(buf, file);
+          const viewerBuf = await prepareViewerBytes(buf);
+          if (cancelled) return;
+          bindPdfViewerSource(viewerBuf, file);
           objectUrl = URL.createObjectURL(file);
           const previous = publishedObjectUrlRef.current;
           publishedObjectUrlRef.current = objectUrl;
-          openDocument(buf, exportFileName, fileStableKey);
+          openDocument(viewerBuf, exportFileName, fileStableKey);
           setPdfUrl(objectUrl);
           if (previous && previous !== objectUrl) {
             URL.revokeObjectURL(previous);
@@ -1388,10 +1391,11 @@ export function LocalEmbedPDF({
             type: "application/pdf",
           });
           const buf = await source.arrayBuffer();
+          const viewerBuf = await prepareViewerBytes(buf);
           if (!cancelled) {
-            bindPdfViewerSource(buf, source);
+            bindPdfViewerSource(viewerBuf, source);
             stageUrlSource(url, source, !initialDocumentOpenedRef.current);
-            openDocument(buf, exportFileName, url);
+            openDocument(viewerBuf, exportFileName, url);
           }
         })
         .catch(fail("url"));
