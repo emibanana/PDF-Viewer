@@ -81,6 +81,7 @@ import { CustomSearchLayer } from "@editor/components/viewer/CustomSearchLayer";
 import { useActiveUrlSource } from "@editor/components/viewer/useActiveUrlSource";
 import { ZoomAPIBridge } from "@editor/components/viewer/ZoomAPIBridge";
 import { ViewerTilingLayer } from "@editor/components/viewer/ViewerTilingLayer";
+import { SETTLED_STAMP_RENDERER } from "@editor/components/viewer/SettledStampRenderer";
 import { VIEWER_VIEWPORT_ATTR } from "@editor/components/viewer/usePagesPastInset";
 import { Center, Loader, Stack, Text } from "@mantine/core";
 import { ScrollAPIBridge } from "@editor/components/viewer/ScrollAPIBridge";
@@ -381,6 +382,11 @@ const LINK_RENDERERS: BoxedAnnotationRenderer[] = [
   },
 ];
 
+const ANNOTATION_RENDERERS: BoxedAnnotationRenderer[] = [
+  ...LINK_RENDERERS,
+  SETTLED_STAMP_RENDERER,
+];
+
 function ViewerPageContainer({
   documentId,
   pageIndex,
@@ -672,7 +678,7 @@ function AnnotationEditingLayers({
         <AnnotationLayer
           documentId={documentId}
           pageIndex={pageIndex}
-          annotationRenderers={LINK_RENDERERS}
+          annotationRenderers={ANNOTATION_RENDERERS}
           {...selectionHandleUI}
           selectionMenu={(props) => (
             <AnnotationSelectionMenu

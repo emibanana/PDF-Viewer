@@ -40,3 +40,7 @@ If the pointer is over a gap between pages there is no anchor and the plugin's o
 
 - `npx vitest run --project core src/editor/core/components/viewer/useViewerWheelZoom.test.ts`
 - By hand in `npx tauri dev`: open a multi-page PDF, put the pointer on a distinct word, and Ctrl+wheel in and out quickly, then pinch on a touchpad. The word must stay under the pointer at every step, at fit-width, at 20% (content narrower than the viewport) and at 500%.
+
+## Annotations must stay vector
+
+Annotations draw as SVG from their own geometry. `registerAnnotationTools` (`annotationTools.ts`) sets `useAppearanceStream: false` on every tool; without it the plugin rasterises each annotation's appearance stream with PDFium at every zoom scale, which burns CPU during a zoom glide and leaves markup blurry until the last render lands. Stamps are the exception: `SettledStampRenderer.tsx` re-rasterises only once the zoom has held still for 200 ms. A new tool registered later must not turn `useAppearanceStream` back on, and an annotation that matches no tool still falls back to the plugin's bitmap default.

@@ -22,11 +22,35 @@ type LooseAnnotationTool = {
     deactivateToolAfterCreate?: boolean;
     selectAfterCreate?: boolean;
     editAfterCreate?: boolean;
+    useAppearanceStream?: boolean;
   };
 };
 
+/**
+ * Makes every annotation draw from its own geometry (SVG) instead of a PDFium
+ * bitmap of its appearance stream. The plugin re-renders those bitmaps for every
+ * annotation on a page at each zoom scale, so a zoom glide queues a render per
+ * frame and the markup stays blurry until the last one lands. Vector output is
+ * sharp at any zoom and costs nothing per scale step.
+ *
+ * Runs over the tools the plugin already holds, so it must run after the
+ * viewer's own tools are added. An annotation matching no tool keeps the
+ * plugin's bitmap default.
+ */
+function useVectorAppearance(annotationApi: Pick<AnnotationCapability, "getTools" | "addTool">): void {
+  for (const tool of annotationApi.getTools()) {
+    if (tool.behavior?.useAppearanceStream === false) continue;
+    annotationApi.addTool({
+      ...tool,
+      behavior: { ...tool.behavior, useAppearanceStream: false },
+    });
+  }
+}
+
 /** Adds the viewer's annotation tools to the plugin, skipping any it already has. */
-export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability, "getTool" | "addTool">): void {
+export function registerAnnotationTools(
+  annotationApi: Pick<AnnotationCapability, "getTool" | "getTools" | "addTool">,
+): void {
   const ensureTool = (tool: LooseAnnotationTool) => {
     const existing = annotationApi.getTool?.(tool.id);
     if (!existing) {
@@ -418,4 +442,6 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
       });
     }
   }
+
+  useVectorAppearance(annotationApi);
 }
