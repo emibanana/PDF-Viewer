@@ -2,7 +2,7 @@
 
 **A fast, free and open-source PDF markup and editing studio for Windows.**
 
-Read, mark up, organise and protect PDFs in one lightweight desktop app. A fully open source local efficient PDF Viewer and .
+Read, mark up, organise and protect PDFs in one lightweight desktop app. A fully open source local efficient PDF Viewer and Editor.
 
 ![PDF Viewer showing an architectural floor plan at 218% zoom, with recent files and the other drawings in the same folder in the left panel](docs/screenshots/viewer.png)
 
