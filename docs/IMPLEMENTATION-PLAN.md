@@ -130,11 +130,11 @@ Found by comparing which paths the upstream desktop layer overrides with ours (n
 
 |     | Feature                                                                                      |
 | --- | -------------------------------------------------------------------------------------------- |
-| ⬜  | Left-dock panel: scope = this file / all open files / a folder                               |
-| ⬜  | Options: match case, whole word, regex, wildcards (`*` `?`), boolean (AND, OR, NOT, phrases) |
-| ⬜  | Results tree File > Page > hit with snippet; click jumps and flashes the hit                 |
-| ⬜  | Bulk actions on checked hits: highlight, underline, strikeout, redact, copy, export CSV      |
-| ⬜  | "N pages have no text" banner (OCR is deferred, so informational only)                       |
+| 🟡  | Left-dock panel: scope = this file / all open files / a folder                               |
+| ✅  | Options: match case, whole word, regex, wildcards (`*` `?`), boolean (AND, OR, NOT, phrases) |
+| 🟡  | Results tree File > Page > hit with snippet; click jumps to the hit (no flash yet)           |
+| 🟡  | Bulk actions on checked hits: highlight, underline, strikeout, redact, copy, export CSV      |
+| ✅  | "N pages have no text" banner (OCR is deferred, so informational only)                       |
 
 Notes: EmbedPDF already returns match context and case/whole-word flags, so the basic list is UI work; regex and boolean need a per-document text index built in a worker.
 

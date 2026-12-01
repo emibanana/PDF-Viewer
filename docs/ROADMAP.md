@@ -46,8 +46,8 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Thumbnails, bookmarks, attachments, comments panels | Both | ✅ | Docked in the left panel |
 | Find text in the document | Both | ✅ | Find and replace panel |
 | Open many files: window per file | Both | 🟡 | Window per file works; switcher and Ctrl+Tab are P1 |
-| Search panel: all open files or a folder, regex, wildcards, boolean, results tree | Revu | P1 | Design in IMPLEMENTATION-PLAN "Search panel" |
-| Bulk markup from search hits (highlight, strike, redact) | Revu | P1 | Same panel |
+| Search panel: all open files or a folder, regex, wildcards, boolean, results tree | Revu | 🟡 | Search tab on the left rail: this file, all open files or the file's folder; text, wildcards, regex and AND/OR/NOT; results by file and page. Hits are not flashed in the page yet, and saved folder or recent files are not indexed |
+| Bulk markup from search hits (highlight, strike, redact) | Revu | 🟡 | Tick hits, then highlight, underline, strike out or redact (pending until committed). Applies to the open file only; hits in other files must be opened first |
 | Print | Both | 🟡 | Uses WebView2 print; verify and harden in P1 |
 | Split view and synced scroll between two documents | Revu | P3 | For sheet-to-sheet review |
 | Page labels (A-101, S-201) shown and editable | Both | P5 | |

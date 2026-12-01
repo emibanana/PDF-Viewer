@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import {
   PersistentWorkbench,
-  usePersistentWorkbenchHost,
   WorkbenchSlot,
 } from "@editor/components/layout/PersistentWorkbench";
+import { usePersistentWorkbenchHost } from "@editor/components/layout/usePersistentWorkbenchHost";
 
 const lifecycle = vi.hoisted(() => ({ mounts: 0, unmounts: 0 }));
 

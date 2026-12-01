@@ -56,6 +56,7 @@ import { createStirlingFilesAndStubs } from "@editor/services/fileStubHelpers";
 import { rememberPlainPdfExport } from "@editor/services/pdfAccessService";
 import { assertSignedPdfsEditable } from "@editor/services/pdfSessionUnlock";
 import { hasUnsavedWork } from "@editor/services/unsavedWork";
+import { afterViewerDiscard } from "@editor/services/viewerDiscard";
 import {
   isStirlingFile,
   getFormFillFileId,
@@ -1530,10 +1531,12 @@ const EmbedPdfViewerContent = ({
         hasAnnotationChangesRef.current = false;
         historyRevisionRef.current = 0;
         savedHistoryRevisionRef.current = 0;
+        await afterViewerDiscard(currentFile);
       },
     });
     return () => unregisterNavigationWarningHandlers();
   }, [
+    currentFile,
     previewFile,
     isFormFillToolActive,
     pageTool,

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /** What the reader's left panel is showing, picked from the quick-nav rail. */
-export type ReaderNavTab = "files" | "bookmarks" | "pages" | "comments" | "attachments" | "measure";
+export type ReaderNavTab = "files" | "bookmarks" | "pages" | "comments" | "attachments" | "measure" | "search";
 
 interface ReaderNavState {
   open: boolean;

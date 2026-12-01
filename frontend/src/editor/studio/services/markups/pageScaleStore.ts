@@ -143,6 +143,24 @@ export async function seedPageScalesFromFile(fileKey: string, file: Blob): Promi
   seedPageScales(fileKey, await extractPageMeasureScales(file));
 }
 
+/**
+ * Replaces every scale of a file with the ones read from its PDF, as after unsaved edits were
+ * discarded. One emit with no empty state in between: forgetting first would make the markup sync
+ * see every page's scale vanish and rewrite the markups the discard just restored.
+ */
+export function restoreFileScales(fileKey: string, scales: PageMeasureScales | null): void {
+  const pages = new Map<number, PageScale>();
+  if (scales) {
+    for (const pageIndex of scales.keys()) {
+      const scale = pickViewportScale(scales, pageIndex);
+      if (scale) pages.set(pageIndex, { scale, precision: DEFAULT_PRECISION, source: "file" });
+    }
+  }
+  seededKeys.add(fileKey);
+  filesByKey.set(fileKey, pages);
+  emit();
+}
+
 /** Forgets a file's scales and lets the next open read them from the PDF again. */
 export function forgetFileScales(fileKey: string): void {
   seededKeys.delete(fileKey);

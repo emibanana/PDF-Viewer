@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PdfAnnotationBorderStyle, PdfAnnotationSubtype } from "@embedpdf/models";
+import { PdfAnnotationBorderStyle, PdfAnnotationLineEnding, PdfAnnotationSubtype } from "@embedpdf/models";
 import {
   appearancePatch,
   commentPatch,
@@ -69,6 +69,30 @@ describe("readAppearance", () => {
 
   it("reads only what an annotation has", () => {
     expect(readAppearance({ type: PdfAnnotationSubtype.TEXT })).toEqual({});
+  });
+});
+
+describe("appearancePatch on a line", () => {
+  const line = (extra: Partial<PropertyAnnotation> = {}): PropertyAnnotation => ({
+    type: PdfAnnotationSubtype.LINE,
+    strokeColor: "#000000",
+    opacity: 1,
+    strokeWidth: 2,
+    strokeStyle: PdfAnnotationBorderStyle.SOLID,
+    ...extra,
+  });
+
+  it("pins the endings to none when the line has none, so regenerating adds no arrowheads", () => {
+    expect(appearancePatch(line(), { strokeWidth: 3 })).toMatchObject({
+      strokeWidth: 3,
+      lineEndings: { start: PdfAnnotationLineEnding.None, end: PdfAnnotationLineEnding.None },
+    });
+  });
+
+  it("leaves endings the line already has, and writes nothing when nothing changes", () => {
+    const arrows = { start: PdfAnnotationLineEnding.OpenArrow, end: PdfAnnotationLineEnding.ClosedArrow };
+    expect(appearancePatch(line({ lineEndings: arrows }), { strokeWidth: 3 })).not.toHaveProperty("lineEndings");
+    expect(appearancePatch(line(), {})).toEqual({});
   });
 });
 

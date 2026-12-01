@@ -16,6 +16,14 @@ export function useMarkupRailEntries(): QuickNavEntry[] {
   const listOpen = useMarkupsUi((state) => state.bottomDockOpen);
   return [
     {
+      id: "reader-search",
+      label: t("searchPanel.title", "Search"),
+      icon: <Icon name="search" size={SIZE} />,
+      current: readerNav.open && readerNav.tab === "search",
+      testId: "search-rail",
+      onClick: () => selectReaderNavTab("search"),
+    },
+    {
       id: "markups-measure",
       label: t("markups.bar.properties", "Measure"),
       icon: <Icon name="ruler" size={SIZE} />,

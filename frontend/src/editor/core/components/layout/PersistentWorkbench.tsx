@@ -1,7 +1,6 @@
 import {
   useLayoutEffect,
   useRef,
-  useState,
   type CSSProperties,
   type ReactElement,
 } from "react";
@@ -14,20 +13,13 @@ import Workbench from "@editor/components/layout/Workbench";
  * changes parent type remounts: the viewer would be torn down at every
  * breakpoint crossing and lose its unsaved annotation edits (annotations live
  * in the plugin's document, not in the file). The Workbench is therefore
- * rendered once into a detached host element, and each layout mounts a
- * {@link WorkbenchSlot} that adopts that element. The host is
- * `display: contents`, so the slot lays out exactly as the Workbench itself
- * would have.
+ * rendered once into a detached host element (`usePersistentWorkbenchHost`),
+ * and each layout mounts a {@link WorkbenchSlot} that adopts that element. The
+ * host is `display: contents`, so the slot lays out exactly as the Workbench
+ * itself would have.
+ *
+ * Components only: a file that also exports a hook cannot hot-reload.
  */
-export function usePersistentWorkbenchHost(): HTMLElement {
-  const [host] = useState(() => {
-    const element = document.createElement("div");
-    element.style.display = "contents";
-    return element;
-  });
-  return host;
-}
-
 export function PersistentWorkbench({
   host,
 }: {

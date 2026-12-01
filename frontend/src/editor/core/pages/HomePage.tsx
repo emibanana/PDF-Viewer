@@ -34,9 +34,9 @@ import { ReaderSuperSearch } from "@editor/components/viewer/readerRail/ReaderSu
 import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
 import {
   PersistentWorkbench,
-  usePersistentWorkbenchHost,
   WorkbenchSlot,
 } from "@editor/components/layout/PersistentWorkbench";
+import { usePersistentWorkbenchHost } from "@editor/components/layout/usePersistentWorkbenchHost";
 import FileSidebar from "@editor/components/shared/FileSidebar";
 import { ReaderLeftPanel } from "@editor/components/viewer/readerPanel/ReaderLeftPanel";
 import { getStartupNavigationAction } from "@editor/utils/homePageNavigation";

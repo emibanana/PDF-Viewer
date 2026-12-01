@@ -1,4 +1,10 @@
-import { PdfAnnotationBorderStyle, PdfAnnotationSubtype, type PdfAnnotationFlagName } from "@embedpdf/models";
+import {
+  PdfAnnotationBorderStyle,
+  PdfAnnotationLineEnding,
+  PdfAnnotationSubtype,
+  type LineEndings,
+  type PdfAnnotationFlagName,
+} from "@embedpdf/models";
 import { DEFAULT_PRECISION, computeMeasurement, formatPrimary } from "@editor/services/markups/measureMath";
 import { mergeMarkupCustom, readMarkupCustom, type MarkupAnnotation } from "@editor/services/markups/markupModel";
 import type { PageScale } from "@editor/services/markups/pageScaleStore";
@@ -26,6 +32,7 @@ export interface PropertyAnnotation extends MarkupAnnotation {
   strokeWidth?: number;
   strokeStyle?: PdfAnnotationBorderStyle;
   strokeDashArray?: number[];
+  lineEndings?: LineEndings;
 }
 
 const MIN_WIDTH = 0.25;
@@ -71,7 +78,9 @@ export function readAppearance(annotation: PropertyAnnotation): AppearanceValues
 
 /**
  * The annotation fields that apply `change` to `annotation`. A width change on a dashed line
- * re-derives its dash pattern, and fields the annotation does not have are left out.
+ * re-derives its dash pattern, and fields the annotation does not have are left out. A `/Line`
+ * without `/LE` also gets explicit "None" endings: any edit makes the engine regenerate its
+ * appearance, and without `/LE` it would draw arrowheads the original did not have.
  */
 export function appearancePatch(annotation: PropertyAnnotation, change: AppearanceValues): Record<string, unknown> {
   const patch: Record<string, unknown> = {};
@@ -85,6 +94,9 @@ export function appearancePatch(annotation: PropertyAnnotation, change: Appearan
   if (styleChanged || (widthChanged && current.lineStyle === "dashed")) {
     const width = (patch.strokeWidth as number | undefined) ?? current.strokeWidth ?? 1;
     Object.assign(patch, lineStylePatch(change.lineStyle ?? current.lineStyle ?? "solid", width));
+  }
+  if (Object.keys(patch).length > 0 && annotation.type === PdfAnnotationSubtype.LINE && !annotation.lineEndings) {
+    patch.lineEndings = { start: PdfAnnotationLineEnding.None, end: PdfAnnotationLineEnding.None };
   }
   return patch;
 }
