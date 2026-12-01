@@ -86,7 +86,7 @@ Competitor columns reflect Bluebeam Revu 21 (Complete) and Adobe Acrobat Pro as 
 | **P5** | Acrobat-class editing | Inline text and image editing, Organize Pages, headers and Bates, forms, OCR, compress, Office conversion |
 | **P6** | Trust and scale | Certificate signing, PDF/A, accessibility, document sets, Visual Search |
 
-The full feature-by-feature map is in [docs/ROADMAP.md](docs/ROADMAP.md); day-to-day status is in [docs/IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md).
+The full feature-by-feature map is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Install
 
