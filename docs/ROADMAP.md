@@ -49,7 +49,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Search panel: all open files or a folder, regex, wildcards, boolean, results tree | Revu | 🟡 | Search tab on the left rail: this file, all open files or the file's folder; text, wildcards, regex and AND/OR/NOT; results by file and page. Hits are not flashed in the page yet, and saved folder or recent files are not indexed |
 | Bulk markup from search hits (highlight, strike, redact) | Revu | 🟡 | Tick hits, then highlight, underline, strike out or redact (pending until committed). Applies to the open file only; hits in other files must be opened first |
 | Print | Both | 🟡 | Uses WebView2 print; verify and harden in P1 |
-| Split view and synced scroll between two documents | Revu | P3 | For sheet-to-sheet review. 🟡 A second, read-only pane beside the viewer (rail button) follows the viewer page for page and back; the pane cannot mark up, so swap the document into the viewer to edit it. No overlay compare, no per-pane zoom sync |
+| Split view and synced scroll between two documents | Revu | P3 | For sheet-to-sheet review. 🟡 A second, read-only pane beside the viewer (rail button) follows the viewer page for page and back; the pane cannot mark up, so swap the document into the viewer to edit it. No overlay compare, no per-pane zoom sync. The Markups List always describes the viewer's document and shows its file name |
 | Page labels (A-101, S-201) shown and editable | Both | P5 | |
 | Visual Search (find every instance of a symbol) | Revu | P6 | Image matching in a worker |
 
@@ -72,7 +72,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Tool Chest: saved tool presets and tool sets, import and export | Revu | P3 | Builds on the P2 markup model |
 | Rich-text box, typewriter, callout with movable leader | Both | P3 | M1, hardest piece: our own appearance streams. Revu text markups already display through their stored appearance |
 | Line endings, dimension line, arc, curve | Revu | P3 | M2 |
-| Clouds (rectangle, polygon, ellipse) and Cloud+ | Revu | P3 | M3. 🟡 Rectangle, ellipse, polygon and Cloud+ (cloud plus a callout box, two linked-by-position annotations rather than one grouped markup) ship in the Measure panel; scallop size is Off, Small or Large in Appearance. A Tool Chest home and grouped Cloud+ are open. Acrobat has a basic cloud only |
+| Clouds (rectangle, polygon, ellipse) and Cloud+ | Revu | P3 | M3. 🟡 Rectangle, ellipse, polygon and Cloud+ ship in the Measure panel; scallop size is Off, Small or Large in Appearance. Cloud+ is written the way Revu writes it (a four-corner cloud polygon and a callout text box, linked by `/IRT` with `/RT /Group`, `/GroupNesting` and `/ITEx /PolyText`), and is drawn the same way: drag the cloud, move to pull the leader, click to place the box and type. The pair is written to be read as one Cloud+ in Revu; round trip against Revu is to be checked. A Tool Chest home is open. Acrobat has a basic cloud only |
 | Image markup with border, opacity, crop, replace | Revu | P3 | M4 |
 | Custom and dynamic stamps (date, user, status fields) | Both | P3 | |
 | Copy and paste markups across pages and files; apply to many pages | Revu | P3 | |
@@ -93,7 +93,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Feature | From | Us | Notes |
 | --- | --- | --- | --- |
 | Comments list | Both | 🟡 | Panel lists comments; the full grid is P2 |
-| Markups List grid: group, sort, filter, show/hide columns, saved views | Revu | P2 | |
+| Markups List grid: group, sort, filter, show/hide columns, saved views | Revu | P2 | 🟡 The list can pop out into its own window (maximised, closes with the main window) that stays live with the viewer's document and drives it; desktop window behaviour is to be checked in `npx tauri dev` |
 | Status, replies, check marks, review history | Both | P2 | |
 | Custom columns (text, number, date, choice, yes/no, formula) | Revu | P2 | |
 | Subtotals and totals | Revu | P2 | Needed by measurement in P4 |

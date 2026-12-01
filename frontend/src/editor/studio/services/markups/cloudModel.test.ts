@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PdfAnnotationSubtype } from "@embedpdf/models";
-import { calloutGeometry, isCloudAnnotation, isCloudToolId } from "./cloudModel";
+import { calloutGeometry, cloudVertices, isCloudAnnotation, isCloudToolId, nearestEdgePoint } from "./cloudModel";
 
 describe("isCloudToolId", () => {
   it("knows the cloud tools and nothing else", () => {
@@ -13,34 +13,54 @@ describe("isCloudToolId", () => {
 describe("calloutGeometry", () => {
   const cloud = { origin: { x: 100, y: 100 }, size: { width: 100, height: 60 } };
 
-  it("puts the box to the right with a level leader from the cloud's edge to the box", () => {
-    const { textBox, calloutLine } = calloutGeometry(cloud, 612);
-    expect(textBox.origin.x).toBeGreaterThan(200);
-    expect(textBox.origin.y + textBox.size.height / 2).toBe(130);
+  it("starts the leader on the cloud's outline and ends it level in the middle of the box's near side", () => {
+    const { textBox, calloutLine } = calloutGeometry(cloud, { x: 300, y: 130 });
     expect(calloutLine[0]).toEqual({ x: 200, y: 130 });
-    expect(calloutLine[2]).toEqual({ x: textBox.origin.x, y: 130 });
+    expect(calloutLine[1]).toEqual({ x: 300 - 19.8, y: 130 });
+    expect(calloutLine[2]).toEqual({ x: 300, y: 130 });
+    expect(textBox.origin).toEqual({ x: 300, y: 130 - textBox.size.height / 2 });
   });
 
-  it("moves to the left when there is no room on the right", () => {
-    const wide = { origin: { x: 300, y: 100 }, size: { width: 100, height: 60 } };
-    const { textBox, calloutLine } = calloutGeometry(wide, 450);
-    expect(textBox.origin.x + textBox.size.width).toBeLessThan(300);
-    expect(calloutLine[0].x).toBe(300);
-  });
-
-  it("goes below a cloud that leaves no room on either side", () => {
-    const { textBox, calloutLine } = calloutGeometry(cloud, 300);
-    expect(textBox.origin.y).toBeGreaterThan(160);
-    expect(calloutLine[0]).toEqual({ x: 150, y: 160 });
+  it("puts the box to the left of the pointer when the pointer is left of the cloud", () => {
+    const { textBox, calloutLine } = calloutGeometry(cloud, { x: 40, y: 130 });
+    expect(calloutLine[0]).toEqual({ x: 100, y: 130 });
+    expect(calloutLine[2]).toEqual({ x: 40, y: 130 });
+    expect(textBox.origin.x + textBox.size.width).toBe(40);
+    expect(calloutLine[1].x).toBeCloseTo(40 + 19.8);
   });
 
   it("makes rect cover the box and leader, and rectangleDifferences inset it back to the box", () => {
-    const { rect, textBox, rectangleDifferences: rd } = calloutGeometry(cloud, 612);
+    const { rect, textBox, rectangleDifferences: rd } = calloutGeometry(cloud, { x: 300, y: 130 });
     expect(rect.origin.x + rd.left).toBeCloseTo(textBox.origin.x);
     expect(rect.origin.y + rd.top).toBeCloseTo(textBox.origin.y);
     expect(rect.origin.x + rect.size.width - rd.right).toBeCloseTo(textBox.origin.x + textBox.size.width);
     expect(rect.origin.y + rect.size.height - rd.bottom).toBeCloseTo(textBox.origin.y + textBox.size.height);
     expect(rect.origin.x).toBeLessThanOrEqual(200);
+  });
+});
+
+describe("nearestEdgePoint", () => {
+  const rect = { origin: { x: 0, y: 0 }, size: { width: 100, height: 60 } };
+
+  it("clamps an outside point onto the outline", () => {
+    expect(nearestEdgePoint(rect, { x: 150, y: 20 })).toEqual({ x: 100, y: 20 });
+    expect(nearestEdgePoint(rect, { x: 150, y: 90 })).toEqual({ x: 100, y: 60 });
+  });
+
+  it("moves an inside point to the closest side", () => {
+    expect(nearestEdgePoint(rect, { x: 90, y: 30 })).toEqual({ x: 100, y: 30 });
+    expect(nearestEdgePoint(rect, { x: 50, y: 5 })).toEqual({ x: 50, y: 0 });
+  });
+});
+
+describe("cloudVertices", () => {
+  it("lists the corners top left, bottom left, bottom right, top right", () => {
+    expect(cloudVertices({ origin: { x: 10, y: 20 }, size: { width: 30, height: 40 } })).toEqual([
+      { x: 10, y: 20 },
+      { x: 10, y: 60 },
+      { x: 40, y: 60 },
+      { x: 40, y: 20 },
+    ]);
   });
 });
 

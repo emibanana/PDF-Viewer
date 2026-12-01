@@ -11,6 +11,7 @@ import Onboarding from "@editor/components/onboarding/Onboarding";
 
 const MobileScannerPage = lazy(() => import("@editor/pages/MobileScannerPage"));
 const MobileSignPage = lazy(() => import("@editor/pages/MobileSignPage"));
+const MarkupsPopoutPage = lazy(() => import("@editor/pages/MarkupsPopoutPage"));
 
 // Import global styles
 import "@editor/styles/tailwind.css";
@@ -40,6 +41,16 @@ export default function App() {
           element={
             <PublicRouteProviders>
               <MobileSignPage />
+            </PublicRouteProviders>
+          }
+        />
+
+        {/* The Markups List in its own window: a view of the main window's document, with no files of its own. */}
+        <Route
+          path="/markups-popout"
+          element={
+            <PublicRouteProviders>
+              <MarkupsPopoutPage />
             </PublicRouteProviders>
           }
         />

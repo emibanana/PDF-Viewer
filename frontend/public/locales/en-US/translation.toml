@@ -5517,6 +5517,7 @@ hint = "Click two points a known distance apart. Esc cancels."
 noSelection = "Select a markup to see its properties."
 
 [markups.list]
+popOut = "Open in a separate window"
 clearFilters = "Clear filters"
 collapseAll = "Collapse all"
 columnsMenu = "Columns"
@@ -5669,6 +5670,9 @@ length = "Length"
 polylength = "Polylength"
 volume = "Volume"
 wall = "Wall"
+
+[markups.popout]
+waiting = "Waiting for the main window…"
 
 [merge]
 submit = "Merge"

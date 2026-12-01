@@ -43,6 +43,10 @@ interface MarkupsListToolbarProps {
   onDelete: () => void;
   onExport: () => void;
   onClose: () => void;
+  /** Opens the list in its own window; absent in that window. */
+  onPopOut?: () => void;
+  /** The file the list is about, shown beside the title so two documents are never confused. */
+  title?: string;
 }
 
 function ToolButton({
@@ -221,6 +225,11 @@ export function MarkupsListToolbar(props: MarkupsListToolbarProps) {
             ? props.totalCount
             : t("markups.list.countOf", "{{shown}} of {{total}}", { shown: props.shownCount, total: props.totalCount })}
         </span>
+        {props.title && (
+          <span className="markups-list__file" title={props.title} data-testid="markups-list-file">
+            {props.title}
+          </span>
+        )}
       </span>
       <Input
         inputSize="sm"
@@ -270,6 +279,13 @@ export function MarkupsListToolbar(props: MarkupsListToolbarProps) {
         disabled={props.shownCount === 0}
         onClick={props.onExport}
       />
+      {props.onPopOut && (
+        <ToolButton
+          icon="external-link"
+          label={t("markups.list.popOut", "Open in a separate window")}
+          onClick={props.onPopOut}
+        />
+      )}
       <ToolButton icon="x" label={t("common.close", "Close")} onClick={props.onClose} />
     </div>
   );

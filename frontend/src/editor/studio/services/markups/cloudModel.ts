@@ -4,7 +4,7 @@ export type CloudToolId = "cloudRectangle" | "cloudEllipse" | "cloudPolygon" | "
 
 export interface CloudToolSpec {
   id: CloudToolId;
-  /** Cloud+: the cloud is followed by a callout text box whose leader points at it. */
+  /** Cloud+: drawing the cloud is followed by placing a callout text box whose leader points at it. */
   callout?: boolean;
   /** The plugin tool this one is built on, which supplies the drawing handler and editing behaviour. */
   baseToolId: "square" | "circle" | "polygon";
@@ -13,11 +13,23 @@ export interface CloudToolSpec {
   subject: string;
 }
 
+/** Revu's `/Subj` for both halves of a Cloud+, the cloud and its text box. */
+export const CLOUD_PLUS_SUBJECT = "Cloud+";
+
+/** The red Revu draws a Cloud+ and its text in. */
+export const CLOUD_PLUS_COLOR = "#FF0000";
+
 export const CLOUD_TOOL_SPECS: readonly CloudToolSpec[] = [
   { id: "cloudRectangle", baseToolId: "square", subtype: PdfAnnotationSubtype.SQUARE, subject: "Cloud" },
   { id: "cloudEllipse", baseToolId: "circle", subtype: PdfAnnotationSubtype.CIRCLE, subject: "Cloud" },
   { id: "cloudPolygon", baseToolId: "polygon", subtype: PdfAnnotationSubtype.POLYGON, subject: "Cloud" },
-  { id: "cloudPlus", callout: true, baseToolId: "square", subtype: PdfAnnotationSubtype.SQUARE, subject: "Cloud" },
+  {
+    id: "cloudPlus",
+    callout: true,
+    baseToolId: "square",
+    subtype: PdfAnnotationSubtype.SQUARE,
+    subject: CLOUD_PLUS_SUBJECT,
+  },
 ];
 
 export interface CalloutRect {
@@ -25,47 +37,61 @@ export interface CalloutRect {
   size: { width: number; height: number };
 }
 
-interface Point {
+export interface CloudPoint {
   x: number;
   y: number;
 }
 
-const CALLOUT_SIZE = { width: 150, height: 44 };
-const CALLOUT_GAP = 48;
-/** Room around the leader for its stroke and arrowhead inside the annotation's rect. */
-const LEADER_PAD = 8;
+/** The text box Revu starts a Cloud+ with, in page points. */
+const CALLOUT_SIZE = { width: 126, height: 22 };
+/** How far the leader runs level into the box after its bend, as in Revu's callouts. */
+const KNEE_RUN = 19.8;
+/** Room around the leader inside the annotation's rect. */
+const LEADER_PAD = 5.5;
+
+/** The four corners of a cloud rectangle in Revu's order: top left, bottom left, bottom right, top right (y down). */
+export function cloudVertices(rect: CalloutRect): CloudPoint[] {
+  const { x, y } = rect.origin;
+  const { width, height } = rect.size;
+  return [
+    { x, y },
+    { x, y: y + height },
+    { x: x + width, y: y + height },
+    { x: x + width, y },
+  ];
+}
+
+/** The point on the rectangle's outline nearest to `point`, which may lie inside or outside it. */
+export function nearestEdgePoint(rect: CalloutRect, point: CloudPoint): CloudPoint {
+  const left = rect.origin.x;
+  const top = rect.origin.y;
+  const right = left + rect.size.width;
+  const bottom = top + rect.size.height;
+  const inside = point.x > left && point.x < right && point.y > top && point.y < bottom;
+  if (!inside) return { x: Math.min(Math.max(point.x, left), right), y: Math.min(Math.max(point.y, top), bottom) };
+  const gaps = [
+    { distance: point.x - left, edge: { x: left, y: point.y } },
+    { distance: right - point.x, edge: { x: right, y: point.y } },
+    { distance: point.y - top, edge: { x: point.x, y: top } },
+    { distance: bottom - point.y, edge: { x: point.x, y: bottom } },
+  ];
+  return gaps.reduce((best, gap) => (gap.distance < best.distance ? gap : best)).edge;
+}
 
 /**
- * Where Cloud+'s text box goes and the leader that joins it to the cloud, in page points with y
+ * Where Cloud+'s text box and leader go once the pointer is at `cursor`, in page points with y
  * down, in the shape the plugin's callout annotation expects: `rect` covers the box and leader,
  * `rectangleDifferences` insets it back to the box, and the leader is `[tip, knee, box edge]`.
- * The box sits level with the cloud's middle to its right, else to its left, else (a cloud that
- * spans the page) below it.
+ * As in Revu the leader starts on the cloud's outline, bends once and runs level into the middle
+ * of the box's near side, with the box beside the pointer.
  */
-export function calloutGeometry(cloud: CalloutRect, pageWidth: number | null) {
+export function calloutGeometry(cloud: CalloutRect, cursor: CloudPoint) {
   const { width, height } = CALLOUT_SIZE;
-  const midX = cloud.origin.x + cloud.size.width / 2;
-  const midY = cloud.origin.y + cloud.size.height / 2;
-  const right = cloud.origin.x + cloud.size.width;
-  const bottom = cloud.origin.y + cloud.size.height;
-  const needed = CALLOUT_GAP + width;
-  let box: Point;
-  let tip: Point;
-  let edge: Point;
-  if (pageWidth === null || right + needed <= pageWidth) {
-    box = { x: right + CALLOUT_GAP, y: midY - height / 2 };
-    tip = { x: right, y: midY };
-    edge = { x: box.x, y: midY };
-  } else if (cloud.origin.x - needed >= 0) {
-    box = { x: cloud.origin.x - needed, y: midY - height / 2 };
-    tip = { x: cloud.origin.x, y: midY };
-    edge = { x: box.x + width, y: midY };
-  } else {
-    box = { x: Math.min(Math.max(0, midX - width / 2), Math.max(0, pageWidth - width)), y: bottom + CALLOUT_GAP };
-    tip = { x: midX, y: bottom };
-    edge = { x: box.x + width / 2, y: box.y };
-  }
-  const knee = { x: (tip.x + edge.x) / 2, y: (tip.y + edge.y) / 2 };
+  const tip = nearestEdgePoint(cloud, cursor);
+  const toRight = cursor.x >= tip.x;
+  const box = { x: toRight ? cursor.x : cursor.x - width, y: cursor.y - height / 2 };
+  const edge = { x: toRight ? box.x : box.x + width, y: cursor.y };
+  const knee = { x: edge.x + (toRight ? -KNEE_RUN : KNEE_RUN), y: cursor.y };
   const xs = [box.x, box.x + width, tip.x, knee.x, edge.x];
   const ys = [box.y, box.y + height, tip.y, knee.y, edge.y];
   const left = Math.min(...xs) - LEADER_PAD;
