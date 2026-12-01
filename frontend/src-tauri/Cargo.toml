@@ -1,6 +1,6 @@
 [package]
 name = "pdf-viewer"
-version = "0.2.7"
+version = "0.2.8"
 description = "PDF Viewer: a Windows desktop PDF viewer and markup tool"
 authors = ["PDF Viewer contributors"]
 license = "MIT"

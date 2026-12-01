@@ -238,7 +238,9 @@ function buildTool(spec: MeasureToolSpec, base: AnnotationTool, getPageScale: Me
     matchScore: matchScoreFor(spec),
     defaults: defaultsFor(spec),
     interaction: { ...base.interaction, cursor: "crosshair" },
-    behavior: { deactivateToolAfterCreate: false, selectAfterCreate: true },
+    // Vector, not the appearance stream: these tools also claim foreign takeoff markups, often
+    // hundreds per page, and the plugin re-rasterises every appearance at each zoom step.
+    behavior: { deactivateToolAfterCreate: false, selectAfterCreate: true, useAppearanceStream: false },
     clickBehavior: undefined,
     pointerHandler: snappedHandler(measuredHandler(handler, getPageScale)),
   };

@@ -205,7 +205,12 @@ function buildTool(spec: CloudToolSpec, base: AnnotationTool): AnnotationTool {
       cloudyBorderIntensity: DEFAULT_CLOUD_INTENSITY,
     },
     interaction: { ...base.interaction, cursor: "crosshair" },
-    behavior: { deactivateToolAfterCreate: false, selectAfterCreate: true, editAfterCreate: !!spec.callout },
+    behavior: {
+      deactivateToolAfterCreate: false,
+      selectAfterCreate: true,
+      editAfterCreate: !!spec.callout,
+      useAppearanceStream: false,
+    },
     clickBehavior: undefined,
     pointerHandler: spec.callout ? cloudPlusHandler(base.pointerHandler as Handler) : base.pointerHandler,
   };

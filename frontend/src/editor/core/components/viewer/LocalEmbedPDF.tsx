@@ -69,6 +69,10 @@ import {
 } from "@embedpdf/models";
 import type { PdfAnnotationObject, Rect } from "@embedpdf/models";
 import { registerAnnotationTools } from "@editor/components/viewer/annotationTools";
+import {
+  installAppearanceGate,
+  type AppearanceHost,
+} from "@editor/components/viewer/annotationAppearanceGate";
 import { prepareViewerBytes } from "@editor/services/viewerBytes";
 import "@editor/components/viewer/AnnotationDrawArmed.css";
 import { MeasureLabelLayer } from "@editor/components/viewer/markups/MeasureLabelLayer";
@@ -1756,6 +1760,11 @@ export function LocalEmbedPDF({
     if (!annotationApi) return;
 
     registerAnnotationTools(annotationApi);
+    // The registry and its plugin are dropped with this viewer, so the gate needs no teardown.
+    installAppearanceGate(
+      annotationPlugin as unknown as AppearanceHost,
+      annotationApi,
+    );
 
     annotationApi.onAnnotationEvent((event: AnnotationEvent) => {
       if (event.type === "create" && event.committed) {
