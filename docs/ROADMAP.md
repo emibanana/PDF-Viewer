@@ -50,7 +50,6 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Bulk markup from search hits (highlight, strike, redact) | Revu | P1 | Same panel |
 | Print | Both | 🟡 | Uses WebView2 print; verify and harden in P1 |
 | Split view and synced scroll between two documents | Revu | P3 | For sheet-to-sheet review |
-| Snapshot a region to clipboard or as an image markup | Both | P3 | |
 | Page labels (A-101, S-201) shown and editable | Both | P5 | |
 | Visual Search (find every instance of a symbol) | Revu | P6 | Image matching in a worker |
 
@@ -68,8 +67,8 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Stamps and image markups | Both | ✅ | |
 | Signatures: draw, type or image | Both | ✅ | Certificate signing is P6 |
 | Single-key tool shortcuts and tool lock | Revu | P1 | |
-| Markup model with subject, label, status, layer, custom fields | Revu | P2 | Foundation for Revu compatibility and every Revu-like tool (M0) |
-| Properties panel with live editing | Revu | P2 | M0 |
+| Markup model with subject, label, status, layer, custom fields | Revu | 🟡 | Subject, label and status are in (Properties panel, Markups List, CSV). Layer and custom fields are not |
+| Properties panel with live editing | Revu | ✅ | Edits apply live; undo and redo keep the measurement text in step |
 | Tool Chest: saved tool presets and tool sets, import and export | Revu | P3 | Builds on the P2 markup model |
 | Rich-text box, typewriter, callout with movable leader | Both | P3 | M1, hardest piece: our own appearance streams. Revu text markups already display through their stored appearance |
 | Line endings, dimension line, arc, curve | Revu | P3 | M2 |
@@ -182,7 +181,7 @@ Each phase ends with a usable release. Phases overlap where work is independent,
 | --- | --- | --- | --- |
 | **P1** | Snappy desktop core | Font embedding (`@pdf-lib/fontkit`, any Windows font, non-Latin text); Bluebeam-style search panel with bulk markup and search redaction; single-key tool shortcuts and tool lock; open-file switcher (Ctrl+Tab); reliable print; reload on external change; Save in the close prompt; file association and taskbar integration; profiling on large drawing sets | Use it as your everyday PDF reader and quick-markup tool on Windows |
 | **P2** | Revu-compatible review | Markup model and Properties panel (M0); read and write Bluebeam's markup data (subject, status, layer, custom columns); Markups List grid with grouping, filters, status, replies, custom columns and totals; show the values of Revu measurements; CSV/XLSX/PDF summaries; XFDF import/export and shared-folder review | Open a Revu-marked drawing set without a Revu licence, see every markup with its status and columns, reply, change status and send it back |
-| **P3** | Markup Studio | Tool Chest; rich text and callouts (M1); line ends, dimensions, arcs (M2); clouds and Cloud+ (M3); image markups (M4); custom stamps; copy/paste markups; snapshot; workspace profiles; layers; legends; overlay compare; split view; align/group/lock (M6) | Create markups the way you do in Revu |
+| **P3** | Markup Studio | Tool Chest; rich text and callouts (M1); line ends, dimensions, arcs (M2); clouds and Cloud+ (M3); image markups (M4); custom stamps; copy/paste markups; workspace profiles; layers; legends; overlay compare; split view; align/group/lock (M6) | Create markups the way you do in Revu |
 | **P4** | Measurement and takeoff | Calibration and viewports; length, area, perimeter, volume, count, angle, radius; cutouts; snapping to PDF geometry; Spaces; sketch to scale; quantity export | Do quantity takeoffs without a Revu licence |
 | **P5** | Acrobat-class editing | Inline text and image editing; Organize Pages grid; header/footer and Bates; page labels; hyperlinks and auto-linking; form field authoring; attachments; compress; OCR (Windows OCR); image and Office conversion | Replace Acrobat Pro for everyday document work |
 | **P6** | Trust and scale | Certificate signing, timestamps, validation; PDF/A; accessibility check; document sets and slip sheets; Visual Search; Dynamic Fill | Use it for regulated and large-project work |
