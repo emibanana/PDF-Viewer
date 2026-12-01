@@ -1,10 +1,18 @@
 # PDF Viewer
 
+<div align="center">
+
 **A fast, free and open-source PDF markup and editing studio to replace all the paid PDF tools.**
 
-**PDF tools shall be free for everyone. **
+<img src="docs/brand/replaces.svg" alt="Adobe Acrobat Pro and Bluebeam Revu crossed out: PDF Viewer is free and open source" width="640">
 
-The goal for this app is to fully replace Adobe Acrobat Pro & Bluebeam Revu and provide 1:1 feature parity to replace them.
+### PDF tools shall be free for everyone.
+
+The goal is to fully replace **Adobe Acrobat Pro** and **Bluebeam Revu** with 1:1 feature parity: no subscription, no licence, no account.
+
+<sub>Adobe, Acrobat, Bluebeam and Revu are trademarks of their respective owners, shown only to say what this app replaces. This project is not affiliated with or endorsed by either company.</sub>
+
+</div>
 
 ![PDF Viewer showing an architectural floor plan at 218% zoom, with recent files and the other drawings in the same folder in the left panel](docs/screenshots/viewer.png)
 
