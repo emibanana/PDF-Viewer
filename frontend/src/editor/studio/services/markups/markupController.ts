@@ -1,4 +1,4 @@
-import type { AnnotationCapability, TrackedAnnotation } from "@embedpdf/plugin-annotation";
+import type { AnnotationCapability, AnnotationTransferItem, TrackedAnnotation } from "@embedpdf/plugin-annotation";
 import type { ScrollCapability } from "@embedpdf/plugin-scroll";
 import { PdfAnnotationSubtype, PdfBlendMode, uuidV4, type PdfAnnotationObject } from "@embedpdf/models";
 import { isCloudToolId, type CloudToolId } from "@editor/services/markups/cloudModel";
@@ -309,6 +309,63 @@ export function scrollToPageRect(pageIndex: number, rect: { x: number; y: number
       alignX: 50,
       alignY: 50,
     });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The markup with this id in the open document, whatever page it is on; undefined when it is gone. */
+export function findMarkup(annotationId: string): PdfAnnotationObject | undefined {
+  return listAnnotations().find((tracked) => tracked.object.id === annotationId)?.object;
+}
+
+/** The selected markups, in the plugin's order. */
+export function getSelectedMarkups(): PdfAnnotationObject[] {
+  const ids = new Set(selection);
+  return listAnnotations()
+    .filter((tracked) => ids.has(tracked.object.id))
+    .map((tracked) => tracked.object);
+}
+
+/** Zero-based index of the page the viewer is scrolled to, or 0 when no viewer is bound. */
+export function getCurrentPageIndex(): number {
+  try {
+    return Math.max(0, (bound?.scroll?.getCurrentPage() ?? 1) - 1);
+  } catch {
+    return 0;
+  }
+}
+
+/** The bitmap the engine draws for a markup (an image stamp's picture), or null when it cannot be rendered. */
+export function renderMarkupBitmap(annotation: PdfAnnotationObject, scaleFactor: number): Promise<Blob | null> {
+  const api = bound?.annotation;
+  if (!api) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      api.renderAnnotation({ pageIndex: annotation.pageIndex, annotation, options: { scaleFactor, dpr: 1 } }).wait(resolve, () => resolve(null));
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/** What re-creating this markup needs beyond its object: for a stamp, its picture. Undefined for other markups. */
+export async function exportMarkupContext(annotation: PdfAnnotationObject): Promise<AnnotationTransferItem["ctx"]> {
+  if (annotation.type !== PdfAnnotationSubtype.STAMP) return undefined;
+  const bitmap = await renderMarkupBitmap(annotation, STAMP_EXPORT_SCALE);
+  if (!bitmap) return undefined;
+  return { data: await bitmap.arrayBuffer(), mimeType: "image/png" };
+}
+
+/** Pixels per page point of a stamp picture taken for copying: sharp when pasted large, without ballooning small stamps. */
+const STAMP_EXPORT_SCALE = 3;
+
+/** Adds a markup built elsewhere, with the picture a stamp needs, as one undo step. */
+export function createMarkup(pageIndex: number, annotation: PdfAnnotationObject | Record<string, unknown>, ctx?: AnnotationTransferItem["ctx"]): boolean {
+  if (!bound) return false;
+  try {
+    bound.annotation.createAnnotation(pageIndex, annotation as PdfAnnotationObject, ctx as never);
     return true;
   } catch {
     return false;

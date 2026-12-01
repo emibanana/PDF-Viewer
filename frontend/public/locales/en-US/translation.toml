@@ -5513,8 +5513,32 @@ properties = "Measure"
 [markups.calibrate]
 hint = "Click two points a known distance apart. Esc cancels."
 
+[markups.clipboard]
+copy = "Copy"
+cut = "Cut"
+paste = "Paste on this page"
+
 [markups.dock]
 noSelection = "Select a markup to see its properties."
+
+[markups.image]
+borderColor = "Border colour"
+borderWidth = "Border width"
+cropBottom = "Crop bottom"
+cropLeft = "Crop left"
+cropRight = "Crop right"
+cropTop = "Crop top"
+replace = "Replace image"
+resetCrop = "Reset crop"
+title = "Image"
+
+[markups.snap]
+endpoint = "Endpoint"
+hint = "Pull points onto the drawing's lines. Hold Alt to place a point freely."
+intersection = "Intersection"
+midpoint = "Midpoint"
+nearest = "Nearest"
+title = "Snap"
 
 [markups.list]
 popOut = "Open in a separate window"

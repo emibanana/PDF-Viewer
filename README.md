@@ -1,14 +1,14 @@
 # PDF Viewer
 
-**A fast, free and open-source PDF markup and editing studio for Windows.**
+**A fast, free and open-source PDF markup and editing studio to replace all the paid PDF tools.**
 
-Read, mark up, organise and protect PDFs in one lightweight desktop app. A fully open source local efficient PDF Viewer and Editor.
+**PDF tools shall be free for everyone. **
+
+The goal for this app is to fully replace Adobe Acrobat Pro & Bluebeam Revu and provide 1:1 feature parity to replace them.
 
 ![PDF Viewer showing an architectural floor plan at 218% zoom, with recent files and the other drawings in the same folder in the left panel](docs/screenshots/viewer.png)
 
 ![Measuring a drawing: length, area, count and angle markups with value labels, the Measure panel with the page scale, and the Markups List with totals](docs/screenshots/measure-markups.png)
-
-> **Early but usable.** Version 0.1. The viewer, markup and page tools work today; the professional markup, measurement and editing features below are on the [roadmap](docs/ROADMAP.md).
 
 ## Why PDF Viewer
 

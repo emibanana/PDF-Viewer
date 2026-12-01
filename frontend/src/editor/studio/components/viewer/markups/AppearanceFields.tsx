@@ -18,7 +18,7 @@ interface AppearanceFieldsProps {
   onChange: (change: AppearanceValues) => void;
 }
 
-function BufferedColor({ label, value, onCommit }: { label: string; value: string; onCommit: (value: string) => void }) {
+export function BufferedColor({ label, value, onCommit }: { label: string; value: string; onCommit: (value: string) => void }) {
   const [shown, change, flush] = useBufferedValue(value, (next) => {
     if (COMPLETE_HEX.test(next)) onCommit(next);
   });
@@ -62,7 +62,7 @@ function BufferedWidth({ value, onCommit }: { value: number; onCommit: (value: n
   );
 }
 
-function BufferedOpacity({ value, onCommit }: { value: number; onCommit: (value: number) => void }) {
+export function BufferedOpacity({ value, onCommit }: { value: number; onCommit: (value: number) => void }) {
   const { t } = useTranslation();
   const [shown, change] = useBufferedValue<number>(value, onCommit);
   return (
