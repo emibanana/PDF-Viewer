@@ -137,7 +137,6 @@ describe("ViewerContext stability", () => {
     expect(second.bookmarkActions).toBe(first.bookmarkActions);
     expect(second.attachmentActions).toBe(first.attachmentActions);
     expect(second.printActions).toBe(first.printActions);
-    expect(second.searchInterfaceActions).toBe(first.searchInterfaceActions);
 
     expect(second.getScrollState).toBe(first.getScrollState);
     expect(second.getZoomState).toBe(first.getZoomState);

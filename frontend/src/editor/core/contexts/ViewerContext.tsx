@@ -116,7 +116,6 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
     annotationId: string;
     action: "focus" | "highlight";
   } | null>(null);
-  const [isSearchInterfaceVisible, setSearchInterfaceVisible] = useState(false);
   const [isAnnotationsVisible, setIsAnnotationsVisible] = useState(true);
   const [isAnnotationMode, setIsAnnotationModeState] = useState(false);
   const [activeFileId, setActiveFileId] = useState<string | null>(null);
@@ -297,14 +296,6 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
     setHighlightCommentRequest(null);
   }, []);
 
-  const searchInterfaceActions = useMemo(
-    () => ({
-      open: () => setSearchInterfaceVisible(true),
-      close: () => setSearchInterfaceVisible(false),
-      toggle: () => setSearchInterfaceVisible((prev) => !prev),
-    }),
-    [],
-  );
 
   const toggleAnnotationsVisibility = useCallback(() => {
     setIsAnnotationsVisible((prev) => !prev);
@@ -511,10 +502,6 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
       requestCommentFocus,
       clearHighlightCommentRequest,
 
-      // Search interface
-      isSearchInterfaceVisible,
-      searchInterfaceActions,
-
       // Annotation controls
       isAnnotationsVisible,
       toggleAnnotationsVisibility,
@@ -600,8 +587,6 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
       highlightCommentRequest,
       requestCommentFocus,
       clearHighlightCommentRequest,
-      isSearchInterfaceVisible,
-      searchInterfaceActions,
       isAnnotationsVisible,
       toggleAnnotationsVisibility,
       isAnnotationMode,

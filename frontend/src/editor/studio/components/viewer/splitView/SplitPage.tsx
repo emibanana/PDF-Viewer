@@ -4,9 +4,12 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 interface SplitPageProps {
   pdf: PDFDocumentProxy;
   index: number;
+  /** The page at scale 1, before any rotation the pane adds. */
   size: { width: number; height: number };
   /** Width the page is drawn at, in CSS pixels. */
   cssWidth: number;
+  /** Rotation added to the page's own, in degrees. */
+  rotation: number;
 }
 
 /**
@@ -14,11 +17,14 @@ interface SplitPageProps {
  * positions are right before anything is drawn; the bitmap is drawn when the page nears the
  * viewport and dropped when it leaves, which keeps a long set of sheets from holding every page.
  */
-export const SplitPage = memo(function SplitPage({ pdf, index, size, cssWidth }: SplitPageProps) {
+export const SplitPage = memo(function SplitPage({ pdf, index, size, cssWidth, rotation }: SplitPageProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [near, setNear] = useState(false);
-  const cssHeight = Math.round((cssWidth * size.height) / size.width);
+  const turned = rotation % 180 !== 0;
+  const naturalWidth = turned ? size.height : size.width;
+  const naturalHeight = turned ? size.width : size.height;
+  const cssHeight = Math.round((cssWidth * naturalHeight) / naturalWidth);
 
   useEffect(() => {
     const box = boxRef.current;
@@ -47,7 +53,10 @@ export const SplitPage = memo(function SplitPage({ pdf, index, size, cssWidth }:
         const page = await pdf.getPage(index + 1);
         if (cancelled) return;
         const ratio = window.devicePixelRatio || 1;
-        const viewport = page.getViewport({ scale: (cssWidth / size.width) * ratio });
+        const viewport = page.getViewport({
+          scale: (cssWidth / naturalWidth) * ratio,
+          rotation: (page.rotate + rotation) % 360,
+        });
         canvas.width = Math.floor(viewport.width);
         canvas.height = Math.floor(viewport.height);
         const context = canvas.getContext("2d");
@@ -63,7 +72,7 @@ export const SplitPage = memo(function SplitPage({ pdf, index, size, cssWidth }:
       cancelled = true;
       task?.cancel();
     };
-  }, [near, pdf, index, size.width, cssWidth]);
+  }, [near, pdf, index, naturalWidth, cssWidth, rotation]);
 
   return (
     <div ref={boxRef} className="split-page" data-split-page-index={index} style={{ width: cssWidth, height: cssHeight }}>

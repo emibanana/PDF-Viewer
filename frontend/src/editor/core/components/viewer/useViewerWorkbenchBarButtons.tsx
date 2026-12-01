@@ -1,5 +1,4 @@
 import { useMemo, useState, useEffect, useCallback } from "react";
-import { Popover } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
@@ -15,7 +14,6 @@ import { BarButton } from "@editor/components/viewer/ViewerBarControls";
 import { ViewerDocumentMenu } from "@editor/components/viewer/ViewerDocumentMenu";
 import { ViewerPageViewMenu } from "@editor/components/viewer/ViewerPageViewMenu";
 import { AnnotationVisibilityToggle } from "@editor/components/viewer/AnnotationVisibilityToggle";
-import { SearchInterface } from "@editor/components/viewer/SearchInterface";
 import ViewerAnnotationControls from "@editor/components/viewer/ViewerAnnotationControls";
 import { useSidebarContext } from "@editor/contexts/SidebarContext";
 import { useWorkbenchBarTooltipSide } from "@editor/hooks/useWorkbenchBarTooltipSide";
@@ -37,12 +35,8 @@ import {
 export function useViewerWorkbenchBarButtons() {
   const { t, i18n } = useTranslation();
   const viewer = useViewer();
-  const {
-    isLayerSidebarVisible,
-    hasLayers,
-    isSearchInterfaceVisible,
-    registerImmediatePanUpdate,
-  } = viewer;
+  const { isLayerSidebarVisible, hasLayers, registerImmediatePanUpdate } =
+    viewer;
   const [isPanning, setIsPanning] = useState<boolean>(false);
   const isPhone = useIsPhone();
   const { sidebarRefs } = useSidebarContext();
@@ -99,12 +93,7 @@ export function useViewerWorkbenchBarButtons() {
 
   const isFormFillActive = (selectedTool as string) === "formFill";
   const isTextEditActive = selectedTool === "pdfTextEditor";
-  const pageTool = useViewerPageTool();
-  const pageToolActive = pageTool != null;
-  // While a page tool with its own find is open, the search button opens that.
-  const searchLabel = pageTool?.onToggleFind
-    ? t("workbenchBar.findReplace", "Find & replace")
-    : t("workbenchBar.search", "Search PDF");
+  const pageToolActive = useViewerPageTool() != null;
 
   // The text editor owns the pages while it is open, so a viewer tool that
   // works on them closes it first, behind the unsaved-edits prompt. Leaving
@@ -139,10 +128,11 @@ export function useViewerWorkbenchBarButtons() {
   const viewerButtons = useMemo<WorkbenchBarButtonWithAction[]>(() => {
     const panRedactionBlocked =
       !isPanning && pendingCount > 0 && redactionActiveType !== null;
-    // Search, pan, measure and read aloud work through the document in view,
-    // so they sit in the page bar below it. The side panels and how the pages
-    // are shown get a menu each, and the modes that work on the pages are
-    // named. A phone's page bar has no room, so there they join the tool row.
+    // Pan, measure and read aloud work through the document in view, so they
+    // sit in the page bar below it. The side panels and how the pages are
+    // shown get a menu each, and the modes that work on the pages are named.
+    // A phone's page bar has no room, so there they join the tool row.
+    // Search is not here: the rail's Search tab is its one home.
     const pageSection = isPhone ? ("top" as const) : ("page-bar" as const);
     const pageTooltip = isPhone ? tooltipPosition : ("top" as const);
     const pageButtonSize = isPhone ? undefined : ("sm" as const);
@@ -184,47 +174,6 @@ export function useViewerWorkbenchBarButtons() {
     });
 
     const buttons: WorkbenchBarButtonWithAction[] = [
-      {
-        id: "viewer-search",
-        tooltip: searchLabel,
-        ariaLabel: searchLabel,
-        section: pageSection,
-        order: 10,
-        render: ({ disabled }) => (
-          <Popover
-            position={isPhone ? "bottom-end" : "top"}
-            withArrow
-            shadow="md"
-            offset={8}
-            opened={isSearchInterfaceVisible}
-            onClose={viewer.searchInterfaceActions.close}
-          >
-            <Popover.Target>
-              <BarButton
-                icon="file-search"
-                label={searchLabel}
-                iconOnly
-                size={pageButtonSize}
-                tooltipPosition={pageTooltip}
-                disabled={disabled}
-                onClick={() =>
-                  pageTool?.onToggleFind
-                    ? pageTool.onToggleFind()
-                    : leaveTextEditThen(viewer.searchInterfaceActions.toggle)
-                }
-              />
-            </Popover.Target>
-            <Popover.Dropdown>
-              <div style={{ minWidth: "20rem" }}>
-                <SearchInterface
-                  visible={isSearchInterfaceVisible}
-                  onClose={viewer.searchInterfaceActions.close}
-                />
-              </div>
-            </Popover.Dropdown>
-          </Popover>
-        ),
-      },
       {
         id: "viewer-pan-mode",
         tooltip: panRedactionBlocked ? applyRedactionsLabel : panLabel,
@@ -437,9 +386,7 @@ export function useViewerWorkbenchBarButtons() {
     viewer,
     isLayerSidebarVisible,
     hasLayers,
-    isSearchInterfaceVisible,
     isPanning,
-    searchLabel,
     panLabel,
     applyRedactionsLabel,
     layersLabel,
@@ -466,7 +413,6 @@ export function useViewerWorkbenchBarButtons() {
     reviewing,
     startEditing,
     isTextEditActive,
-    pageTool,
     pageToolActive,
     leaveTextEditThen,
   ]);

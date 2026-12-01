@@ -11638,8 +11638,6 @@ title = "Extracted Images"
 [search]
 noResults = "No results found"
 placeholder = "Enter search term..."
-searching = "Searching..."
-title = "Search PDF"
 
 [selfHosted.offline]
 hideTools = "Hide unavailable tools ▴"
@@ -13795,13 +13793,6 @@ title = "Portfolio"
 applyAll = "Apply Redactions"
 removeMark = "Remove this mark"
 
-[viewer.search]
-clear = "Clear search"
-close = "Close search"
-next = "Next result"
-previous = "Previous result"
-resultsOf = "of {{total}}"
-
 [viewer.sidebar]
 close = "Close sidebar"
 searchPlaceholder = "Search..."
@@ -13987,7 +13978,6 @@ downloadAll = "Download All"
 editText = "Edit Text"
 exitAnnotations = "Exit annotation mode"
 exitRedaction = "Exit Redaction Mode"
-findReplace = "Find & replace"
 formFill = "Form Editor"
 layers = "Layers"
 moreActions = "More actions"
@@ -14005,7 +13995,6 @@ rotateRight = "Rotate Right"
 save = "Save"
 saveAll = "Save All"
 saveAs = "Save As"
-search = "Search PDF"
 selectAll = "Select All"
 selectByNumber = "Select by Page Numbers"
 share = "Share"
@@ -14126,6 +14115,7 @@ open = "All open files"
 
 [splitView]
 close = "Close split view"
+dropHere = "Drop a PDF to open it in this window"
 failed = "This file could not be shown."
 file = "Document in the second pane"
 needSecond = "Open a second PDF to compare it here."

@@ -73,13 +73,6 @@ export interface ViewerContextType {
   ) => void;
   clearHighlightCommentRequest: () => void;
 
-  isSearchInterfaceVisible: boolean;
-  searchInterfaceActions: {
-    open: () => void;
-    close: () => void;
-    toggle: () => void;
-  };
-
   isAnnotationsVisible: boolean;
   toggleAnnotationsVisibility: () => void;
 

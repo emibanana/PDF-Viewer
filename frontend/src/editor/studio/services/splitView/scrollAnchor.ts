@@ -9,17 +9,22 @@ export interface PageBox {
 export interface ScrollAnchor {
   index: number;
   fraction: number;
+  /** Pixels the viewport edge sits above the first page, as a non-positive number; absent anywhere else. */
+  lead?: number;
 }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
 /**
  * The page at the top edge of the viewport and how far down it the edge sits. A gap between
- * pages counts as the end of the page above it; above the first page is its top. `boxes` must be
- * in page order.
+
+ * pages counts as the end of the page above it. Above the first page the anchor is its top plus the
+ * pixels still to go (`lead`): both panes inset their pages by the same fixed margin, so pixels,
+ * not a fraction of a page, keep the two margins level. `boxes` must be in page order.
  */
 export function anchorAt(boxes: readonly PageBox[], scrollTop: number): ScrollAnchor | null {
   if (boxes.length === 0) return null;
+  if (scrollTop < boxes[0].top) return { index: boxes[0].index, fraction: 0, lead: scrollTop - boxes[0].top };
   let found = boxes[0];
   for (const box of boxes) {
     if (box.top > scrollTop) break;
@@ -32,7 +37,7 @@ export function anchorAt(boxes: readonly PageBox[], scrollTop: number): ScrollAn
 export function scrollTopFor(boxes: readonly PageBox[], anchor: ScrollAnchor): number | null {
   if (boxes.length === 0) return null;
   const box = boxes.find((candidate) => candidate.index === anchor.index) ?? boxes[boxes.length - 1];
-  return box.top + clamp01(anchor.fraction) * box.height;
+  return box.top + clamp01(anchor.fraction) * box.height + (anchor.lead ?? 0);
 }
 
 /**

@@ -1,6 +1,5 @@
 import { Fragment, useId, useState, useEffect, useRef } from "react";
 import { Paper, Group, Menu, NumberInput, TextInput } from "@mantine/core";
-import { ZoomMode } from "@embedpdf/plugin-zoom/react";
 import { useTranslation } from "react-i18next";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useWorkbenchBar } from "@editor/contexts/WorkbenchBarContext";
@@ -15,10 +14,9 @@ import {
   SelectedNote,
   toggleProps,
 } from "@editor/components/viewer/ViewerBarControls";
-import { Icon, type IconName } from "@editor/ui/Icon";
-import { usePreferences } from "@editor/contexts/PreferencesContext";
+import { Icon } from "@editor/ui/Icon";
+import { useResetZoom } from "@editor/components/viewer/useResetZoom";
 import {
-  defaultZoomLevel,
   MAX_ZOOM_PERCENT,
   MIN_ZOOM_PERCENT,
 } from "@editor/components/viewer/defaultZoom";
@@ -33,7 +31,7 @@ const PX_PER_DIGIT = 8;
  * The current zoom as an editable percentage. Typing replaces it on Enter or
  * on leaving the box; Escape puts the current zoom back.
  */
-function ZoomPercentInput({
+export function ZoomPercentInput({
   percent,
   onCommit,
   label,
@@ -133,23 +131,11 @@ export function PdfViewerToolbar({
   } = useViewer();
   const { buttons, actions, allButtonsDisabled } = useWorkbenchBar();
   const readerMode = useReaderMode();
-  const { preferences } = usePreferences();
-  // Resetting returns to the zoom documents open at, as set in the View menu.
-  const resetZoomLevel = defaultZoomLevel(preferences.defaultViewerZoom);
-  const [resetZoomIcon, resetZoomLabel]: [IconName, string] =
-    resetZoomLevel === ZoomMode.FitPage
-      ? ["scan", t("viewer.resetZoomFitPage", "Reset zoom: fit to page")]
-      : resetZoomLevel === ZoomMode.FitWidth
-        ? [
-            "arrow-left-right",
-            t("viewer.resetZoomFitWidth", "Reset zoom: fit to width"),
-          ]
-        : [
-            "scan",
-            t("viewer.resetZoomPercent", "Reset zoom: {{percent}}%", {
-              percent: Math.round(Number(resetZoomLevel) * 100),
-            }),
-          ];
+  const {
+    level: resetZoomLevel,
+    icon: resetZoomIcon,
+    label: resetZoomLabel,
+  } = useResetZoom();
   const handleResetZoom = () => zoomActions.requestZoom(resetZoomLevel);
   // Viewer controls registered for this bar rather than the top one.
   const pageBarButtons = buttons.filter(

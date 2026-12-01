@@ -25,6 +25,8 @@ import type {
   DocumentRestoreRequest,
 } from "@editor/components/viewer/DocumentRestoreBridge";
 import { useViewer } from "@editor/contexts/ViewerContext";
+import { openReaderSearch } from "@editor/utils/readerNavStore";
+import { useViewerSplitOpen } from "@editor/components/viewer/useViewerSplitOpen";
 import { useSidebarDock } from "@editor/contexts/SidebarContext";
 import { LocalEmbedPDF } from "@editor/components/viewer/LocalEmbedPDF";
 import { PdfProtectionStatus } from "@editor/components/viewer/PdfProtectionStatus";
@@ -180,8 +182,6 @@ const EmbedPdfViewerContent = ({
     isLayerSidebarVisible,
     setHasLayers,
     isCommentsSidebarVisible,
-    isSearchInterfaceVisible,
-    searchInterfaceActions,
     zoomActions,
     scrollActions,
     panActions,
@@ -947,11 +947,7 @@ const EmbedPdfViewerContent = ({
           case "f":
           case "F":
             event.preventDefault();
-            if (isSearchInterfaceVisible) {
-              window.dispatchEvent(new CustomEvent("refocus-search-input"));
-            } else {
-              searchInterfaceActions.open();
-            }
+            openReaderSearch();
             return;
           case "s":
           case "S":
@@ -1009,12 +1005,6 @@ const EmbedPdfViewerContent = ({
           event.preventDefault();
           scrollActions.scrollToNextPage();
           return;
-        case "Escape":
-          if (isSearchInterfaceVisible) {
-            event.preventDefault();
-            searchInterfaceActions.close();
-          }
-          return;
       }
     };
 
@@ -1024,9 +1014,7 @@ const EmbedPdfViewerContent = ({
     };
   }, [
     pageToolActive,
-    isSearchInterfaceVisible,
     zoomActions,
-    searchInterfaceActions,
     scrollActions,
     printActions,
     canPrint,
@@ -1876,13 +1864,12 @@ const EmbedPdfViewerContent = ({
     };
   }, [applyChanges, setApplyChanges]);
 
-  // A page tool takes the pages' pointer input and draws its own find, so the
-  // viewer's pan and search stand down while it is open.
+  // A page tool takes the pages' pointer input, so the viewer's pan stands
+  // down while it is open.
   useEffect(() => {
     if (!pageToolActive) return;
     panActions.disablePan();
-    searchInterfaceActions.close();
-  }, [pageToolActive, panActions, searchInterfaceActions]);
+  }, [pageToolActive, panActions]);
 
   // Register workbench bar buttons for the viewer
   useViewerWorkbenchBarButtons();
@@ -1988,6 +1975,7 @@ const EmbedPdfViewerContent = ({
   const totalRightMargin =
     sidebarsMarginRem + (pagesPastInset ? 0 : rightInsetRem);
   const markupDocks = useMarkupDockLayout();
+  const splitOpen = useViewerSplitOpen();
   const pagesRightMargin = `${totalRightMargin}rem`;
 
   return (
@@ -2189,8 +2177,8 @@ const EmbedPdfViewerContent = ({
         </>
       )}
 
-      {/* Bottom Toolbar Overlay */}
-      {effectiveFile && !pageTool?.BottomBar && (
+      {/* Bottom Toolbar Overlay; a split view draws one bar across both panes instead. */}
+      {effectiveFile && !pageTool?.BottomBar && !splitOpen && (
         <div
           className="pdf-viewer-toolbar-dock"
           style={{

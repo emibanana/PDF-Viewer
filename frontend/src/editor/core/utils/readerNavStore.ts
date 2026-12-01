@@ -37,6 +37,18 @@ export function showReaderNavTab(tab: ReaderNavTab) {
   set({ open: true, tab });
 }
 
+/** Dispatched on `window` to move focus into the search panel's input when it is already showing. */
+export const REFOCUS_SEARCH_EVENT = "refocus-search-input";
+
+/** Find in document: opens the Search tab, or refocuses its input when it is already showing. */
+export function openReaderSearch() {
+  if (state.open && state.tab === "search") {
+    window.dispatchEvent(new CustomEvent(REFOCUS_SEARCH_EVENT));
+  } else {
+    set({ open: true, tab: "search" });
+  }
+}
+
 export function setReaderNavOpen(open: boolean) {
   set({ ...state, open });
 }

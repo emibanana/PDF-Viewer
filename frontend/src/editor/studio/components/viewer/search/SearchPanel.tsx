@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { ActionIcon } from "@editor/ui/ActionIcon";
@@ -18,6 +18,7 @@ import {
   type SearchScope,
 } from "@editor/services/search/searchStore";
 import type { TextMarkupKind } from "@editor/services/markups/markupController";
+import { REFOCUS_SEARCH_EVENT } from "@editor/utils/readerNavStore";
 import { useSearchActions } from "@editor/components/viewer/search/useSearchActions";
 import "@editor/components/viewer/search/SearchPanel.css";
 
@@ -118,6 +119,16 @@ export function SearchPanel() {
   const state = useSearchState((current) => current);
   const { search, jumpToHit, markChecked, canSearchFolder, activeFileId } = useSearchActions();
   const [notice, setNotice] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const refocus = () => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    };
+    window.addEventListener(REFOCUS_SEARCH_EVENT, refocus);
+    return () => window.removeEventListener(REFOCUS_SEARCH_EVENT, refocus);
+  }, []);
 
   const totals = useMemo(() => {
     const hits = state.results.reduce((sum, result) => sum + result.hits.length, 0);
@@ -168,6 +179,7 @@ export function SearchPanel() {
       <div className="search-panel__query">
         <Icon name="search" size="1rem" />
         <input
+          ref={inputRef}
           type="search"
           className="search-panel__input"
           value={state.query}

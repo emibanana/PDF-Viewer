@@ -21,8 +21,9 @@ describe("anchorAt", () => {
     expect(anchorAt(main, 1010)).toEqual({ index: 0, fraction: 1 });
   });
 
-  it("clamps above the first page and has nothing for an empty list", () => {
-    expect(anchorAt(main, -50)).toEqual({ index: 0, fraction: 0 });
+  it("keeps the pixels left above the first page and has nothing for an empty list", () => {
+    expect(anchorAt(main, -50)).toEqual({ index: 0, fraction: 0, lead: -50 });
+    expect(anchorAt(main, 0)).toEqual({ index: 0, fraction: 0 });
     expect(anchorAt([], 10)).toBeNull();
   });
 });
@@ -35,6 +36,12 @@ describe("scrollTopFor", () => {
 
   it("lands on the last page when the other document is shorter", () => {
     expect(scrollTopFor(other, { index: 2, fraction: 0.5 })).toBe(510 + 250);
+  });
+
+  it("keeps the margin above the first page level across documents", () => {
+    const inset = (boxes: PageBox[]) => boxes.map((box) => ({ ...box, top: box.top + 56 }));
+    const anchor = anchorAt(inset(main), 0);
+    expect(anchor && scrollTopFor(inset(other), anchor)).toBe(0);
   });
 
   it("round-trips within one document", () => {

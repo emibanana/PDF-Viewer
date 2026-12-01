@@ -1,4 +1,5 @@
 .split-host {
+  position: relative;
   display: flex;
   width: 100%;
   height: 100%;
@@ -13,6 +14,7 @@
 }
 
 .split-pane {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
@@ -22,33 +24,22 @@
   background: var(--bg-muted, rgba(128, 128, 128, 0.12));
 }
 
-.split-pane__bar {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.5rem;
-  border-bottom: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.35));
-}
-
-.split-pane__select {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.8rem;
-}
-
 .split-pane__body {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 24px;
+  /* Same inset and page gap as the viewer (3.5rem, 20px), so page N sits at the same height in both. */
+  padding: 3.5rem;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 16px;
+  align-items: flex-start;
+  gap: 20px;
 }
 
+/* Auto margins centre a page that fits and let one wider than the pane scroll from its left edge. */
 .split-page {
   flex: none;
+  margin-inline: auto;
   background: #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
@@ -61,4 +52,51 @@
   font-size: 0.85rem;
   opacity: 0.7;
   text-align: center;
+  margin-inline: auto;
+}
+
+.split-drop-overlay {
+  position: absolute;
+  inset: 0.75rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  border: 2px dashed var(--c-border-strong);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--c-surface) 85%, transparent);
+  color: var(--c-text);
+  font-size: 1rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Spans the whole host, so the bar is centred across both panes. */
+.split-bar-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.split-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  row-gap: 4px;
+  max-width: calc(100% - 1rem);
+  pointer-events: auto;
+}
+
+.split-bar__total {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--c-text-subtle);
 }

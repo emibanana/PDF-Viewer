@@ -26,6 +26,8 @@ import {
 } from "@editor/contexts/NavigationContext";
 import { isApplyingRestoredView } from "@editor/services/workbenchSession";
 import { useViewer } from "@editor/contexts/ViewerContext";
+import { openReaderSearch } from "@editor/utils/readerNavStore";
+import { isViewerJumpHeld } from "@editor/services/viewerJumpHold";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { Icon } from "@editor/ui/Icon";
@@ -154,10 +156,8 @@ export default function HomePage() {
   }, [setReaderMode]);
   const { actions } = useNavigationActions();
 
-  const { searchInterfaceActions } = useViewer();
-
-  // Find in document lives in the rail, not the bar reading hides, so the
-  // shortcut opens it where the reader already is. e.code, for non-QWERTY
+  // Find in document lives in the rail's Search tab, so the shortcut opens it
+  // where the reader already is. e.code, for non-QWERTY
   // layouts. Ctrl+K belongs to ReaderSuperSearch, which floats the global
   // search over the page rather than leaving reading to reach it.
   useEffect(() => {
@@ -169,11 +169,11 @@ export default function HomePage() {
       if ((e.target as HTMLElement | null)?.closest?.('[role="dialog"]'))
         return;
       e.preventDefault();
-      searchInterfaceActions.open();
+      openReaderSearch();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [readerMode, searchInterfaceActions]);
+  }, [readerMode]);
 
   const goToDefaultState = useCallback(() => {
     if (navigationState.workbench === "signing") navigate(EDITOR_BASENAME);
@@ -306,7 +306,11 @@ export default function HomePage() {
 
     // A session restore fills an empty workbench too, but it already knows which view the user
     // left - so it wins over this heuristic rather than being overwritten by it.
-    if (action && !isApplyingRestoredView()) {
+    if (
+      action &&
+      !isApplyingRestoredView() &&
+      !(action.replacesViewedFile && isViewerJumpHeld())
+    ) {
       const showNewFile = () => {
         actions.setWorkbench(action.workbench);
         if (typeof action.activeFileIndex === "number") {

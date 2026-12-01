@@ -13,6 +13,7 @@ import styles from "@editor/components/layout/Workbench.module.css";
 import WorkbenchBar from "@editor/components/shared/WorkbenchBar";
 import { useWorkbenchTakeover } from "@editor/components/layout/WorkbenchTakeover";
 import { useIsWorkbenchFileDragOver, useWorkbenchFileDrop } from "@editor/components/layout/useWorkbenchFileDrop";
+import { useViewerSplitOpen } from "@editor/components/viewer/useViewerSplitOpen";
 import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
 import { useWorkbenchSaveShortcuts } from "@editor/hooks/useWorkbenchSaveShortcuts";
 import WorkbenchFloatingSearch from "@editor/components/shared/WorkbenchFloatingSearch";
@@ -57,7 +58,9 @@ export default function Workbench() {
   // The page editor takes a dropped file itself, as pages at the drop caret.
   const acceptsFileDrops = !takeover && currentView !== "pageEditor";
   const dropHandlers = useWorkbenchFileDrop(acceptsFileDrops);
-  const isFileDragOver = useIsWorkbenchFileDragOver() && acceptsFileDrops;
+  // A split view marks the pane a drop lands in with an overlay of its own.
+  const splitOpen = useViewerSplitOpen();
+  const isFileDragOver = useIsWorkbenchFileDragOver() && acceptsFileDrops && !splitOpen;
 
   // A page tool brings its own header, and a small screen has no height to
   // spare for the viewer's as well.
