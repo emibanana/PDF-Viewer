@@ -1978,6 +1978,15 @@ description = "A free, private PDF editor you can run on any infrastructure."
 [appBanner]
 dismiss = "Dismiss"
 
+[appUpdate]
+autoCheck = "Check for updates when the app starts"
+availableBody = "You have {{current}}. Download the new installer and run it to update."
+availableTitle = "PDF Viewer {{version}} is available"
+checkFailed = "Could not reach GitHub. Check your connection and try again."
+currentVersion = "Installed version"
+download = "Download"
+upToDate = "You have the latest version."
+
 [attachments]
 addAttachments = "Add attachments..."
 convertToPdfA3b = "Convert to PDF/A-3b"

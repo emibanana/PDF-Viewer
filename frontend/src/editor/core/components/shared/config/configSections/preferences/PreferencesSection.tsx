@@ -6,6 +6,7 @@ import { AdminSetupBanner } from "@editor/components/shared/config/configSection
 import { AppearanceCard } from "@editor/components/shared/config/configSections/preferences/AppearanceCard";
 import { EditorDefaultsCard } from "@editor/components/shared/config/configSections/preferences/EditorDefaultsCard";
 import { SoftwareUpdatesCard } from "@editor/components/shared/config/configSections/preferences/SoftwareUpdatesCard";
+import { hasSoftwareUpdates } from "@editor/components/shared/config/configSections/preferences/softwareUpdatesVisibility";
 import { HotkeysCard } from "@editor/components/shared/config/configSections/preferences/HotkeysCard";
 import type {
   DesktopInstall,
@@ -60,7 +61,7 @@ export default function PreferencesSection({
 
   // Same condition the standalone section used: a version to report, or the
   // desktop updater. Not mounting the card is what skips the update check.
-  const showUpdates = !hideUpdateSection && Boolean(config?.appVersion || desktopInstall);
+  const showUpdates = !hideUpdateSection && hasSoftwareUpdates(config, desktopInstall);
 
   return (
     <div className="settings-section-container">
