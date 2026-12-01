@@ -51,7 +51,7 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     },
     behavior: {
       deactivateToolAfterCreate: false,
-      selectAfterCreate: true,
+      selectAfterCreate: false,
     },
   });
 
@@ -72,7 +72,7 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     },
     behavior: {
       deactivateToolAfterCreate: false,
-      selectAfterCreate: true,
+      selectAfterCreate: false,
     },
   });
 
@@ -93,7 +93,7 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     },
     behavior: {
       deactivateToolAfterCreate: false,
-      selectAfterCreate: true,
+      selectAfterCreate: false,
     },
   });
 
@@ -114,7 +114,7 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     },
     behavior: {
       deactivateToolAfterCreate: false,
-      selectAfterCreate: true,
+      selectAfterCreate: false,
     },
   });
 
@@ -134,7 +134,7 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     },
     behavior: {
       deactivateToolAfterCreate: false,
-      selectAfterCreate: true,
+      selectAfterCreate: false,
     },
   });
 
@@ -157,7 +157,7 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     },
     behavior: {
       deactivateToolAfterCreate: false,
-      selectAfterCreate: true,
+      selectAfterCreate: false,
     },
   });
 

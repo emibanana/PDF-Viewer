@@ -14,6 +14,7 @@ import WorkbenchBar from "@editor/components/shared/WorkbenchBar";
 import { useWorkbenchTakeover } from "@editor/components/layout/WorkbenchTakeover";
 import { useIsWorkbenchFileDragOver, useWorkbenchFileDrop } from "@editor/components/layout/useWorkbenchFileDrop";
 import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
+import { useWorkbenchSaveShortcuts } from "@editor/hooks/useWorkbenchSaveShortcuts";
 import WorkbenchFloatingSearch from "@editor/components/shared/WorkbenchFloatingSearch";
 import LandingPage from "@editor/components/shared/LandingPage";
 import DismissAllErrorsButton from "@editor/components/shared/DismissAllErrorsButton";
@@ -33,6 +34,7 @@ export default function Workbench() {
   // Null in every other case, which is every case in core.
   const takeover = useWorkbenchTakeover();
   const strip = useTitleBarStrip();
+  useWorkbenchSaveShortcuts();
 
   // Use context-based hooks to eliminate all prop drilling
   const { files: activeFiles, fileIds } = useAllFiles();
@@ -52,7 +54,8 @@ export default function Workbench() {
   // happens to render. Views that do something of their own with a dropped file
   // (the file library, the PDF text editor) stop the events reaching here.
   // The file sidebar shares this drop target and its overlay.
-  const acceptsFileDrops = !takeover;
+  // The page editor takes a dropped file itself, as pages at the drop caret.
+  const acceptsFileDrops = !takeover && currentView !== "pageEditor";
   const dropHandlers = useWorkbenchFileDrop(acceptsFileDrops);
   const isFileDragOver = useIsWorkbenchFileDragOver() && acceptsFileDrops;
 

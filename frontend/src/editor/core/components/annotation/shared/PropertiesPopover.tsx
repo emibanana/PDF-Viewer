@@ -4,10 +4,13 @@ import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useState } from "react";
 import type { TrackedAnnotation } from "@embedpdf/plugin-annotation";
-import type { PdfAnnotationObject } from "@embedpdf/models";
+import { PdfAnnotationLineEnding, PdfAnnotationSubtype, type PdfAnnotationObject } from "@embedpdf/models";
 import type { AnnotationPatch } from "@editor/components/viewer/viewerTypes";
 import { Icon } from "@editor/ui/Icon";
-export type PropertiesAnnotationType = "text" | "note" | "shape";
+import { readLineStyle, strokeStyleFields, type LineStyleKind } from "@editor/components/annotation/shared/annotationStyle";
+import { LineEndingFields, LineStyleField } from "@editor/components/annotation/shared/AnnotationStyleFields";
+
+export type PropertiesAnnotationType = "text" | "note" | "shape" | "ink" | "inkHighlighter" | "line";
 
 interface PropertiesPopoverProps {
   annotationType: PropertiesAnnotationType;
@@ -16,12 +19,7 @@ interface PropertiesPopoverProps {
   disabled?: boolean;
 }
 
-export function PropertiesPopover({
-  annotationType,
-  annotation,
-  onUpdate,
-  disabled = false,
-}: PropertiesPopoverProps) {
+export function PropertiesPopover({ annotationType, annotation, onUpdate, disabled = false }: PropertiesPopoverProps) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
 
@@ -31,10 +29,11 @@ export function PropertiesPopover({
     opacity?: number;
     borderWidth?: number;
     strokeWidth?: number;
+    thickness?: number;
+    lineEndings?: { start: PdfAnnotationLineEnding; end: PdfAnnotationLineEnding };
   }
 
-  const obj: (PdfAnnotationObject & AnnotationObjectProps) | undefined =
-    annotation?.object;
+  const obj: (PdfAnnotationObject & AnnotationObjectProps) | undefined = annotation?.object;
 
   // Get current values
   const fontSize = obj?.fontSize ?? 14;
@@ -122,6 +121,58 @@ export function PropertiesPopover({
     </Stack>
   );
 
+  const lineStyle: LineStyleKind = obj ? readLineStyle(obj) : "solid";
+  const hasEndings = obj?.type === PdfAnnotationSubtype.LINE || obj?.type === PdfAnnotationSubtype.POLYLINE;
+  const inkMax = annotationType === "inkHighlighter" ? 20 : 12;
+
+  // A dashed or dotted line re-derives its pattern when the width changes.
+  const widthPatch = (width: number): AnnotationPatch => ({
+    strokeWidth: width,
+    ...(lineStyle === "solid" ? {} : strokeStyleFields(lineStyle, width)),
+  });
+
+  const renderStrokeControls = () => (
+    <Stack gap="md" style={{ minWidth: 250 }}>
+      <div>
+        <Text size="xs" fw={500} mb={4}>
+          {t("annotation.opacity", "Opacity")}
+        </Text>
+        <Slider
+          value={opacity}
+          onChange={(val) => onUpdate({ opacity: val / 100 })}
+          min={5}
+          max={100}
+          label={(val) => `${val}%`}
+        />
+      </div>
+      <div>
+        <Text size="xs" fw={500} mb={4}>
+          {t("annotation.strokeWidth", "Width")}
+        </Text>
+        <Slider
+          value={obj?.strokeWidth ?? obj?.thickness ?? 2}
+          onChange={(val) => onUpdate(widthPatch(val))}
+          min={1}
+          max={inkMax}
+          label={(val) => `${val}pt`}
+        />
+      </div>
+      {annotationType !== "inkHighlighter" && (
+        <LineStyleField
+          value={lineStyle}
+          onChange={(style) => onUpdate(strokeStyleFields(style, obj?.strokeWidth ?? obj?.thickness ?? 2))}
+        />
+      )}
+      {annotationType === "line" && hasEndings && (
+        <LineEndingFields
+          start={obj?.lineEndings?.start ?? PdfAnnotationLineEnding.None}
+          end={obj?.lineEndings?.end ?? PdfAnnotationLineEnding.None}
+          onChange={(lineEndings) => onUpdate({ lineEndings })}
+        />
+      )}
+    </Stack>
+  );
+
   const renderShapeControls = () => (
     <Stack gap="md" style={{ minWidth: 250 }}>
       {/* Opacity */}
@@ -145,6 +196,8 @@ export function PropertiesPopover({
         />
       </div>
 
+      <LineStyleField value={lineStyle} onChange={(style) => onUpdate(strokeStyleFields(style, Math.max(strokeWidth, 1)))} />
+
       {/* Stroke Width */}
       <div>
         <Group gap="xs" align="flex-end">
@@ -159,6 +212,7 @@ export function PropertiesPopover({
                   borderWidth: val,
                   strokeWidth: val,
                   lineWidth: val,
+                  ...(lineStyle === "solid" ? {} : strokeStyleFields(lineStyle, Math.max(val, 1))),
                 });
               }}
               min={0}
@@ -178,9 +232,7 @@ export function PropertiesPopover({
               });
             }}
           >
-            {borderVisible
-              ? t("annotation.borderOn", "Border: On")
-              : t("annotation.borderOff", "Border: Off")}
+            {borderVisible ? t("annotation.borderOn", "Border: On") : t("annotation.borderOff", "Border: Off")}
           </Button>
         </Group>
       </div>
@@ -203,9 +255,10 @@ export function PropertiesPopover({
         </Tooltip>
       </Popover.Target>
       <Popover.Dropdown>
-        {(annotationType === "text" || annotationType === "note") &&
-          renderTextNoteControls()}
+        {(annotationType === "text" || annotationType === "note") && renderTextNoteControls()}
         {annotationType === "shape" && renderShapeControls()}
+        {(annotationType === "ink" || annotationType === "inkHighlighter" || annotationType === "line") &&
+          renderStrokeControls()}
       </Popover.Dropdown>
     </Popover>
   );

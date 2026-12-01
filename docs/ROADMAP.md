@@ -60,6 +60,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | --- | --- | --- | --- |
 | Highlight, underline, strikeout, squiggly | Both | ✅ | |
 | Pen and highlighter pen | Both | ✅ | |
+| Line type (solid, dashed, dotted), line start/end styles and colour presets, set before drawing and edited in the hover bar Properties popover | Both | ✅ | Pen, line, shapes |
 | Sticky notes and comments | Both | ✅ | Author is the Windows user |
 | Text box with font, size, colour | Both | 🟡 | Latin text only; any Windows font and non-Latin text need font embedding (P1) |
 | Proofreading: insert and replace text | Both | ✅ | |
@@ -81,6 +82,12 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Legends (auto-built from the markups on a page) | Revu | P3 | |
 | Hyperlinks and auto-linking sheet references | Revu | P5 | Revu's Batch Link |
 | Remove or flatten all annotations | Both | ✅ | |
+| Properties for every annotation type in the hover bar (author, subject, flags such as Locked and Print, border effect, opacity per part) | Both | P2 | Subject, label and status arrive with the markup model |
+| Lock an annotation against editing or moving | Both | P3 | Part of M6 |
+| Select several annotations with a lasso or Ctrl+click, edit them together | Both | P3 | |
+| Set the current properties as the tool's default | Acrobat | P3 | Tool Chest |
+| Callout, text box with border style and fill, typewriter | Both | P3 | M1 |
+| Annotation templates and a stamp library with dynamic fields | Both | P3 | |
 
 ### Markups List and review
 
@@ -117,7 +124,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 
 | Feature | From | Us | Notes |
 | --- | --- | --- | --- |
-| Page editor: reorder, rotate, delete, extract, by drag and drop | Both | ✅ | Multi Tool |
+| Page editor: reorder, rotate, delete, extract, by drag and drop | Both | ✅ | Multi Tool works on one file; dropped files and Insert pages from a file splice in at an insertion caret |
 | Merge, split (by pages, size, bookmarks), reorganise | Both | ✅ | Bookmarks and form fields are not carried into a merge yet |
 | Crop, watermark, page numbers | Both | ✅ | Watermark text is Latin only |
 | Metadata, document info report | Both | ✅ | |

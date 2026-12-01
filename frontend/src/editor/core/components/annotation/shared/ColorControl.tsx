@@ -10,6 +10,7 @@ import { useState, useCallback, useEffect, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { ActionIcon } from "@editor/ui/ActionIcon";
+import { COLOR_PRESETS } from "@editor/components/annotation/shared/annotationStyle";
 
 // safari and firefox do not support the eye dropper API, only edge, chrome and opera do.
 // the button is hidden in the UI if the API is not supported.
@@ -94,18 +95,8 @@ export function ColorControl({
             value={localColor}
             onChange={setLocalColor}
             onChangeEnd={onChange}
-            swatches={[
-              "#000000",
-              "#ffffff",
-              "#ff0000",
-              "#00ff00",
-              "#0000ff",
-              "#ffff00",
-              "#ff00ff",
-              "#00ffff",
-              "#ffa500",
-            ]}
-            swatchesPerRow={5}
+            swatches={[...COLOR_PRESETS]}
+            swatchesPerRow={6}
             size="sm"
           />
           {/* Outside the picker's swatches: in hex format Mantine strips the

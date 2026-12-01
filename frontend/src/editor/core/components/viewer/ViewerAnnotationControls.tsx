@@ -166,6 +166,7 @@ export default function ViewerAnnotationControls({
     <BarButton
       icon="file-x"
       label={redactLabel}
+      iconOnly
       tooltipPosition={tooltipPosition}
       active={isRedactMode}
       hint={

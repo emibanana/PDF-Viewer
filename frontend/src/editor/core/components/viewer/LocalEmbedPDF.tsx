@@ -69,6 +69,7 @@ import {
 } from "@embedpdf/models";
 import type { PdfAnnotationObject, Rect } from "@embedpdf/models";
 import { registerAnnotationTools } from "@editor/components/viewer/annotationTools";
+import "@editor/components/viewer/AnnotationDrawArmed.css";
 import { MeasureLabelLayer } from "@editor/components/viewer/markups/MeasureLabelLayer";
 import { useMarkupTools } from "@editor/components/viewer/markups/useMarkupTools";
 import {
@@ -663,27 +664,31 @@ function AnnotationEditingLayers({
   if (!enableAnnotations && !enableRedaction) return null;
   return (
     <>
-      {/* AnnotationLayer for annotation editing and annotation-based redactions */}
-      <AnnotationLayer
-        documentId={documentId}
-        pageIndex={pageIndex}
-        annotationRenderers={LINK_RENDERERS}
-        {...selectionHandleUI}
-        selectionMenu={(props) => (
-          <AnnotationSelectionMenu
-            {...props}
-            onAnchor={onAnnotationMenuAnchor}
-          />
-        )}
-        style={
-          !showBakedAnnotations
-            ? {
-                opacity: 0,
-                pointerEvents: "none",
-              }
-            : undefined
-        }
-      />
+      <div
+        data-annotation-layer=""
+        style={{ display: "contents" }}
+      >
+        <AnnotationLayer
+          documentId={documentId}
+          pageIndex={pageIndex}
+          annotationRenderers={LINK_RENDERERS}
+          {...selectionHandleUI}
+          selectionMenu={(props) => (
+            <AnnotationSelectionMenu
+              {...props}
+              onAnchor={onAnnotationMenuAnchor}
+            />
+          )}
+          style={
+            !showBakedAnnotations
+              ? {
+                  opacity: 0,
+                  pointerEvents: "none",
+                }
+              : undefined
+          }
+        />
+      </div>
       {enableRedaction && (
         <RedactionLayer
           documentId={documentId}
@@ -876,16 +881,29 @@ function ScrollbarWidthReporter({
   return null;
 }
 
+/** Read once per viewer: a per-page subscription would re-render every page on each tool change. */
+function useDrawToolArmed(): boolean {
+  const { provides } = useAnnotationCapability();
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!provides) return;
+    return provides.onActiveToolChange(({ tool }) => setArmed(tool != null));
+  }, [provides]);
+  return armed;
+}
+
 function DocumentViewport({
   documentId,
   pageOptions,
   onScrollbarWidthChange,
 }: DocumentViewportProps) {
+  const drawArmed = useDrawToolArmed();
   return (
     <ViewerGlobalPointerProvider documentId={documentId}>
       <Viewport
         documentId={documentId}
         {...{ [VIEWER_VIEWPORT_ATTR]: "" }}
+        data-annotation-draw-armed={drawArmed}
         style={{
           backgroundColor: "var(--c-bg)",
           height: "100%",

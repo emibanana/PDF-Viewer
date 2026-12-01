@@ -31,7 +31,8 @@ export interface PageTracksBarParams {
   onRotate: (delta: number) => void;
   onDelete: () => void;
   onInsertBlankAfter: () => void;
-  onSplitAfter: () => void;
+  /** Picks a file and splices its pages in after the selection. */
+  onInsertFile: () => void;
   onDuplicate: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -54,7 +55,7 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
     onRotate,
     onDelete,
     onInsertBlankAfter,
-    onSplitAfter,
+    onInsertFile,
     onDuplicate,
     onUndo,
     onRedo,
@@ -82,9 +83,9 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
       "pageTracks.insertBlankAfterSelected",
       "Insert blank pages after selected pages",
     ),
-    splitAfter: t(
-      "pageTracks.splitAfterSelected",
-      "Split after selected pages",
+    insertFile: t(
+      "pageTracks.insertFromFile",
+      "Insert pages from a file",
     ),
     undo: t("pageTracks.undo", "Undo"),
     redo: t("pageTracks.redo", "Redo"),
@@ -193,15 +194,14 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
         onClick: onInsertBlankAfter,
       },
       {
-        id: "tracks-split-after",
-        icon: <Icon name="scissors" size="1.25rem" />,
-        tooltip: labels.splitAfter,
-        ariaLabel: labels.splitAfter,
+        id: "tracks-insert-file",
+        icon: <Icon name="file-up" size="1.25rem" />,
+        tooltip: labels.insertFile,
+        ariaLabel: labels.insertFile,
         section: "middle" as const,
-        order: 27,
-        disabled: !hasSelection,
+        order: 26,
         visible: hasPages,
-        onClick: onSplitAfter,
+        onClick: onInsertFile,
       },
       {
         id: "tracks-duplicate-selected",
@@ -260,7 +260,7 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
       labels.deleteSelected,
       labels.duplicate,
       labels.insertBlankAfter,
-      labels.splitAfter,
+      labels.insertFile,
       labels.undo,
       labels.redo,
       hasPages,
@@ -278,7 +278,7 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
       onRotate,
       onDelete,
       onInsertBlankAfter,
-      onSplitAfter,
+      onInsertFile,
       onDuplicate,
       onUndo,
       onRedo,

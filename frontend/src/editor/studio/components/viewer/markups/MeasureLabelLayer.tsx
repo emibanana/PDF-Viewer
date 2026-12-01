@@ -40,11 +40,15 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
   const pageScale = usePageScale(useActiveFileKey(), pageIndex);
   const showLabels = useMarkupsUi((uiState) => uiState.showMeasureLabels);
 
+  // Keyed on the maps, not `state`: selecting a markup or arming a tool replaces `state` but leaves
+  // them alone, and every mounted page would otherwise re-measure all of its markups.
+  const byUid = state?.byUid;
+  const pageUids = state?.pages[pageIndex];
   const labels = useMemo<PlacedLabel[]>(() => {
-    if (!state) return [];
+    if (!byUid) return [];
     const placed: PlacedLabel[] = [];
-    for (const uid of state.pages[pageIndex] ?? []) {
-      const tracked = state.byUid[uid];
+    for (const uid of pageUids ?? []) {
+      const tracked = byUid[uid];
       if (!tracked || tracked.commitState === "deleted") continue;
       const annotation = tracked.object;
       if (isHiddenAnnotation(annotation)) continue;
@@ -64,7 +68,7 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
       });
     }
     return placed;
-  }, [state, pageIndex, zoom, pageScale]);
+  }, [byUid, pageUids, zoom, pageScale]);
 
   const handleCss = useMemo(() => {
     const selected = state?.selectedUids?.length === 1 ? state.byUid[state.selectedUids[0]] : undefined;

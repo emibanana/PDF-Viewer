@@ -4,6 +4,8 @@ import { ZoomMode } from "@embedpdf/plugin-zoom/react";
 import { useTranslation } from "react-i18next";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useWorkbenchBar } from "@editor/contexts/WorkbenchBarContext";
+import { useReaderMode } from "@editor/contexts/ToolWorkflowContext";
+import { ReaderSaveButtons } from "@editor/components/viewer/ReaderSaveButtons";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
 import { useIsPhone } from "@editor/hooks/useIsMobile";
 import { Tooltip } from "@editor/components/shared/Tooltip";
@@ -130,6 +132,7 @@ export function PdfViewerToolbar({
     registerImmediateScrollUpdate,
   } = useViewer();
   const { buttons, actions, allButtonsDisabled } = useWorkbenchBar();
+  const readerMode = useReaderMode();
   const { preferences } = usePreferences();
   // Resetting returns to the zoom documents open at, as set in the View menu.
   const resetZoomLevel = defaultZoomLevel(preferences.defaultViewerZoom);
@@ -495,6 +498,13 @@ export function PdfViewerToolbar({
               </span>
             </Fragment>
           ))}
+        </>
+      )}
+
+      {readerMode && !isPhone && (
+        <>
+          <div className="pdf-viewer-toolbar__divider" />
+          <ReaderSaveButtons size={buttonSize} disabled={allButtonsDisabled} />
         </>
       )}
 

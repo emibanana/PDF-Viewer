@@ -135,12 +135,15 @@ export function BarMenu({
   label,
   disabled,
   testId,
+  iconOnly,
   children,
 }: {
   icon: IconName;
   label: string;
   disabled?: boolean;
   testId?: string;
+  /** Icon alone with no chevron, named by its tooltip. */
+  iconOnly?: boolean;
   children: ReactNode;
 }) {
   const [opened, setOpened] = useState(false);
@@ -160,7 +163,8 @@ export function BarMenu({
           tooltipDisabled={opened}
           disabled={disabled}
           testId={testId}
-          trailing={<Icon name="chevron-down" size={14} />}
+          iconOnly={iconOnly}
+          trailing={iconOnly ? undefined : <Icon name="chevron-down" size={14} />}
         />
       </Menu.Target>
       <Menu.Dropdown>{children}</Menu.Dropdown>

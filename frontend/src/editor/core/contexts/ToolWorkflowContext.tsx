@@ -722,6 +722,11 @@ export function useToolWorkflowData(): ToolWorkflowDataValue {
   return ctx;
 }
 
+/** Whether reading mode is on; false outside a provider, as in isolated viewer renders. */
+export function useReaderMode(): boolean {
+  return useContext(ToolWorkflowContext)?.readerMode ?? false;
+}
+
 // Custom hook to use the context
 export function useToolWorkflow(): ToolWorkflowContextValue {
   const context = useContext(ToolWorkflowContext);

@@ -138,6 +138,43 @@
   border-top: 1px solid var(--c-border-subtle);
 }
 
+/* Single row (desktop): the tool icons sit between the search and the file
+   actions instead of on a row of their own. Crowded, they drop back below. */
+.workbench-bar[data-single-row="true"] .workbench-bar-center {
+  order: 3;
+  flex: 0 0 auto;
+  max-width: none;
+  margin-inline: 0;
+  padding: 0;
+  border-top: none;
+  height: 38px;
+}
+.workbench-bar[data-single-row="true"] .workbench-bar-lanes {
+  display: flex;
+  column-gap: 2px;
+}
+.workbench-bar[data-single-row="true"] .workbench-bar-lanes > .workbench-bar-row-start,
+.workbench-bar[data-single-row="true"] .workbench-bar-lanes > .workbench-bar-center-scroll {
+  display: contents;
+}
+.workbench-bar[data-single-row="true"] .workbench-bar-globals {
+  order: 4;
+  margin-left: 0;
+}
+.workbench-bar[data-single-row="true"][data-wrapped="true"] .workbench-bar-center {
+  order: 4;
+  flex: 0 0 calc(100% + 16px);
+  max-width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding: 4px 14px;
+  border-top: 1px solid var(--c-border-subtle);
+  height: auto;
+}
+.workbench-bar[data-single-row="true"][data-wrapped="true"] .workbench-bar-globals {
+  order: 2;
+  margin-left: auto;
+}
+
 /* Edge groups in equal outer columns keep the lanes centred on the row
    while there is room, and push the lanes aside rather than overlap them
    when there is not. */

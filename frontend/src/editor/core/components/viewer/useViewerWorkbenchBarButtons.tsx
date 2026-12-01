@@ -318,6 +318,7 @@ export function useViewerWorkbenchBarButtons() {
           <BarButton
             icon="square-pen"
             label={editTextLabel}
+            iconOnly
             tooltipPosition={tooltipPosition}
             active={isTextEditActive}
             disabled={disabled}
@@ -347,6 +348,7 @@ export function useViewerWorkbenchBarButtons() {
           <BarButton
             icon="pencil"
             label={annotationsLabel}
+            iconOnly
             hint={isAnnotationsActive ? exitAnnotationsLabel : undefined}
             tooltipPosition={tooltipPosition}
             active={isAnnotationsActive}
@@ -392,6 +394,7 @@ export function useViewerWorkbenchBarButtons() {
           <BarButton
             icon="clipboard-pen-line"
             label={formFillLabel}
+            iconOnly
             tooltipPosition={tooltipPosition}
             active={isFormFillActive}
             disabled={disabled}

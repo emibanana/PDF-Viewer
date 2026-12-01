@@ -37,16 +37,12 @@ export interface DropHint {
   beforePageId: string | null;
 }
 
-/**
- * The controls in the gap before a page, or after the last one. The gaps at
- * either end of a track only insert: there is nothing there to split.
- */
+/** The control in the gap before a page, or after the last one. */
 function GapHandle({
   left,
   top,
   width,
   beforePosition,
-  onSplit,
   onInsert,
 }: {
   /** laneInner x of the gap centre. */
@@ -56,11 +52,9 @@ function GapHandle({
   width: number;
   /** 1-based position of the page after the gap; one past the end for the last gap. */
   beforePosition: number;
-  onSplit?: () => void;
   onInsert: () => void;
 }) {
   const { t } = useTranslation();
-  const splitLabel = t("pageTracks.splitHere", "Split here");
   const insertLabel = t("pageTracks.insertBlank", "Insert blank page");
   return (
     <div
@@ -80,19 +74,6 @@ function GapHandle({
           <Icon name="plus" size="1em" />
         </button>
       </Tooltip>
-      {onSplit && (
-        <Tooltip content={splitLabel} position="top">
-          <button
-            type="button"
-            className={styles.gapAction}
-            aria-label={splitLabel}
-            data-split-before={beforePosition}
-            onClick={onSplit}
-          >
-            <Icon name="scissors" size="1em" />
-          </button>
-        </Tooltip>
-      )}
     </div>
   );
 }
@@ -132,8 +113,6 @@ export interface TrackRowProps {
   onRename: (track: Track, name: string) => Promise<void>;
   /** Called when the click landed on empty lane surface, not on a page. */
   onClearSelection: () => void;
-  /** Split this track so `startPageId` begins a new track. */
-  onSplit: (fileId: FileId, startPageId: string) => void;
   /** Insert a blank page before `beforePageId`, or at the end when null. */
   onInsertBlank: (fileId: FileId, beforePageId: string | null) => void;
   onRotate: (pageIds: string[], delta: number) => void;
@@ -165,7 +144,6 @@ function TrackRowImpl({
   onOpenInViewer,
   onRename,
   onClearSelection,
-  onSplit,
   onInsertBlank,
   onRotate,
   onDelete,
@@ -174,7 +152,7 @@ function TrackRowImpl({
   onClose,
 }: TrackRowProps) {
   const { t } = useTranslation();
-  const { setNodeRef, isOver } = useDroppable({
+  const { setNodeRef } = useDroppable({
     id: trackDroppableId(track.fileId),
     data: { type: "track", fileId: track.fileId },
   });
@@ -370,10 +348,6 @@ function TrackRowImpl({
     [onSelectTrack, track.fileId],
   );
 
-  const handleSplitPage = useCallback(
-    (startPageId: string) => onSplit(track.fileId, startPageId),
-    [onSplit, track.fileId],
-  );
   const handleInsertBlank = useCallback(
     (beforePageId: string | null) => onInsertBlank(track.fileId, beforePageId),
     [onInsertBlank, track.fileId],
@@ -397,7 +371,6 @@ function TrackRowImpl({
       style={geometry.cssVars}
       className={[
         styles.track,
-        isOver ? styles.trackDropActive : "",
         trackDragging ? styles.trackDragging : "",
       ]
         .filter(Boolean)
@@ -582,11 +555,6 @@ function TrackRowImpl({
                           item.index > 0 ? geometry.gapPx : geometry.lanePadPx
                         }
                         beforePosition={item.index + 1}
-                        onSplit={
-                          item.index > 0
-                            ? () => handleSplitPage(page.id)
-                            : undefined
-                        }
                         onInsert={() => handleInsertBlank(page.id)}
                       />
                       {item.index === pageCount - 1 && (
@@ -649,11 +617,6 @@ function TrackRowImpl({
                         top={rowTop}
                         width={col > 0 ? gapBefore : geometry.lanePadPx}
                         beforePosition={pageIndex + 1}
-                        onSplit={
-                          pageIndex > 0
-                            ? () => handleSplitPage(page.id)
-                            : undefined
-                        }
                         onInsert={() => handleInsertBlank(page.id)}
                       />
                       {pageIndex === pageCount - 1 && (

@@ -80,6 +80,7 @@ export function ViewerPageViewMenu({ disabled }: { disabled?: boolean }) {
       icon="columns-2"
       label={t("workbenchBar.pageView", "View")}
       disabled={disabled}
+      iconOnly
       testId="viewer-page-view-menu"
     >
       <SelectedNote id={selectedNoteId} />

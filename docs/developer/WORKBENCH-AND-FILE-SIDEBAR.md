@@ -15,7 +15,7 @@ All paths are under `frontend/src/editor/core/` unless noted.
 It is the "PDF Library": every stored file, newest first, with a per-row menu (view, rename, download, duplicate, cloud, version history, delete).
 
 - **Viewer and custom views:** a plain recent list. Clicking a row opens the file in the viewer (`handleFileClick` -> `handleEyeClick`); the eye button on the viewed row closes the viewer. Rows carry no checkbox: the highlight only marks the file being viewed.
-- **`pageEditor`:** the list is replaced by `AddFromRecentPrompt`, whose button opens `components/shared/AddFromRecentModal.tsx`, a multi-select dialog that adds many library files to the workbench at once (files already open or with lost data are shown disabled). The page editor's tracks are the list of open files there.
+- **`pageEditor`:** the list is replaced by `AddFromRecentPrompt`, whose button opens `components/shared/AddFromRecentModal.tsx`, a multi-select dialog that adds many library files to the workbench at once (files already open or with lost data are shown disabled). The page editor shows one file (the viewer's active file). Files dropped on it, or picked with Insert pages from a file, become hidden source tracks that `PageTracks` merges into that file at the insertion caret.
 - Row handlers are wrapped in `useStableCallback` so memoised rows do not re-render when the library reloads; `FileSidebar.test.tsx` asserts that, and mocks `FileSidebarFileItem` and `AddFromRecentModal`, so a new import from either module must be added to those mocks.
 
 ## Merge

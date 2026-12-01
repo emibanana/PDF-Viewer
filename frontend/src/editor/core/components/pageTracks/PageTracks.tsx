@@ -30,6 +30,9 @@ import {
 } from "@editor/contexts/NavigationContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useWheelZoom } from "@editor/hooks/useWheelZoom";
+import { useFileHandler } from "@editor/hooks/useFileHandler";
+import { useDropzoneFiles } from "@editor/hooks/useDropzoneFiles";
+import { openFilesFromDisk } from "@editor/services/openFilesFromDisk";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { truncateCenter } from "@editor/utils/textUtils";
 import { FileId } from "@editor/types/file";
@@ -179,7 +182,33 @@ export default function PageTracks() {
   const selection = useTrackSelection(workspace);
   const thumbnails = useTrackThumbnails();
   const { actions: navActions } = useNavigationActions();
-  const { setActiveFileId } = useViewer();
+  const { activeFileId, setActiveFileId } = useViewer();
+  const { addFiles } = useFileHandler();
+  const getDropzoneFiles = useDropzoneFiles();
+
+  // The page editor works on one file, like Acrobat's Organize Pages. A file
+  // that is opened while it is showing (dropped, picked, added from the
+  // sidebar) is not a second lane: its pages are spliced into this one and its
+  // own track stays out of sight until the save closes it.
+  const [sourceIds, setSourceIds] = useState<ReadonlySet<FileId>>(
+    () => new Set<FileId>(),
+  );
+  const mergedSourcesRef = useRef(new Set<FileId>());
+  const insertHintRef = useRef<DropHint | null>(null);
+  const openIdsRef = useRef<readonly FileId[]>(fileState.files.ids);
+  useEffect(() => {
+    const previous = new Set(openIdsRef.current);
+    const ids = fileState.files.ids;
+    openIdsRef.current = ids;
+    const now = new Set(ids);
+    const added = ids.filter((id) => !previous.has(id));
+    // A save swaps a file's id for its next version's: a removal alongside the
+    // addition. A file arriving on its own is a new source, unless nothing was
+    // open before it (the file the editor was opened for).
+    const replaced = [...previous].some((id) => !now.has(id));
+    if (added.length === 0 || replaced || previous.size === 0) return;
+    setSourceIds((prev) => new Set([...prev, ...added]));
+  }, [fileState.files.ids]);
 
   // The file the user asked to view, held across a save: committing gives it a
   // new id, and the viewer drops an active file that has left the workbench.
@@ -435,15 +464,6 @@ export default function PageTracks() {
     [duplicatePages, selection.selectedIds],
   );
 
-  const splitAfterSelection = useCallback(
-    () =>
-      dispatch({
-        type: "splitAfterSelected",
-        pageIds: Array.from(selection.selectedIds),
-      }),
-    [dispatch, selection.selectedIds],
-  );
-
   const clearSelection = selection.clear;
   const toggleSelectAll =
     totalPages > 0 && selection.selectedCount === totalPages
@@ -494,12 +514,6 @@ export default function PageTracks() {
       }
     },
     [dispatch, fileActions, fileState.files.ids, workspace],
-  );
-
-  const splitTrack = useCallback(
-    (fileId: FileId, startPageId: string) =>
-      dispatch({ type: "split", fileId, startPageId }),
-    [dispatch],
   );
 
   const sensors = useSensors(
@@ -561,11 +575,215 @@ export default function PageTracks() {
     return rows;
   }, [fileState.files.ids, workspace, pendingFileIds, unsupportedFileIds]);
 
+  const eligibleIds = useMemo(
+    () =>
+      fileState.files.ids.filter((id) => {
+        const track = workspace.tracks[id];
+        return track != null && !track.isNew && !sourceIds.has(id);
+      }),
+    [fileState.files.ids, workspace.tracks, sourceIds],
+  );
+  // The file being edited: the one the viewer had open, else the first.
+  const viewedId = eligibleIds.find((id) => id === activeFileId);
+  const focusId: FileId | null = viewedId ?? eligibleIds[0] ?? null;
+  const visibleRows = useMemo(
+    () =>
+      displayRows.filter((row) =>
+        row.kind === "track"
+          ? row.id === focusId
+          : row.kind === "pending" && focusId == null && !sourceIds.has(row.id),
+      ),
+    [displayRows, focusId, sourceIds],
+  );
+
+  // Splices each arrived source's pages into the edited file, together and at
+  // the caret the drop chose, once every source has been read.
+  useEffect(() => {
+    if (focusId == null) return;
+    const waiting = fileState.files.ids.filter(
+      (id) => sourceIds.has(id) && !mergedSourcesRef.current.has(id),
+    );
+    if (waiting.length === 0) return;
+    const unread = (id: FileId) =>
+      pendingFileIds.includes(id) ||
+      (!workspace.tracks[id] && !unsupportedFileIds.includes(id));
+    if (waiting.some(unread)) return;
+    waiting.forEach((id) => mergedSourcesRef.current.add(id));
+    const pageIds = waiting.flatMap((id) =>
+      (workspace.tracks[id]?.pages ?? []).map((page) => page.id),
+    );
+    const hint = insertHintRef.current;
+    insertHintRef.current = null;
+    if (pageIds.length === 0) return;
+    dispatch({
+      type: "move",
+      pageIds,
+      targetFileId: focusId,
+      beforePageId: hint?.beforePageId ?? null,
+    });
+  }, [
+    focusId,
+    sourceIds,
+    fileState.files.ids,
+    pendingFileIds,
+    unsupportedFileIds,
+    workspace.tracks,
+    dispatch,
+  ]);
+
+  const insertFiles = useCallback(
+    async (files: File[], hint: DropHint | null) => {
+      const usable = files.filter((file) => opensAsTrack(file));
+      if (usable.length === 0) {
+        alert({
+          alertType: "warning",
+          title: t(
+            "pageTracks.insert.unsupported",
+            "Only PDFs and images can be inserted as pages",
+          ),
+          expandable: false,
+          durationMs: 5000,
+        });
+        return;
+      }
+      const open = new Set<string>(
+        fileSelectors.getStirlingFileStubs().map((stub) => stub.id),
+      );
+      insertHintRef.current = hint;
+      try {
+        const added = await addFiles(usable, { selectFiles: false });
+        if (added.every((file) => open.has(file.fileId))) {
+          insertHintRef.current = null;
+          alert({
+            alertType: "warning",
+            title: t(
+              "pageTracks.insert.alreadyOpen",
+              "That file is already open",
+            ),
+            expandable: false,
+            durationMs: 5000,
+          });
+        }
+      } catch (error) {
+        insertHintRef.current = null;
+        alert({
+          alertType: "error",
+          title: t("pageTracks.insert.failed", "Couldn't insert the pages"),
+          body: error instanceof Error ? error.message : undefined,
+          expandable: false,
+          durationMs: 5000,
+        });
+      }
+    },
+    [addFiles, fileSelectors, t],
+  );
+
+  const insertFromFile = useCallback(async () => {
+    const track = focusId != null ? workspace.tracks[focusId] : undefined;
+    if (!track) return;
+    const files = await openFilesFromDisk({
+      filters: [
+        {
+          name: t("pageTracks.insert.filter", "PDFs and images"),
+          extensions: ["pdf", "png", "jpg", "jpeg", "gif", "bmp", "webp"],
+        },
+      ],
+    });
+    if (files.length === 0) return;
+    // After the last selected page, else at the end.
+    let lastSelected = -1;
+    track.pages.forEach((page, index) => {
+      if (selection.selectedIds.has(page.id)) lastSelected = index;
+    });
+    const at = lastSelected === -1 ? track.pages.length - 1 : lastSelected;
+    await insertFiles(files, {
+      fileId: track.fileId,
+      beforePageId: track.pages[at + 1]?.id ?? null,
+    });
+  }, [focusId, workspace.tracks, selection.selectedIds, insertFiles, t]);
+
+  const hasFileDrag = (event: React.DragEvent) =>
+    event.dataTransfer.types.includes("Files");
+  const handleFileDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    if (!hasFileDrag(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    const next =
+      focusId == null
+        ? null
+        : gapNearPointer(focusId, event.clientX, event.clientY);
+    setDropHint((prev) => (sameHint(prev, next) ? prev : next));
+  };
+  const handleFileDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+    if (!hasFileDrag(event)) return;
+    if (event.currentTarget.contains(event.relatedTarget as Node | null))
+      return;
+    setDropHint(null);
+  };
+  const handleFileDrop = async (event: React.DragEvent<HTMLDivElement>) => {
+    if (!hasFileDrag(event)) return;
+    event.preventDefault();
+    const hint =
+      focusId == null
+        ? null
+        : gapNearPointer(focusId, event.clientX, event.clientY);
+    setDropHint(null);
+    const dropped = await getDropzoneFiles(event);
+    const files = dropped.filter((item) => item instanceof File);
+    if (files.length === 0) return;
+    await insertFiles(files, hint);
+  };
+
   const lastReorderableId = useMemo(() => {
     for (let i = displayRows.length - 1; i >= 0; i--)
       if (displayRows[i].kind !== "split") return displayRows[i].id;
     return null;
   }, [displayRows]);
+
+  /** The gap nearest the pointer in a track, as "insert before this page". */
+  const gapNearPointer = useCallback(
+    (
+      fileId: FileId,
+      pointerX: number,
+      pointerY: number,
+    ): DropHint | null => {
+      const track = workspace.tracks[fileId];
+      if (!track) return null;
+      if (track.pages.length === 0) return { fileId, beforePageId: null };
+
+      const tiles = Array.from(
+        document
+          .querySelector<HTMLElement>(`[data-track-lane="${fileId}"]`)
+          ?.querySelectorAll<HTMLElement>("[data-page-id]") ?? [],
+      );
+      const nearest = tiles
+        .flatMap((tile) => {
+          const id = tile.getAttribute("data-page-id");
+          if (id == null) return [];
+          const rect = tile.getBoundingClientRect();
+          const dist = Math.hypot(
+            pointerX - (rect.left + rect.width / 2),
+            pointerY - (rect.top + rect.height / 2),
+          );
+          return [{ id, rect, dist }];
+        })
+        .reduce<{ id: string; rect: DOMRect; dist: number } | null>(
+          (best, candidate) =>
+            best == null || candidate.dist < best.dist ? candidate : best,
+          null,
+        );
+      if (nearest == null) return { fileId, beforePageId: null };
+      const overIndex = track.pages.findIndex((p) => p.id === nearest.id);
+      if (overIndex === -1) return { fileId, beforePageId: null };
+      const dropAfter = pointerX > nearest.rect.left + nearest.rect.width / 2;
+      return {
+        fileId,
+        beforePageId:
+          track.pages[dropAfter ? overIndex + 1 : overIndex]?.id ?? null,
+      };
+    },
+    [workspace],
+  );
 
   /**
    * Resolves the pointer position to "insert before this page". An anchor that
@@ -606,42 +824,9 @@ export default function PageTracks() {
         if (overId.startsWith(prefix))
           fileId = overId.slice(prefix.length) as FileId;
       if (!fileId) return null;
-      const track = workspace.tracks[fileId];
-      if (!track) return null;
-      if (track.pages.length === 0) return { fileId, beforePageId: null };
-
-      const tiles = Array.from(
-        document
-          .querySelector<HTMLElement>(`[data-track-lane="${fileId}"]`)
-          ?.querySelectorAll<HTMLElement>("[data-page-id]") ?? [],
-      );
-      const nearest = tiles
-        .flatMap((tile) => {
-          const id = tile.getAttribute("data-page-id");
-          if (id == null) return [];
-          const rect = tile.getBoundingClientRect();
-          const dist = Math.hypot(
-            pointerX - (rect.left + rect.width / 2),
-            pointerY - (rect.top + rect.height / 2),
-          );
-          return [{ id, rect, dist }];
-        })
-        .reduce<{ id: string; rect: DOMRect; dist: number } | null>(
-          (best, candidate) =>
-            best == null || candidate.dist < best.dist ? candidate : best,
-          null,
-        );
-      if (nearest == null) return { fileId, beforePageId: null };
-      const overIndex = track.pages.findIndex((p) => p.id === nearest.id);
-      if (overIndex === -1) return { fileId, beforePageId: null };
-      const dropAfter = pointerX > nearest.rect.left + nearest.rect.width / 2;
-      return {
-        fileId,
-        beforePageId:
-          track.pages[dropAfter ? overIndex + 1 : overIndex]?.id ?? null,
-      };
+      return gapNearPointer(fileId, pointerX, pointerY);
     },
-    [trackByPageId, workspace],
+    [trackByPageId, workspace, gapNearPointer],
   );
 
   /**
@@ -813,8 +998,11 @@ export default function PageTracks() {
         getFile: fileSelectors.getFile,
         signal: inspectionLifetime.current.signal,
       };
+      // The edited file, and any file whose pages moved into it.
       const trackIds = workspace.order.filter(
-        (id) => (workspace.tracks[id]?.pages.length ?? 0) > 0,
+        (id) =>
+          (workspace.tracks[id]?.pages.length ?? 0) > 0 &&
+          (id === focusId || changedSet.has(id)),
       );
       try {
         assertFilesNotBlocked(
@@ -852,7 +1040,7 @@ export default function PageTracks() {
         return null;
       }
     },
-    [changedSet, fileSelectors, save, t, workspace],
+    [changedSet, fileSelectors, focusId, save, t, workspace],
   );
 
   // Closing a file drops every page sourced from it, including ones moved into
@@ -1003,7 +1191,7 @@ export default function PageTracks() {
     onRotate: rotateSelection,
     onDelete: deleteSelection,
     onInsertBlankAfter: insertBlankAfterSelection,
-    onSplitAfter: splitAfterSelection,
+    onInsertFile: insertFromFile,
     onDuplicate: duplicateSelection,
     onUndo: undo,
     onRedo: redo,
@@ -1035,7 +1223,6 @@ export default function PageTracks() {
         onOpenInViewer={openInViewer}
         onRename={renameTrack}
         onClearSelection={clearSelection}
-        onSplit={splitTrack}
         onInsertBlank={insertBlank}
         onRotate={rotatePages}
         onDelete={deletePages}
@@ -1066,7 +1253,13 @@ export default function PageTracks() {
   }
 
   return (
-    <div className={styles.root} data-testid="page-tracks">
+    <div
+      className={styles.root}
+      data-testid="page-tracks"
+      onDragOver={handleFileDragOver}
+      onDragLeave={handleFileDragLeave}
+      onDrop={(event) => void handleFileDrop(event)}
+    >
       {closeConfirmModal}
       <LoadingOverlay
         visible={saving}
@@ -1114,7 +1307,7 @@ export default function PageTracks() {
               if (event.target === event.currentTarget) clearSelection();
             }}
           >
-            {displayRows.map((row) => {
+            {visibleRows.map((row) => {
               const dropBefore =
                 draggingTrack != null && trackDropTarget === row.id;
               const dropAfterLast =

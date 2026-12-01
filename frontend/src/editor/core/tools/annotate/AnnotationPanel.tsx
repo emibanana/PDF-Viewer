@@ -35,6 +35,13 @@ import type { SignParameters } from "@editor/hooks/tools/sign/useSignParameters"
 import type { BuildToolOptionsExtras } from "@editor/tools/annotate/useAnnotationStyleState";
 
 import { Icon, type IconName } from "@editor/ui/Icon";
+import type { PdfAnnotationLineEnding } from "@embedpdf/models";
+import type { LineStyleKind } from "@editor/components/annotation/shared/annotationStyle";
+import {
+  ColorPresetRow,
+  LineEndingFields,
+  LineStyleField,
+} from "@editor/components/annotation/shared/AnnotationStyleFields";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 interface StyleState {
   inkColor: string;
@@ -59,6 +66,9 @@ interface StyleState {
   shapeStrokeOpacity: number;
   shapeFillOpacity: number;
   shapeThickness: number;
+  lineStyle: LineStyleKind;
+  lineStartEnding: PdfAnnotationLineEnding;
+  lineEndEnding: PdfAnnotationLineEnding;
 }
 
 interface StyleActions {
@@ -84,6 +94,9 @@ interface StyleActions {
   setShapeStrokeOpacity: (value: number) => void;
   setShapeFillOpacity: (value: number) => void;
   setShapeThickness: (value: number) => void;
+  setLineStyle: (value: LineStyleKind) => void;
+  setLineStartEnding: (value: PdfAnnotationLineEnding) => void;
+  setLineEndEnding: (value: PdfAnnotationLineEnding) => void;
 }
 
 type BuildToolOptionsFn = (
@@ -198,6 +211,9 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     shapeStrokeOpacity,
     shapeFillOpacity,
     shapeThickness,
+    lineStyle,
+    lineStartEnding,
+    lineEndEnding,
   } = styleState;
 
   const {
@@ -223,6 +239,9 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     setShapeStrokeOpacity,
     setShapeFillOpacity,
     setShapeThickness,
+    setLineStyle,
+    setLineStartEnding,
+    setLineEndEnding,
   } = styleActions;
 
   const textMarkupTools: {
@@ -401,6 +420,40 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
       ))}
     </Group>
   );
+
+  // The colour the swatches above edit, and the presets that set it.
+  const presetColor = (() => {
+    if (activeTool === "ink") return inkColor;
+    if (activeTool === "highlight" || activeTool === "inkHighlighter")
+      return highlightColor;
+    if (activeTool === "underline") return underlineColor;
+    if (activeTool === "strikeout") return strikeoutColor;
+    if (activeTool === "squiggly") return squigglyColor;
+    if (["square", "circle", "line", "polygon"].includes(activeTool))
+      return shapeStrokeColor;
+    return textColor;
+  })();
+  const pickPresetColor = (color: string) => {
+    if (activeTool === "ink") setInkColor(color);
+    else if (activeTool === "highlight" || activeTool === "inkHighlighter")
+      setHighlightColor(color);
+    else if (activeTool === "underline") setUnderlineColor(color);
+    else if (activeTool === "strikeout") setStrikeoutColor(color);
+    else if (activeTool === "squiggly") setSquigglyColor(color);
+    else if (["square", "circle", "line", "polygon"].includes(activeTool))
+      setShapeStrokeColor(color);
+    else setTextColor(color);
+  };
+  const hasLineType = [
+    "ink",
+    "line",
+    "polyline",
+    "lineArrow",
+    "polygon",
+    "square",
+    "circle",
+  ].includes(activeTool);
+  const hasLineEndings = activeTool === "line" || activeTool === "polyline";
 
   const defaultStyleControls = (
     <Paper withBorder p="sm" radius="md">
@@ -843,6 +896,22 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
                   )}
                 </Box>
               </>
+            )}
+
+            <ColorPresetRow value={presetColor} onPick={pickPresetColor} />
+
+            {hasLineType && (
+              <LineStyleField value={lineStyle} onChange={setLineStyle} />
+            )}
+            {hasLineEndings && (
+              <LineEndingFields
+                start={lineStartEnding}
+                end={lineEndEnding}
+                onChange={({ start, end }) => {
+                  setLineStartEnding(start);
+                  setLineEndEnding(end);
+                }}
+              />
             )}
           </>
         )}

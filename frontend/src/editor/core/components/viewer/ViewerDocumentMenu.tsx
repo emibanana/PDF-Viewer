@@ -10,12 +10,9 @@ import { useIndexedDB } from "@editor/contexts/IndexedDBContext";
 import { useFileHandler } from "@editor/hooks/useFileHandler";
 import { duplicateStoredFile } from "@editor/utils/duplicateFile";
 import { renameStoredFile } from "@editor/services/renameStoredFile";
-import { useCloseViewerDocument } from "@editor/components/viewer/useCloseViewerDocument";
 import { useAllFiles, useFileActions } from "@editor/contexts/FileContext";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
-import { usePdfAccess } from "@editor/hooks/usePdfAccess";
-import { canPrintPdf } from "@editor/services/pdfPermissions";
 import type { ToolId } from "@editor/types/toolId";
 
 /**
@@ -27,10 +24,8 @@ export function ViewerDocumentMenu({ disabled }: { disabled?: boolean }) {
   const { t } = useTranslation();
   const { fileStubs } = useAllFiles();
   const { actions: fileActions } = useFileActions();
-  const { activeFileId, printActions } = useViewer();
-  const printAccess = usePdfAccess(activeFileId);
+  const { activeFileId } = useViewer();
   const { handleToolSelect } = useToolWorkflow();
-  const closeDocument = useCloseViewerDocument();
   const indexedDB = useIndexedDB();
   const { addFiles } = useFileHandler();
   const [renaming, setRenaming] = useState(false);
@@ -122,18 +117,6 @@ export function ViewerDocumentMenu({ disabled }: { disabled?: boolean }) {
           />
         </Menu.Target>
         <Menu.Dropdown>
-          <Menu.Item
-            leftSection={<Icon name="printer" size="1rem" />}
-            rightSection={
-              <span className="workbench-bar-menu-hint">Ctrl+P</span>
-            }
-            disabled={!canPrintPdf(printAccess)}
-            onClick={() => printActions.print()}
-            data-testid="viewer-doc-menu-print"
-          >
-            {t("workbenchBar.docMenu.print", "Print…")}
-          </Menu.Item>
-          <Menu.Divider />
           <Menu.Label>
             {t("workbenchBar.docMenu.document", "Document")}
           </Menu.Label>
@@ -178,16 +161,6 @@ export function ViewerDocumentMenu({ disabled }: { disabled?: boolean }) {
             "addPassword",
             t("workbenchBar.docMenu.password", "Add password"),
           )}
-          <Menu.Divider />
-          {tool("signature", "sign", t("workbenchBar.docMenu.sign", "Sign"))}
-          <Menu.Divider />
-          <Menu.Item
-            leftSection={<Icon name="x" size="1rem" />}
-            onClick={() => void closeDocument()}
-            data-testid="viewer-doc-menu-close"
-          >
-            {t("workbenchBar.docMenu.close", "Close document")}
-          </Menu.Item>
         </Menu.Dropdown>
       </Menu>
       <VersionHistoryModal

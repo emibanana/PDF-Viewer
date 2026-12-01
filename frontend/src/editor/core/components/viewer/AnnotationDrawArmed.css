@@ -1,0 +1,5 @@
+/* While a draw tool is armed, existing annotations must not swallow the next
+   pointer-down: it belongs to the stroke being started beside them. */
+[data-annotation-draw-armed="true"] [data-annotation-layer] * {
+  pointer-events: none !important;
+}

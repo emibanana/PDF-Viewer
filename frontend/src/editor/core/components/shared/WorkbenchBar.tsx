@@ -28,7 +28,6 @@ import { useIsMobile, useIsPhone } from "@editor/hooks/useIsMobile";
 import "@editor/components/shared/WorkbenchBar.css";
 import { NotificationBell } from "@editor/components/notifications/NotificationBell";
 import { useWorkbenchSave } from "@editor/hooks/useWorkbenchSave";
-import { useCtrlSSave } from "@editor/hooks/useCtrlSSave";
 import { useSaveButton } from "@editor/components/shared/workbenchBar/useSaveButton";
 import { useCloseViewerDocument } from "@editor/components/viewer/useCloseViewerDocument";
 
@@ -63,7 +62,6 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   // policy enforcement.
   const enforcingFileId = workbenchSave.targetIds.find((id) => (policyFileBadges.get(id) ?? []).some((p) => p.enforcing));
   const policyEnforcing = enforcingFileId != null;
-  useCtrlSSave(workbenchSave.save, !policyEnforcing);
   const policyRuns = usePolicyRuns();
   const enforcingRun = policyEnforcing
     ? policyRuns.find(
@@ -75,6 +73,9 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
       ? Math.round((enforcingRun.currentStep / enforcingRun.stepCount) * 100)
       : undefined;
   const totalItems = activeFiles.length;
+  // The tool icons share the top row with the search and the file actions. A
+  // title-bar strip or a narrow window keeps the separate tool row.
+  const singleRow = !isMobile && !strip.enabled;
 
   // Registered into the bar's own row rather than the tool row below it. Already
   // sorted by order when registered.
@@ -214,9 +215,11 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
       const globalsEl = bar.querySelector<HTMLElement>(".workbench-bar-globals");
       const viewsWidth = viewsEl?.offsetWidth ?? 0;
       const globalsWidth = globalsEl?.offsetWidth ?? 0;
-      // clientWidth minus the two side clusters, the bar's 16px h-padding and
-      // the two 8px column gaps flanking the search.
-      const available = bar.clientWidth - viewsWidth - globalsWidth - 16 - 16;
+      // The tool icons share the single row, so they take room from the search.
+      const toolsWidth = bar.dataset.singleRow === "true" ? (bar.querySelector<HTMLElement>(".workbench-bar-center")?.offsetWidth ?? 0) : 0;
+      // clientWidth minus the side clusters, the bar's 16px h-padding and
+      // the column gaps flanking the search.
+      const available = bar.clientWidth - viewsWidth - globalsWidth - toolsWidth - 16 - 16 - (toolsWidth ? 8 : 0);
       const wrapped = available < MIN_SEARCH_WIDTH;
       bar.dataset.wrapped = String(wrapped);
       // Centre the search on the bar rather than its slot — clamped to the
@@ -233,11 +236,13 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
     ro.observe(bar);
     const viewsEl = bar.querySelector<HTMLElement>(".workbench-bar-views");
     const globalsEl = bar.querySelector<HTMLElement>(".workbench-bar-globals");
+    const toolsEl = bar.querySelector<HTMLElement>(".workbench-bar-center");
     if (viewsEl) ro.observe(viewsEl);
     if (globalsEl) ro.observe(globalsEl);
+    if (toolsEl) ro.observe(toolsEl);
     measure();
     return () => ro.disconnect();
-  }, [strip.enabled]);
+  }, [strip.enabled, singleRow]);
 
   // Left: the controls that sit beside the document, ahead of the search.
   const viewsCluster = (
@@ -287,13 +292,13 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
         ))}
         {isMobile && rowEndButtons.map(renderRowButton)}
       </div>
-      {!isMobile && <div className="workbench-bar-row-end">{rowEndButtons.map(renderRowButton)}</div>}
+      {!isMobile && !singleRow && <div className="workbench-bar-row-end">{rowEndButtons.map(renderRowButton)}</div>}
     </>
   );
 
   // Tool buttons - second row, only rendered when buttons exist.
   const toolRow =
-    sectionsWithButtons.length > 0 || rowStartButtons.length > 0 || rowEndButtons.length > 0 ? (
+    sectionsWithButtons.length > 0 || rowStartButtons.length > 0 || (rowEndButtons.length > 0 && !singleRow) ? (
       <div className={`workbench-bar-center${isMobile && mobileToolsExpanded ? " workbench-bar-center--expanded" : ""}`}>
         {isMobile ? lanes : <div className="workbench-bar-lanes">{lanes}</div>}
         <WorkbenchBarToolbarHandle isMobile={isMobile} expanded={mobileToolsExpanded} onToggleExpanded={toggleMobileTools} />
@@ -322,6 +327,8 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
       ) : (
         <WorkbenchBarDesktopActions {...globalActionProps} enforcingProgress={enforcingProgress} />
       )}
+      {/* The document menu closes the row. */}
+      {singleRow && rowEndButtons.length > 0 && <div className="workbench-bar-row-end">{rowEndButtons.map(renderRowButton)}</div>}
       {isPhone && (
         <>
           {/* Last in the globals, so it is the rightmost control. */}
@@ -350,7 +357,13 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   }
 
   return (
-    <div ref={barRef} className="workbench-bar" data-wrapped="false" data-tour="workbench-bar">
+    <div
+      ref={barRef}
+      className="workbench-bar"
+      data-wrapped="false"
+      data-single-row={singleRow ? "true" : undefined}
+      data-tour="workbench-bar"
+    >
       {viewsCluster}
       {searchCluster}
       {toolRow}

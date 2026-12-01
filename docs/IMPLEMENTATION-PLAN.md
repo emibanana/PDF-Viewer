@@ -145,7 +145,7 @@ Notes: EmbedPDF already returns match context and case/whole-word flags, so the 
 | ⬜  | Continuous thumbnail grid with file groups; collapse a file to one stacked card; zoom slider                                       |
 | ⬜  | Selection: click, shift/ctrl range, rubber-band, odd/even/range                                                                    |
 | ⬜  | Toolbar: rotate, delete, extract, insert (blank, from file, clipboard image), replace, duplicate, split, move to file, undo/redo   |
-| ⬜  | Drag and drop at an insertion caret: PDFs spliced in, images become pages (async placeholder tile so converters can plug in later) |
+| 🟡  | Drag and drop at an insertion caret: PDFs spliced in, images become pages (async placeholder tile so converters can plug in later) |
 
 ### Markup Studio (Bluebeam-like)
 

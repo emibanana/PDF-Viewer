@@ -97,6 +97,11 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
             min={1}
             max={12}
           />
+          <PropertiesPopover
+            annotationType="ink"
+            annotation={annotation}
+            onUpdate={onPropertiesUpdate}
+          />
           <DeleteButton onDelete={onDelete} />
         </>
       );
@@ -117,6 +122,11 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
             max={20}
           />
           <OpacityControl value={currentOpacity} onChange={onOpacityChange} />
+          <PropertiesPopover
+            annotationType="inkHighlighter"
+            annotation={annotation}
+            onUpdate={onPropertiesUpdate}
+          />
           <DeleteButton onDelete={onDelete} />
         </>
       );
@@ -209,6 +219,11 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
             onChange={onWidthChange}
             min={1}
             max={12}
+          />
+          <PropertiesPopover
+            annotationType="line"
+            annotation={annotation}
+            onUpdate={onPropertiesUpdate}
           />
           <DeleteButton onDelete={onDelete} />
         </>

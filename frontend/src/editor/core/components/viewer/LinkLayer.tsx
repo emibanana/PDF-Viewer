@@ -231,12 +231,16 @@ export const LinkLayer: React.FC<LinkLayerProps> = ({
   const toolbarElementRef = useRef<HTMLDivElement | null>(null);
 
   // Extract link annotations for this page from EmbedPDF annotation state
+  // Keyed on the maps, not `state`: selecting an annotation or arming a tool replaces `state` but
+  // leaves them alone, and every mounted page would otherwise rescan its annotations.
+  const byUid = state?.byUid;
+  const pageUids = state?.pages[pageIndex];
   const linkAnnotations = useMemo<PdfLinkAnnoObject[]>(() => {
-    if (!state) return [];
-    const uids = state.pages[pageIndex] ?? [];
+    if (!byUid) return [];
+    const uids = pageUids ?? [];
     const result: PdfLinkAnnoObject[] = [];
     for (const uid of uids) {
-      const ta = state.byUid[uid];
+      const ta = byUid[uid];
       if (
         ta &&
         ta.commitState !== "deleted" &&
@@ -252,7 +256,7 @@ export const LinkLayer: React.FC<LinkLayerProps> = ({
       }
     }
     return result;
-  }, [state, pageIndex]);
+  }, [byUid, pageUids]);
 
   // EmbedPDF scale factor (annotation rects are in PDF points at scale 1)
   const scale = documentState?.scale ?? 1;
