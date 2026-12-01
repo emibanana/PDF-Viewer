@@ -171,6 +171,35 @@ describe("installAppearanceGate", () => {
     expect(getPageAppearances).toHaveBeenCalledTimes(2);
   });
 
+  it("scans a page's tools once per change of its annotations or of the tool list", () => {
+    const { host: h } = host();
+    const state = {
+      pages: { 0: ["a", "b"] } as Record<number, string[]>,
+      byUid: {
+        a: { object: annotation("a", PdfAnnotationSubtype.POLYGON) },
+        b: { object: annotation("b", PdfAnnotationSubtype.POLYLINE) },
+      } as Record<string, { object: PdfAnnotationObject }>,
+    };
+    let tools: unknown[] = [vector];
+    const findToolForAnnotation = vi.fn(() => vector);
+    installAppearanceGate(h, {
+      forDocument: () => ({ getState: () => state }),
+      findToolForAnnotation,
+      getTools: () => tools,
+    } as unknown as AppearanceLookup);
+
+    for (let step = 0; step < 20; step++) h.getPageAppearances(0, { scaleFactor: 1 + step / 10 }, "doc");
+    expect(findToolForAnnotation).toHaveBeenCalledTimes(2);
+
+    state.byUid = { ...state.byUid };
+    h.getPageAppearances(0, { scaleFactor: 3 }, "doc");
+    expect(findToolForAnnotation).toHaveBeenCalledTimes(4);
+
+    tools = [vector, bitmap];
+    h.getPageAppearances(0, { scaleFactor: 3 }, "doc");
+    expect(findToolForAnnotation).toHaveBeenCalledTimes(6);
+  });
+
   it("puts the original method back", () => {
     const { host: h, getPageAppearances } = host();
     const restore = installAppearanceGate(

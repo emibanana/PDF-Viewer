@@ -38,7 +38,8 @@ export interface AppearanceHost {
   getPageAppearances: GetPageAppearances;
 }
 
-export type AppearanceLookup = Pick<AnnotationCapability, "forDocument" | "findToolForAnnotation">;
+export type AppearanceLookup = Pick<AnnotationCapability, "forDocument" | "findToolForAnnotation"> &
+  Partial<Pick<AnnotationCapability, "getTools">>;
 
 export function annotationNeedsAppearance(annotation: PdfAnnotationObject, tool: AnnotationTool | null): boolean {
   const toolFlag = tool?.behavior?.useAppearanceStream;
@@ -58,6 +59,13 @@ export function pageNeedsAppearances(lookup: AppearanceLookup, documentId: strin
     const annotation = state.byUid[uid]?.object;
     return !!annotation && annotationNeedsAppearance(annotation, lookup.findToolForAnnotation(annotation));
   });
+}
+
+interface NeedsEntry {
+  uids: readonly string[] | undefined;
+  byUid: object;
+  tools: unknown;
+  value: boolean;
 }
 
 interface PageEntry {
@@ -94,6 +102,21 @@ export function installAppearanceGate(
   const previous = host.getPageAppearances;
   const original: GetPageAppearances = previous.bind(host);
   const pages = new Map<string, PageEntry>();
+  const needs = new Map<string, NeedsEntry>();
+
+  // The layer asks at every zoom frame; rescanning a few hundred annotations' tools each time
+  // showed up in the frame budget, and the answer only changes with the annotations or the tools.
+  const needsAppearances = (documentId: string, pageIndex: number) => {
+    const state = lookup.forDocument(documentId).getState();
+    const uids = state.pages[pageIndex];
+    const tools = lookup.getTools?.();
+    const key = `${documentId}:${pageIndex}`;
+    const hit = needs.get(key);
+    if (hit && hit.uids === uids && hit.byUid === state.byUid && hit.tools === tools) return hit.value;
+    const value = pageNeedsAppearances(lookup, documentId, pageIndex);
+    needs.set(key, { uids, byUid: state.byUid, tools, value });
+    return value;
+  };
 
   const run = (entry: PageEntry, out: AppearanceTask, pageIndex: number, options: AppearanceOptions, documentId: string) => {
     const task = original(pageIndex, options, documentId);
@@ -114,7 +137,7 @@ export function installAppearanceGate(
   };
 
   const gated: GetPageAppearances = (pageIndex, options, documentId) => {
-    if (!documentId || !pageNeedsAppearances(lookup, documentId, pageIndex)) {
+    if (!documentId || !needsAppearances(documentId, pageIndex)) {
       return documentId ? resolved() : original(pageIndex, options, documentId);
     }
     const key = `${documentId}:${pageIndex}`;

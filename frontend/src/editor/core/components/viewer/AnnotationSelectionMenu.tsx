@@ -36,12 +36,31 @@ export interface AnnotationSelectionMenuProps {
   onAnchor?: (anchor: AnnotationMenuAnchor | null) => void;
 }
 
+/**
+ * The plugin calls this for every annotation on every page, selected or not, and again at each
+ * zoom frame, so an unselected one must stay this cheap: the inner menu subscribes to the
+ * annotation store and the viewer context, and a few hundred of those made zooming a marked-up
+ * sheet stutter.
+ */
 export function AnnotationSelectionMenu(props: AnnotationSelectionMenuProps) {
   const activeDocumentId = useActiveDocumentId();
-  if (!activeDocumentId) return null;
+  useReleaseAnchorOnDeselect(props.selected, props.onAnchor);
+  if (!activeDocumentId || !props.selected) return null;
   return (
     <AnnotationSelectionMenuInner documentId={activeDocumentId} {...props} />
   );
+}
+
+/** Clears the undo anchor when the selection leaves this annotation, but not when it is deleted while selected. */
+function useReleaseAnchorOnDeselect(
+  selected: boolean,
+  onAnchor: AnnotationSelectionMenuProps["onAnchor"],
+) {
+  const wasSelected = useRef(selected);
+  useEffect(() => {
+    if (wasSelected.current && !selected) onAnchor?.(null);
+    wasSelected.current = selected;
+  }, [selected, onAnchor]);
 }
 
 function AnnotationSelectionMenuInner({
