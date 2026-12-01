@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon, type IconName } from "@editor/ui/Icon";
+import { CLOUD_TOOL_SPECS, type CloudToolId } from "@editor/services/markups/cloudModel";
 import { MEASURE_TOOL_SPECS, type MarkupKind } from "@editor/services/markups/markupModel";
 import { useCalibration } from "@editor/services/markups/calibrateStore";
 import { useMarkupsUi } from "@editor/services/markups/markupsUiStore";
@@ -35,6 +36,11 @@ export function useToolLabels(): Record<MarkupKind, string> {
 export function MeasureToolbar() {
   const { t } = useTranslation();
   const labels = useToolLabels();
+  const cloudLabels: Record<CloudToolId, string> = {
+    cloudRectangle: t("markups.tools.cloudRectangle", "Cloud"),
+    cloudEllipse: t("markups.tools.cloudEllipse", "Cloud ellipse"),
+    cloudPolygon: t("markups.tools.cloudPolygon", "Cloud polygon"),
+  };
   const armedToolId = useMarkupsUi((state) => state.armedToolId);
   const calibrating = useCalibration().active;
   const { armTool } = useMeasureActions();
@@ -58,6 +64,21 @@ export function MeasureToolbar() {
             data-testid={`markups-tool-${spec.kind}`}
           >
             {labels[spec.kind]}
+          </Button>
+        ))}
+      </div>
+      <div className="markups-dock__tools" role="group" aria-label={t("markups.tools.clouds", "Clouds")}>
+        {CLOUD_TOOL_SPECS.map((spec) => (
+          <Button
+            key={spec.id}
+            size="sm"
+            variant={armedToolId === spec.id ? "primary" : "secondary"}
+            leftSection={<Icon name="cloud" size="1rem" />}
+            aria-pressed={armedToolId === spec.id}
+            onClick={() => armTool(armedToolId === spec.id ? null : spec.id)}
+            data-testid={`markups-tool-${spec.id}`}
+          >
+            {cloudLabels[spec.id]}
           </Button>
         ))}
       </div>

@@ -72,7 +72,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Tool Chest: saved tool presets and tool sets, import and export | Revu | P3 | Builds on the P2 markup model |
 | Rich-text box, typewriter, callout with movable leader | Both | P3 | M1, hardest piece: our own appearance streams. Revu text markups already display through their stored appearance |
 | Line endings, dimension line, arc, curve | Revu | P3 | M2 |
-| Clouds (rectangle, polygon, ellipse) and Cloud+ | Revu | P3 | M3. Acrobat has a basic cloud only |
+| Clouds (rectangle, polygon, ellipse) and Cloud+ | Revu | P3 | M3. 🟡 Rectangle, ellipse and polygon clouds ship in the Measure panel (intensity fixed at 2, no editor for it yet); Cloud+ and a Tool Chest home are open. Acrobat has a basic cloud only |
 | Image markup with border, opacity, crop, replace | Revu | P3 | M4 |
 | Custom and dynamic stamps (date, user, status fields) | Both | P3 | |
 | Copy and paste markups across pages and files; apply to many pages | Revu | P3 | |

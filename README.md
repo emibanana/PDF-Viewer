@@ -57,7 +57,7 @@ PDF Viewer starts from the [Stirling-PDF](https://github.com/Stirling-Tools/Stir
 | Text markup, pen, notes, shapes, stamps, signatures | ✅ | ✅ | ✅ |
 | Text boxes and proofreading marks | ✅ | ✅ | ✅ |
 | Line type, line endings and colour presets for pen, lines and shapes | ✅ | ✅ | ✅ |
-| Callouts, clouds and Cloud+ | 🗺️ | ✅ | 🟡 |
+| Callouts, clouds and Cloud+ | 🟡 | ✅ | 🟡 |
 | Tool Chest of reusable markup tools | 🗺️ | ✅ | ❌ |
 | Live properties panel and single-key tool shortcuts | 🗺️ | ✅ | 🟡 |
 | Layers and legends | 🗺️ | ✅ | 🟡 |

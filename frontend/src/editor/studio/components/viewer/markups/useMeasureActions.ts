@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { armMeasureTool, deselectMarkup } from "@editor/services/markups/markupController";
+import type { CloudToolId } from "@editor/services/markups/cloudModel";
 import type { MeasureToolId } from "@editor/services/markups/markupModel";
 import { cancelCalibration, startCalibration } from "@editor/services/markups/calibrateStore";
 
@@ -17,7 +18,7 @@ export function useMeasureActions() {
   }, [getPanState, panActions]);
 
   const armTool = useCallback(
-    (toolId: MeasureToolId | null) => {
+    (toolId: MeasureToolId | CloudToolId | null) => {
       cancelCalibration();
       if (toolId) leavePan();
       armMeasureTool(toolId);

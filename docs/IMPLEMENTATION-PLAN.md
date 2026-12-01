@@ -156,7 +156,7 @@ Foundation first: a typed markup model above EmbedPDF (subject, label, layer, st
 | ⬜  | M0          | Markup model, Properties panel, Tool Chest, copy/paste markups between files                              |
 | ⬜  | M1 Text     | Rich-text box, typewriter, callout with changeable leader (our own appearance stream; riskiest, do first) |
 | ⬜  | M2 Lines    | Arrow and line-end types, polyline, polygon, curve/arc, dimension line                                    |
-| ⬜  | M3 Cloud    | Rectangle, polygon and ellipse clouds, Cloud+ (cloud with callout)                                        |
+| 🟡  | M3 Cloud    | Rectangle, polygon and ellipse clouds in the Measure panel (`/BE` border, intensity 2). Cloud+ (with callout) not yet |
 | ⬜  | M4 Image    | Insert image with border, transparency, crop, replace                                                     |
 | ⬜  | M5 Measure  | Calibrate scale, length, polylength, area, perimeter, count, angle, radius, volume                        |
 | ⬜  | M6 Workflow | Layers, status and replies, lock, flatten, align/distribute, group, custom stamps, hyperlinks             |

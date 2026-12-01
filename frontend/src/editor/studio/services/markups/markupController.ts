@@ -1,6 +1,7 @@
 import type { AnnotationCapability, TrackedAnnotation } from "@embedpdf/plugin-annotation";
 import type { ScrollCapability } from "@embedpdf/plugin-scroll";
 import { PdfAnnotationSubtype, PdfBlendMode, uuidV4, type PdfAnnotationObject } from "@embedpdf/models";
+import { isCloudToolId, type CloudToolId } from "@editor/services/markups/cloudModel";
 import { isMeasureToolId, type MeasureToolId } from "@editor/services/markups/markupModel";
 import { setMarkupsUi } from "@editor/services/markups/markupsUiStore";
 import { cancelCalibration } from "@editor/services/markups/calibrateStore";
@@ -121,8 +122,8 @@ export function isMarkupControllerReady(): boolean {
   return bound !== null;
 }
 
-/** Arms a measurement tool so the next clicks on a page draw it; it stays armed after each markup. Null disarms. */
-export function armMeasureTool(toolId: MeasureToolId | null): void {
+/** Arms a measurement or cloud tool so the next clicks on a page draw it; it stays armed after each markup. Null disarms. */
+export function armMeasureTool(toolId: MeasureToolId | CloudToolId | null): void {
   if (!bound) return;
   bound.annotation.setActiveTool(null);
   if (toolId) bound.annotation.setActiveTool(toolId);
@@ -133,9 +134,9 @@ export function disarmTool(): void {
   armMeasureTool(null);
 }
 
-/** True while one of the six measurement tools is armed. */
-export function isMeasureToolArmed(armedToolId: string | null): armedToolId is MeasureToolId {
-  return isMeasureToolId(armedToolId);
+/** True while a measurement or cloud tool is armed: the tools Esc stops and that draw over existing markups. */
+export function isMeasureToolArmed(armedToolId: string | null): armedToolId is MeasureToolId | CloudToolId {
+  return isMeasureToolId(armedToolId) || isCloudToolId(armedToolId);
 }
 
 /** Every annotation of the open document that has not been deleted, in the plugin's order. */
