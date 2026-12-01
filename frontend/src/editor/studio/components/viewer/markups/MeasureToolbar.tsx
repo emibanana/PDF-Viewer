@@ -40,6 +40,7 @@ export function MeasureToolbar() {
     cloudRectangle: t("markups.tools.cloudRectangle", "Cloud"),
     cloudEllipse: t("markups.tools.cloudEllipse", "Cloud ellipse"),
     cloudPolygon: t("markups.tools.cloudPolygon", "Cloud polygon"),
+    cloudPlus: t("markups.tools.cloudPlus", "Cloud+"),
   };
   const armedToolId = useMarkupsUi((state) => state.armedToolId);
   const calibrating = useCalibration().active;

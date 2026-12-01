@@ -6,7 +6,7 @@ import {
   type PdfAnnotationFlagName,
 } from "@embedpdf/models";
 import { DEFAULT_PRECISION, computeMeasurement, formatPrimary } from "@editor/services/markups/measureMath";
-import { mergeMarkupCustom, readMarkupCustom, type MarkupAnnotation } from "@editor/services/markups/markupModel";
+import { markupKindOf, mergeMarkupCustom, readMarkupCustom, type MarkupAnnotation } from "@editor/services/markups/markupModel";
 import type { PageScale } from "@editor/services/markups/pageScaleStore";
 
 export type LineStyle = "solid" | "dashed";
@@ -18,7 +18,11 @@ export interface AppearanceValues {
   opacity?: number;
   strokeWidth?: number;
   lineStyle?: LineStyle;
+  /** Scallop size of a rectangle, ellipse or polygon border: 0 is a plain border. Absent on measurements, whose outline stays plain. */
+  cloudIntensity?: CloudIntensity;
 }
+
+export type CloudIntensity = 0 | 1 | 2;
 
 /** The part of an annotation the Properties fields read; every field is optional because the subtypes differ. */
 export interface PropertyAnnotation extends MarkupAnnotation {
@@ -33,6 +37,7 @@ export interface PropertyAnnotation extends MarkupAnnotation {
   strokeStyle?: PdfAnnotationBorderStyle;
   strokeDashArray?: number[];
   lineEndings?: LineEndings;
+  cloudyBorderIntensity?: number;
 }
 
 const MIN_WIDTH = 0.25;
@@ -73,6 +78,9 @@ export function readAppearance(annotation: PropertyAnnotation): AppearanceValues
   if (annotation.strokeStyle !== undefined) {
     values.lineStyle = annotation.strokeStyle === PdfAnnotationBorderStyle.DASHED ? "dashed" : "solid";
   }
+  if (FILLABLE.has(annotation.type) && !markupKindOf(annotation)) {
+    values.cloudIntensity = Math.min(2, Math.max(0, Math.round(annotation.cloudyBorderIntensity ?? 0))) as CloudIntensity;
+  }
   return values;
 }
 
@@ -95,6 +103,7 @@ export function appearancePatch(annotation: PropertyAnnotation, change: Appearan
     const width = (patch.strokeWidth as number | undefined) ?? current.strokeWidth ?? 1;
     Object.assign(patch, lineStylePatch(change.lineStyle ?? current.lineStyle ?? "solid", width));
   }
+  if (change.cloudIntensity !== undefined && FILLABLE.has(annotation.type)) patch.cloudyBorderIntensity = change.cloudIntensity;
   if (Object.keys(patch).length > 0 && annotation.type === PdfAnnotationSubtype.LINE && !annotation.lineEndings) {
     patch.lineEndings = { start: PdfAnnotationLineEnding.None, end: PdfAnnotationLineEnding.None };
   }

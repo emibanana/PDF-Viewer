@@ -1,7 +1,18 @@
-import type { AnnotationCapability, AnnotationTool } from "@embedpdf/plugin-annotation";
-import { PdfAnnotationBorderStyle, type PdfAnnotationObject } from "@embedpdf/models";
+import type { AnnotationCapability, AnnotationTool, HandlerFactory } from "@embedpdf/plugin-annotation";
+import {
+  PdfAnnotationBorderStyle,
+  PdfAnnotationLineEnding,
+  PdfAnnotationSubtype,
+  PdfStandardFont,
+  PdfTextAlignment,
+  PdfVerticalAlignment,
+  uuidV4,
+  type PdfAnnotationObject,
+} from "@embedpdf/models";
+import { addAnnotation } from "@editor/services/markups/markupController";
 import {
   CLOUD_TOOL_SPECS,
+  calloutGeometry,
   DEFAULT_CLOUD_INTENSITY,
   isCloudAnnotation,
   type CloudToolSpec,
@@ -12,13 +23,56 @@ type ToolRegistry = Pick<AnnotationCapability, "getTool" | "addTool">;
 const CLOUD_STROKE = "#e53935";
 const MATCH_CLOUD = 12;
 
+type Handler = HandlerFactory<PdfAnnotationObject, string>;
+
+/** Follows each committed cloud with a callout text box whose leader points into it. */
+function calloutHandler(base: Handler): Handler {
+  return {
+    annotationType: base.annotationType,
+    create(context) {
+      return base.create({
+        ...context,
+        onCommit: (annotation, ctx) => {
+          context.onCommit(annotation, ctx);
+          if (annotation.type !== PdfAnnotationSubtype.SQUARE) return;
+          const { rect, rectangleDifferences, calloutLine } = calloutGeometry(annotation.rect, context.pageSize?.width ?? null);
+          addAnnotation(context.pageIndex, {
+            type: PdfAnnotationSubtype.FREETEXT,
+            intent: "FreeTextCallout",
+            id: uuidV4(),
+            pageIndex: context.pageIndex,
+            created: new Date(),
+            subject: "Cloud+",
+            contents: "",
+            rect,
+            rectangleDifferences,
+            calloutLine,
+            lineEnding: PdfAnnotationLineEnding.OpenArrow,
+            fontFamily: PdfStandardFont.Helvetica,
+            fontSize: 12,
+            fontColor: CLOUD_STROKE,
+            strokeColor: CLOUD_STROKE,
+            strokeWidth: 1,
+            color: "#fffef7",
+            opacity: 1,
+            textAlign: PdfTextAlignment.Left,
+            verticalAlign: PdfVerticalAlignment.Top,
+          });
+        },
+      });
+    },
+  };
+}
+
 function buildTool(spec: CloudToolSpec, base: AnnotationTool): AnnotationTool {
   return {
     ...base,
     id: spec.id,
     name: spec.subject,
     labelKey: undefined,
+    // Cloud+ matches nothing: an existing cloud belongs to the plain rectangle tool, so the two never tie.
     matchScore: (annotation: PdfAnnotationObject) =>
+      !spec.callout &&
       isCloudAnnotation(annotation as Parameters<typeof isCloudAnnotation>[0]) && annotation.type === spec.subtype
         ? MATCH_CLOUD
         : 0,
@@ -35,6 +89,7 @@ function buildTool(spec: CloudToolSpec, base: AnnotationTool): AnnotationTool {
     interaction: { ...base.interaction, cursor: "crosshair" },
     behavior: { deactivateToolAfterCreate: false, selectAfterCreate: true },
     clickBehavior: undefined,
+    pointerHandler: spec.callout ? calloutHandler(base.pointerHandler as Handler) : base.pointerHandler,
   };
 }
 

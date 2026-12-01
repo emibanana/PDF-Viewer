@@ -271,6 +271,34 @@ export function addTextMarkups(kind: TextMarkupKind, targets: TextMarkupTarget[]
   return added;
 }
 
+/**
+ * Where every page of the open document sits in the viewer's scroll coordinates, in page order,
+ * for keeping another view level with it. Null when no viewer is bound or its layout is not ready.
+ */
+export function getPageBoxes(): { index: number; top: number; height: number }[] | null {
+  if (!bound?.scroll) return null;
+  try {
+    const items = bound.scroll.getLayout().virtualItems;
+    if (items.length === 0) return null;
+    return items.flatMap((item) =>
+      item.pageLayouts.map((layout) => ({ index: layout.pageIndex, top: item.y + layout.y, height: layout.rotatedHeight })),
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** Adds a finished annotation to the open document as one undo step; false when no page is ready for it. */
+export function addAnnotation(pageIndex: number, annotation: PdfAnnotationObject): boolean {
+  if (!bound) return false;
+  try {
+    bound.annotation.createAnnotation(pageIndex, annotation);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Scrolls the open document so the centre of `rect` sits in the middle of the viewport. */
 export function scrollToPageRect(pageIndex: number, rect: { x: number; y: number; width: number; height: number }): boolean {
   if (!bound?.scroll) return false;

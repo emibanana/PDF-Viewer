@@ -3,17 +3,20 @@ import { Icon } from "@editor/ui/Icon";
 import type { QuickNavEntry } from "@editor/components/shared/quickNav/QuickNavRailBase";
 import { selectReaderNavTab, useReaderNav } from "@editor/utils/readerNavStore";
 import { toggleBottomDock, useMarkupsUi } from "@editor/services/markups/markupsUiStore";
+import { toggleSplitView, useSplitView } from "@editor/services/splitView/splitViewStore";
 
 const SIZE = "1.125rem";
 
 /**
- * The two markup entries of the left rail: Measure opens its panel in the left panel, and
- * Markups List shows or hides the list under the pages.
+ * The markup entries of the left rail: Search and Measure open their panels in the left panel,
+ * Markups List shows or hides the list under the pages, and Split view shows or hides a second
+ * document beside the viewer.
  */
 export function useMarkupRailEntries(): QuickNavEntry[] {
   const { t } = useTranslation();
   const readerNav = useReaderNav();
   const listOpen = useMarkupsUi((state) => state.bottomDockOpen);
+  const splitOpen = useSplitView().open;
   return [
     {
       id: "reader-search",
@@ -38,6 +41,14 @@ export function useMarkupRailEntries(): QuickNavEntry[] {
       pressed: listOpen,
       testId: "markups-list-rail",
       onClick: toggleBottomDock,
+    },
+    {
+      id: "split-view",
+      label: t("splitView.title", "Split view"),
+      icon: <Icon name="columns-2" size={SIZE} />,
+      pressed: splitOpen,
+      testId: "split-view-rail",
+      onClick: toggleSplitView,
     },
   ];
 }

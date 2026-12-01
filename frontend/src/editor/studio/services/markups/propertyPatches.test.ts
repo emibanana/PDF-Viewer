@@ -53,6 +53,34 @@ function area(extra: Partial<PropertyAnnotation> = {}): PropertyAnnotation {
   };
 }
 
+describe("cloud intensity", () => {
+  const square = (extra: Partial<PropertyAnnotation> = {}): PropertyAnnotation => ({
+    type: PdfAnnotationSubtype.SQUARE,
+    strokeColor: "#e53935",
+    color: "transparent",
+    opacity: 1,
+    strokeWidth: 2,
+    ...extra,
+  });
+
+  it("reads 0 for a plain shape and the stored intensity for a cloud", () => {
+    expect(readAppearance(square()).cloudIntensity).toBe(0);
+    expect(readAppearance(square({ cloudyBorderIntensity: 2 })).cloudIntensity).toBe(2);
+  });
+
+  it("is absent on a measurement, whose outline stays plain", () => {
+    expect(readAppearance(area())).not.toHaveProperty("cloudIntensity");
+  });
+
+  it("writes the border intensity and nothing else", () => {
+    expect(appearancePatch(square(), { cloudIntensity: 1 })).toEqual({ cloudyBorderIntensity: 1 });
+  });
+
+  it("ignores the field on shapes that cannot be clouds", () => {
+    expect(appearancePatch(wall(), { cloudIntensity: 1 })).toEqual({});
+  });
+});
+
 describe("readAppearance", () => {
   it("reads fill only for closed shapes", () => {
     expect(readAppearance(area())).toEqual({
