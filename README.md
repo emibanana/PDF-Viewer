@@ -18,14 +18,6 @@ The goal is to fully replace **Adobe Acrobat Pro** and **Bluebeam Revu** with 1:
 
 ![Measuring a drawing: length, area, count and angle markups with value labels, the Measure panel with the page scale, and the Markups List with totals](docs/screenshots/measure-markups.png)
 
-## Why PDF Viewer
-
-Professionals who work with drawings and documents usually pay for two tools: **Bluebeam Revu** to mark up and measure, and **Adobe Acrobat Pro** to edit and manage PDFs. PDF Viewer is building towards both in a single free app, with the quick, keyboard-first feel of a professional markup tool.
-
-The first big goal is **Revu-compatible review for everyone without a Revu licence**. Bluebeam no longer offers a free viewer, so subcontractors, clients and consultants who receive marked-up drawing sets cannot see Revu's statuses, custom columns or measurements, or answer them. PDF Viewer will.
-
-PDF Viewer starts from the [Stirling-PDF](https://github.com/Stirling-Tools/Stirling-PDF) editor UI (MIT) and reshapes it into a desktop app: the Java backend, Docker setup and server-only tools are gone, and the tools that needed a server are being re-written to run inside the app.
-
 ## Where PDF Viewer is different
 
 - **Free and open source.** No subscription, no feature tiers, no trial, no watermark. Anyone can read the code, fork it or extend it.
