@@ -48,23 +48,21 @@ export function useMiddleButtonPan(): void {
       if (event.button === MIDDLE_BUTTON) stop();
     };
 
-    // Some engines start autoscroll from `auxclick`/`pointerdown` of the middle button as well.
-    const cancelMiddle = (event: Event) => {
-      if ((event as MouseEvent).button !== MIDDLE_BUTTON) return;
+    // Not pointerdown: cancelling it suppresses the mousedown that starts the pan.
+    const cancelMiddleClick = (event: MouseEvent) => {
+      if (event.button !== MIDDLE_BUTTON) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest(`[${VIEWER_VIEWPORT_ATTR}]`)) event.preventDefault();
     };
 
     window.addEventListener("mousedown", onMouseDown, true);
-    window.addEventListener("pointerdown", cancelMiddle, true);
-    window.addEventListener("auxclick", cancelMiddle, true);
+    window.addEventListener("auxclick", cancelMiddleClick, true);
     window.addEventListener("mousemove", onMouseMove, true);
     window.addEventListener("mouseup", onMouseUp, true);
     window.addEventListener("blur", stop);
     return () => {
       window.removeEventListener("mousedown", onMouseDown, true);
-      window.removeEventListener("pointerdown", cancelMiddle, true);
-      window.removeEventListener("auxclick", cancelMiddle, true);
+      window.removeEventListener("auxclick", cancelMiddleClick, true);
       window.removeEventListener("mousemove", onMouseMove, true);
       window.removeEventListener("mouseup", onMouseUp, true);
       window.removeEventListener("blur", stop);
