@@ -200,6 +200,27 @@ describe("trackEditorReducer operations", () => {
     expect(changedTrackIds(state)).toEqual([A, B]);
   });
 
+  it("replaces pages with moved ones in one undoable edit", () => {
+    let state = twoTracks();
+    const [a1, a2] = pagesOf(state, A);
+    const b = pagesOf(state, B).map((p) => p.id);
+
+    // The anchor is itself replaced, so the new pages take its place.
+    state = trackEditorReducer(state, {
+      type: "move",
+      pageIds: b,
+      targetFileId: A,
+      beforePageId: a1.id,
+      replacePageIds: [a1.id, a2.id],
+    });
+    expect(ids(state, A)).toEqual([`${B}:1`, `${B}:2`, `${A}:3`]);
+    expect(ids(state, B)).toEqual([]);
+
+    state = trackEditorReducer(state, { type: "undo" });
+    expect(ids(state, A)).toEqual([`${A}:1`, `${A}:2`, `${A}:3`]);
+    expect(ids(state, B)).toEqual([`${B}:1`, `${B}:2`]);
+  });
+
   it("reorders within a track when the anchor is the moved page itself", () => {
     let state = twoTracks();
     const before = trackSignature(pagesOf(state, A));

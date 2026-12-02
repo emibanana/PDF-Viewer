@@ -99,4 +99,34 @@ describe("usePageTracksShortcuts", () => {
     dialog.remove();
     checkbox.remove();
   });
+
+  it("hands pasted images to the editor and ignores pasted text", () => {
+    const onPasteImages = vi.fn<(files: File[]) => void>();
+    renderHook(() =>
+      usePageTracksShortcuts({
+        selectedIds: new Set(),
+        dispatch: vi.fn(),
+        onPasteImages,
+      }),
+    );
+    const paste = (files: File[], target: EventTarget = document.body) => {
+      const event = new Event("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "clipboardData", { value: { files } });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    const text = paste([new File(["x"], "a.txt", { type: "text/plain" })]);
+    expect(text.defaultPrevented).toBe(false);
+    expect(onPasteImages).not.toHaveBeenCalled();
+
+    const field = document.body.appendChild(document.createElement("input"));
+    paste([new File(["x"], "image.png", { type: "image/png" })], field);
+    field.remove();
+    expect(onPasteImages).not.toHaveBeenCalled();
+
+    const image = paste([new File(["x"], "image.png", { type: "image/png" })]);
+    expect(image.defaultPrevented).toBe(true);
+    expect(onPasteImages).toHaveBeenCalledOnce();
+  });
 });

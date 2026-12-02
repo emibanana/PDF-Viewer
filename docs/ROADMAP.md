@@ -72,8 +72,8 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Tool Chest: saved tool presets and tool sets, import and export | Revu | P3 | Builds on the P2 markup model |
 | Rich-text box, typewriter, callout with movable leader | Both | 🟡 | M1. Callouts ship as part of Cloud+ (box, bent leader, plain text); rich text and a standalone callout tool are open. Hardest piece: our own appearance streams. Revu text markups already display through their stored appearance |
 | Line endings, dimension line, arc, curve | Revu | P3 | M2 |
-| Clouds (rectangle, polygon, ellipse) and Cloud+ | Revu | 🟡 | M3. Rectangle, ellipse, polygon and Cloud+ ship in the Measure panel; scallop size is Off, Small or Large in Appearance. Cloud+ is written the way Revu writes it (a four-corner cloud polygon and a callout text box, linked by `/IRT` with `/RT /Group`, `/GroupNesting` and `/ITEx /PolyText`), and is drawn the same way: drag the cloud, move to pull the leader, click to place the box and type. A saved Cloud+ reopens in the app as one grouped pair; opening it in Revu is still to be checked. A Tool Chest home is open. Acrobat has a basic cloud only |
-| Image markup with border, opacity, crop, replace | Revu | 🟡 | M4. Select an image markup: Properties has border width and colour, opacity, crop per side (in %) and Replace image. Each change redraws the picture and swaps in a new markup, so it shows in every viewer; the original is kept for the session only, so after a save and reopen the baked picture is the new starting point. Cropping by dragging handles on the page is open |
+| Clouds (rectangle, polygon, ellipse) and Cloud+ | Revu | 🟡 | M3. Rectangle, ellipse, polygon and Cloud+ ship in the Measure panel; scallop size is Off, Small or Large in Appearance. Cloud+ is written the way Revu writes it (a four-corner cloud polygon and a callout text box, linked by `/IRT` with `/RT /Group`, `/GroupNesting` and `/ITEx /PolyText`) and drawn in three steps: drag the cloud, move to pull the leader, click to place the box and type. A saved Cloud+ reopens in the app as one grouped pair, and copy and paste keeps the pair. Open: checking a saved Cloud+ in Revu, a Tool Chest home, a standalone callout tool. Acrobat has a basic cloud only |
+| Image markup with border, opacity, crop, replace | Revu | ✅ | M4. Select an image markup: Properties has border width and colour, opacity, crop per side (in %) and Replace image. Crop on page puts eight drag handles on the picture with the cut-away part dimmed (Enter keeps, Esc restores, the numeric fields follow live). Each change redraws the picture and swaps in a new markup, so it shows in every viewer; the original is kept for the session only, so after a save and reopen the baked picture is the new starting point. Dragging outward to restore cropped area shows no preview until release |
 | Custom and dynamic stamps (date, user, status fields) | Both | P3 | |
 | Copy and paste markups across pages and files | Revu | ✅ | Ctrl+C, Ctrl+X, Ctrl+V or the Copy, Cut and Paste buttons in Properties. Pastes onto the page in view, in the same place (offset on the page it came from); a Cloud+ stays one grouped pair, stamps keep their picture. Works between files, also between app windows |
 | Align, distribute, group, lock, flatten one markup | Revu | P3 | M6 |
@@ -122,14 +122,14 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 
 | Feature | From | Us | Notes |
 | --- | --- | --- | --- |
-| Page editor: reorder, rotate, delete, extract, by drag and drop | Both | ✅ | Multi Tool works on one file; dropped files and Insert pages from a file splice in at an insertion caret |
+| Page editor: reorder, rotate, delete, extract, by drag and drop | Both | ✅ | Multi Tool works on one file; dropped files and Insert pages from a file splice in at an insertion caret (see the Organize Pages row) |
 | Merge, split (by pages, size, bookmarks), reorganise | Both | ✅ | Bookmarks and form fields are not carried into a merge yet |
 | Crop, watermark, page numbers | Both | ✅ | Watermark text is Latin only |
 | Metadata, document info report | Both | ✅ | |
-| Adobe-style Organize Pages grid: insert blank, from file, from clipboard image, replace, duplicate | Acrobat | P5 | Design in IMPLEMENTATION-PLAN "Organize pages" |
+| Adobe-style Organize Pages grid: insert blank, from file, from clipboard image, replace, duplicate | Acrobat | ✅ | In the Multi Tool page editor: reorder, rotate, delete, duplicate, split, select by number, insert a blank page, insert pages or images from a file, drop PDFs and images between pages (one page per image), paste an image from the clipboard (Ctrl+V or the toolbar), replace the selected pages with a file. Open: extract as a new file, replace by page range, fit-to-paper image sizing, a right-click menu |
 | Header and footer, Bates numbering, background | Both | P5 | |
 | Edit existing text | Acrobat (Revu basic) | 🟡 | PDF Text Editor works but typing is slow on dense pages (every keystroke re-renders every text overlay); fixing that comes before inline editing in the viewer with any Windows font (P5) |
-| Edit, replace and move existing images | Acrobat | P5 | |
+| Edit, replace and move existing images | Acrobat | ✅ | In the PDF Text Editor: move and resize with handles, replace from a file, or Edit in another app, which writes the image to a scratch PNG in the temp folder, opens it in the system image editor (Paint, Photos or the user's choice) and updates the page on every save, with undo and redo and a Stop button. Cropped images cannot be replaced yet |
 | Fill forms | Both | ✅ | |
 | Create and edit form fields, auto-detect fields | Both | P5 | Field creation needs a client-side port |
 | Attachments: add, remove, extract | Both | P5 | Viewing works today |
@@ -160,7 +160,9 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Unsaved-changes guard on close | Both | 🟡 | Save option in the prompt is P1 |
 | Reload when the file changes on disk | Revu | P1 | |
 | Update notice: checks GitHub for a newer release at startup and on demand | Both | ✅ | Downloads the per-user MSI in the app, then installs on the user's confirmation; "Do not remind me" opts out. Not silent: the installers are unsigned |
-| File association, Explorer thumbnails, Jump List, taskbar buttons | Both | P1 | Per-user, no admin |
+| File association, Jump List, taskbar buttons | Both | P1 | Per-user, no admin |
+| Explorer thumbnails for PDFs on the Desktop and in any folder | Both | ✅ | A small COM thumbnail provider (`IThumbnailProvider`, `Windows.Data.Pdf`) registered by the MSI under `HKCU` in the per-user installer, so no UAC prompt. Without it only OneDrive folders show previews. Folders Explorer has already cached may need reopening |
+| Set as the default PDF app | Both | ✅ | Settings, Preferences: a button opens Windows Settings on Default apps, where the user picks PDF Viewer. Windows protects that choice, so the app cannot set it silently |
 | Workspace profiles (panel layout, toolbars, shortcuts) | Revu | P3 | |
 | Batch: apply a tool (flatten, stamp, header, sign) to many files | Both | Open question | Automate was removed on purpose; a simple "run this tool on N files" may come back |
 | Document sets (a drawing package as one navigable set) | Revu | P6 | |
@@ -178,9 +180,9 @@ Each phase ends with a usable release. Phases overlap where work is independent,
 | --- | --- | --- | --- |
 | **P1** | Snappy desktop core | Font embedding (`@pdf-lib/fontkit`, any Windows font, non-Latin text); Bluebeam-style search panel with bulk markup and search redaction; single-key tool shortcuts and tool lock; open-file switcher (Ctrl+Tab); reliable print; reload on external change; Save in the close prompt; file association and taskbar integration; profiling on large drawing sets | Use it as your everyday PDF reader and quick-markup tool on Windows |
 | **P2** | Revu-compatible review | Markup model and Properties panel (M0); read and write Bluebeam's markup data (subject, status, layer, custom columns); Markups List grid with grouping, filters, status, replies, custom columns and totals; show the values of Revu measurements; CSV/XLSX/PDF summaries; XFDF import/export and shared-folder review | Open a Revu-marked drawing set without a Revu licence, see every markup with its status and columns, reply, change status and send it back |
-| **P3** | Markup Studio | Tool Chest; rich text and callouts (M1); line ends, dimensions, arcs (M2); clouds and Cloud+ (M3); image markups (M4); custom stamps; workspace profiles; layers; legends; overlay compare; split view; align/group/lock (M6) | Create markups the way you do in Revu |
+| **P3** | Markup Studio | Tool Chest; rich text and callouts (M1); line ends, dimensions, arcs (M2); clouds and Cloud+ (M3, shipped, Revu check open); image markups (M4, shipped); custom stamps; workspace profiles; layers; legends; overlay compare; split view; align/group/lock (M6) | Create markups the way you do in Revu |
 | **P4** | Measurement and takeoff | Calibration and viewports; length, area, perimeter, volume, count, angle, radius; cutouts; Spaces; sketch to scale; quantity export | Do quantity takeoffs without a Revu licence |
-| **P5** | Acrobat-class editing | Inline text and image editing; Organize Pages grid; header/footer and Bates; page labels; hyperlinks and auto-linking; form field authoring; attachments; compress; OCR (Windows OCR); image and Office conversion | Replace Acrobat Pro for everyday document work |
+| **P5** | Acrobat-class editing | Inline text editing; header/footer and Bates; page labels; hyperlinks and auto-linking; form field authoring; attachments; compress; OCR (Windows OCR); image and Office conversion | Replace Acrobat Pro for everyday document work |
 | **P6** | Trust and scale | Certificate signing, timestamps, validation; PDF/A; accessibility check; document sets and slip sheets; Visual Search; Dynamic Fill | Use it for regulated and large-project work |
 
 ### Why this order

@@ -46,6 +46,11 @@ export type TrackEditorAction =
       targetFileId: FileId;
       /** Insert before this page, or append when null. */
       beforePageId: string | null;
+      /**
+       * Pages removed in the same edit, so one undo restores them: a
+       * replacement. An anchor among them resolves to the next page that stays.
+       */
+      replacePageIds?: string[];
     }
   | {
       type: "split";
@@ -409,6 +414,7 @@ export function trackEditorReducer(
 
     case "move": {
       const { pageIds, targetFileId, beforePageId } = action;
+      const replaced = action.replacePageIds ?? [];
       if (pageIds.length === 0) return state;
       const target = state.present.tracks[targetFileId];
       if (!target) return state;
@@ -426,10 +432,11 @@ export function trackEditorReducer(
       // Resolve the anchor against the track as it stands now, skipping over
       // the pages being moved: the anchor is often one of them (dropping a
       // selection onto itself), and it will not exist after the strip below.
-      const anchorId = resolveAnchor(target.pages, beforePageId, moving);
+      const leaving = new Set([...moving, ...replaced]);
+      const anchorId = resolveAnchor(target.pages, beforePageId, leaving);
 
       const stripped = mapTracks(state.present, (pages) => {
-        const kept = pages.filter((p) => !moving.has(p.id));
+        const kept = pages.filter((p) => !leaving.has(p.id));
         return kept.length === pages.length ? pages : kept;
       });
 

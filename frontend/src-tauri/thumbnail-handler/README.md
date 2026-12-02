@@ -1,61 +1,28 @@
-# Windows PDF Thumbnail Handler
+# PDF thumbnail provider
 
-A lightweight COM DLL that provides PDF page-preview thumbnails in Windows Explorer when Stirling-PDF is the default PDF application.
-
-## Why this exists
-
-When Stirling-PDF registers as the default PDF handler, Windows associates `.pdf` files with Stirling's ProgID. Without a thumbnail handler on that ProgID, Explorer falls back to showing the application icon (the big S logo) instead of a page preview. This DLL restores thumbnail previews by implementing the Windows Shell `IThumbnailProvider` COM interface.
+A small COM DLL (`IThumbnailProvider`) that gives PDFs first-page thumbnails in Explorer, on the Desktop and in any local folder. Without it only OneDrive-synced folders show previews, because OneDrive supplies them from the cloud.
 
 ## How it works
 
-1. **Explorer requests a thumbnail** — when a folder with PDFs is opened in Medium/Large icon view, Explorer loads the DLL via the registered COM CLSID.
-2. **Shell calls `IInitializeWithStream`** — passes the PDF file content as an `IStream`.
-3. **Shell calls `IThumbnailProvider::GetThumbnail(cx)`** — requests a bitmap of size `cx × cx`.
-4. **The DLL renders page 1** using the built-in `Windows.Data.Pdf` WinRT API (the same engine Edge uses), preserving aspect ratio.
-5. **WIC decodes the rendered PNG** into BGRA pixels, which are copied into an `HBITMAP` via `CreateDIBSection`.
-6. **Explorer displays the bitmap** as the file's thumbnail.
+1. Explorer hands the DLL the file as an `IStream` (`IInitializeWithStream`).
+2. `GetThumbnail(cx)` renders page 1 with the built-in `Windows.Data.Pdf` WinRT API, keeping the aspect ratio.
+3. WIC decodes the rendered PNG to BGRA pixels, copied into an `HBITMAP` for Explorer.
 
-All COM methods are wrapped in `catch_unwind` so a malformed PDF cannot crash Explorer.
+Every COM method runs inside `catch_unwind`, and files over 128 MB are skipped, because the DLL runs inside Explorer.
 
-## Technical details
+## Registration needs no administrator rights
 
-| | |
-|---|---|
-| **Language** | Rust (cdylib) |
-| **DLL size** | ~156 KB |
-| **External deps** | None — uses only Windows built-in APIs |
-| **PDF renderer** | `Windows.Data.Pdf` (WinRT, Windows 10+) |
-| **Image decode** | WIC (`IWICImagingFactory`) with BGRA32 format conversion |
-| **COM CLSID** | `{2D2FBE3A-9A88-4308-A52E-7EF63CA7CF48}` |
-| **Threading model** | Apartment (STA — standard for shell extensions) |
-| **Min Windows** | Windows 10 |
+`../wix/thumbnail-handler.wxs` is packed into both MSIs and uses `HKMU`, which is `HKCU` in the per-user MSI and `HKLM` in the per-machine one. It registers:
 
-## Registry entries (managed by MSI)
+- the CLSID `{6A0D9DC3-8A14-4BA9-9416-99A85C486648}` (`InprocServer32`, Apartment), and
+- the thumbnail handler key `{E357FCCD-A995-4576-B01F-234630154E96}` under `.pdf` and under our ProgID `PDF Viewer.pdf`.
 
-The WiX installer (`provisioning.wxs`) registers:
+Uninstalling removes all of it. `DisableProcessIsolation=1` is set on the CLSID on purpose: Explorer's isolated host does not see classes registered under `HKCU` (it fails with `REGDB_E_CLASSNOTREG`), so the provider loads in the calling process.
 
-- **CLSID** at `HKLM\SOFTWARE\Classes\CLSID\{2D2FBE3A-...}\InprocServer32` pointing to the DLL
-- **Shellex** at `HKLM\SOFTWARE\Classes\.pdf\shellex\{E357FCCD-...}` linking `.pdf` thumbnails to our CLSID
-
-Both are automatically removed on uninstall.
+Explorer may keep showing the old icon for folders it has already cached; reopening the folder, or signing out and in again, picks the provider up.
 
 ## Building
 
-The DLL is built automatically as part of the Tauri build pipeline via `build-provisioner.mjs`:
+`frontend/scripts/build-msi.ps1` builds the DLL (`cargo build --release` here) before `tauri build`; the fragment locates `target/release/pdf_viewer_thumbnail.dll` relative to itself. To try the DLL on its own, register it under `HKCU` as above and ask the shell for a thumbnail with `IShellItemImageFactory::GetImage(..., SIIGBF_THUMBNAILONLY)`.
 
-```bash
-cd frontend
-npm run tauri-build
-```
-
-To build the DLL standalone:
-
-```bash
-cd frontend/src-tauri/thumbnail-handler
-cargo build --release
-# Output: target/release/stirling_thumbnail_handler.dll
-```
-
-## Linux / macOS
-
-This DLL is Windows-only. Linux and macOS don't need it — their thumbnail systems (thumbnailers on Linux, Quick Look on macOS) are decoupled from the default app association and continue working regardless of which app is set as default.
+Windows only.

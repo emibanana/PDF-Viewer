@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useDocumentState } from "@embedpdf/core/react";
 import { useAnnotation } from "@embedpdf/plugin-annotation/react";
 import { CalibrateOverlay } from "@editor/components/viewer/markups/CalibrateOverlay";
+import { ImageCropOverlay } from "@editor/components/viewer/markups/ImageCropOverlay";
 import { SnapMarkerLayer } from "@editor/components/viewer/markups/SnapMarkerLayer";
 import { useMeasureToolInteraction } from "@editor/components/viewer/markups/useMeasureToolInteraction";
 import { curveHandleCss, curveHandleIndices } from "@editor/services/markups/curveEditing";
@@ -105,6 +106,7 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
       )}
       <CalibrateOverlay documentId={documentId} pageIndex={pageIndex} />
       <SnapMarkerLayer documentId={documentId} pageIndex={pageIndex} />
+      <ImageCropOverlay documentId={documentId} pageIndex={pageIndex} />
     </>
   );
 }

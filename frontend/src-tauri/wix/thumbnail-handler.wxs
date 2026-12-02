@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Explorer thumbnails for PDFs. HKMU is HKCU in the per-user MSI and HKLM in the per-machine one,
+     so the same fragment needs no administrator rights for a per-user install.
+     The CLSID must match pdf_viewer_thumbnail's lib.rs.
+     DisableProcessIsolation: the shell's isolated host cannot see a class registered under HKCU
+     (it fails with REGDB_E_CLASSNOTREG), so the provider has to load in the calling process. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="ThumbnailHandler" Guid="683D08F8-969E-4D1E-A63B-ED352887D72F" Win64="yes">
+        <File Id="ThumbnailHandlerDll" Source="$(sys.SOURCEFILEDIR)..\thumbnail-handler\target\release\pdf_viewer_thumbnail.dll" KeyPath="yes" />
+        <RegistryKey Root="HKMU" Key="Software\Classes\CLSID\{6A0D9DC3-8A14-4BA9-9416-99A85C486648}">
+          <RegistryValue Type="string" Value="PDF Viewer thumbnail provider" />
+          <RegistryValue Name="DisableProcessIsolation" Type="integer" Value="1" />
+          <RegistryKey Key="InprocServer32">
+            <RegistryValue Type="string" Value="[#ThumbnailHandlerDll]" />
+            <RegistryValue Name="ThreadingModel" Type="string" Value="Apartment" />
+          </RegistryKey>
+        </RegistryKey>
+        <RegistryValue Root="HKMU" Key="Software\Classes\.pdf\shellex\{E357FCCD-A995-4576-B01F-234630154E96}" Type="string" Value="{6A0D9DC3-8A14-4BA9-9416-99A85C486648}" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\PDF Viewer.pdf\shellex\{E357FCCD-A995-4576-B01F-234630154E96}" Type="string" Value="{6A0D9DC3-8A14-4BA9-9416-99A85C486648}" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

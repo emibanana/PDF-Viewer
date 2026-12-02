@@ -29,6 +29,10 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser"
+      },
+      "wix": {
+        "fragmentPaths": ["wix/thumbnail-handler.wxs"],
+        "componentRefs": ["ThumbnailHandler"]
       }
     }
   },

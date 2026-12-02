@@ -59,6 +59,7 @@ import { useTrackSave } from "@editor/components/pageTracks/hooks/useTrackSave";
 import { usePageTracksShortcuts } from "@editor/components/pageTracks/hooks/usePageTracksShortcuts";
 import { usePageTracksWorkbenchBarButtons } from "@editor/components/pageTracks/hooks/usePageTracksWorkbenchBarButtons";
 import { Track, totalPageCount } from "@editor/components/pageTracks/types";
+import { readClipboardImages } from "@editor/components/pageTracks/clipboardImages";
 import { opensAsTrack } from "@editor/components/pageTracks/trackFileKind";
 import TrackRow, { DropHint } from "@editor/components/pageTracks/TrackRow";
 import { DisabledFileTrack } from "@editor/components/pageTracks/DisabledFileTrack";
@@ -194,7 +195,12 @@ export default function PageTracks() {
     () => new Set<FileId>(),
   );
   const mergedSourcesRef = useRef(new Set<FileId>());
-  const insertHintRef = useRef<DropHint | null>(null);
+  // What the next arriving source files do: where they land, and which pages
+  // they replace.
+  const pendingInsertRef = useRef<{
+    hint: DropHint | null;
+    replacePageIds: string[];
+  } | null>(null);
   const openIdsRef = useRef<readonly FileId[]>(fileState.files.ids);
   useEffect(() => {
     const previous = new Set(openIdsRef.current);
@@ -377,7 +383,6 @@ export default function PageTracks() {
     [selection.selectedIds],
   );
   const { setSelection, selectedIds } = selection;
-  usePageTracksShortcuts({ selectedIds, dispatch });
   const selectNumbersEverywhere = useCallback(
     (pageNumbers: number[]) => {
       const wanted = new Set(pageNumbers);
@@ -612,14 +617,15 @@ export default function PageTracks() {
     const pageIds = waiting.flatMap((id) =>
       (workspace.tracks[id]?.pages ?? []).map((page) => page.id),
     );
-    const hint = insertHintRef.current;
-    insertHintRef.current = null;
+    const pending = pendingInsertRef.current;
+    pendingInsertRef.current = null;
     if (pageIds.length === 0) return;
     dispatch({
       type: "move",
       pageIds,
       targetFileId: focusId,
-      beforePageId: hint?.beforePageId ?? null,
+      beforePageId: pending?.hint?.beforePageId ?? null,
+      replacePageIds: pending?.replacePageIds,
     });
   }, [
     focusId,
@@ -632,7 +638,11 @@ export default function PageTracks() {
   ]);
 
   const insertFiles = useCallback(
-    async (files: File[], hint: DropHint | null) => {
+    async (
+      files: File[],
+      hint: DropHint | null,
+      replacePageIds: string[] = [],
+    ) => {
       const usable = files.filter((file) => opensAsTrack(file));
       if (usable.length === 0) {
         alert({
@@ -649,11 +659,11 @@ export default function PageTracks() {
       const open = new Set<string>(
         fileSelectors.getStirlingFileStubs().map((stub) => stub.id),
       );
-      insertHintRef.current = hint;
+      pendingInsertRef.current = { hint, replacePageIds };
       try {
         const added = await addFiles(usable, { selectFiles: false });
         if (added.every((file) => open.has(file.fileId))) {
-          insertHintRef.current = null;
+          pendingInsertRef.current = null;
           alert({
             alertType: "warning",
             title: t(
@@ -665,7 +675,7 @@ export default function PageTracks() {
           });
         }
       } catch (error) {
-        insertHintRef.current = null;
+        pendingInsertRef.current = null;
         alert({
           alertType: "error",
           title: t("pageTracks.insert.failed", "Couldn't insert the pages"),
@@ -678,29 +688,87 @@ export default function PageTracks() {
     [addFiles, fileSelectors, t],
   );
 
+  const focusTrack = focusId != null ? workspace.tracks[focusId] : undefined;
+
+  /** After the last selected page, else at the end. */
+  const caretAfterSelection = useCallback((): DropHint | null => {
+    if (!focusTrack) return null;
+    const lastSelected = focusTrack.pages
+      .map((page) => selection.selectedIds.has(page.id))
+      .lastIndexOf(true);
+    const at = lastSelected === -1 ? focusTrack.pages.length - 1 : lastSelected;
+    return {
+      fileId: focusTrack.fileId,
+      beforePageId: focusTrack.pages[at + 1]?.id ?? null,
+    };
+  }, [focusTrack, selection.selectedIds]);
+
+  const pickInsertableFiles = useCallback(
+    () =>
+      openFilesFromDisk({
+        filters: [
+          {
+            name: t("pageTracks.insert.filter", "PDFs and images"),
+            extensions: ["pdf", "png", "jpg", "jpeg", "gif", "bmp", "webp"],
+          },
+        ],
+      }),
+    [t],
+  );
+
   const insertFromFile = useCallback(async () => {
-    const track = focusId != null ? workspace.tracks[focusId] : undefined;
-    if (!track) return;
-    const files = await openFilesFromDisk({
-      filters: [
-        {
-          name: t("pageTracks.insert.filter", "PDFs and images"),
-          extensions: ["pdf", "png", "jpg", "jpeg", "gif", "bmp", "webp"],
-        },
-      ],
-    });
+    const hint = caretAfterSelection();
+    if (!hint) return;
+    const files = await pickInsertableFiles();
+    if (files.length > 0) await insertFiles(files, hint);
+  }, [caretAfterSelection, pickInsertableFiles, insertFiles]);
+
+  // The file's pages take the place of the selected pages of the edited file.
+  const replaceSelectionFromFile = useCallback(async () => {
+    if (!focusTrack) return;
+    const replacing = focusTrack.pages
+      .filter((page) => selection.selectedIds.has(page.id))
+      .map((page) => page.id);
+    if (replacing.length === 0) return;
+    const files = await pickInsertableFiles();
     if (files.length === 0) return;
-    // After the last selected page, else at the end.
-    let lastSelected = -1;
-    track.pages.forEach((page, index) => {
-      if (selection.selectedIds.has(page.id)) lastSelected = index;
+    await insertFiles(
+      files,
+      { fileId: focusTrack.fileId, beforePageId: replacing[0] },
+      replacing,
+    );
+  }, [focusTrack, selection.selectedIds, pickInsertableFiles, insertFiles]);
+
+  const insertImageFiles = useCallback(
+    async (files: File[]) => {
+      const hint = caretAfterSelection();
+      if (hint) await insertFiles(files, hint);
+    },
+    [caretAfterSelection, insertFiles],
+  );
+
+  const insertFromClipboard = useCallback(async () => {
+    const files = await readClipboardImages();
+    if (files.length > 0) {
+      await insertImageFiles(files);
+      return;
+    }
+    alert({
+      alertType: "warning",
+      title: t(
+        "pageTracks.insert.noClipboardImage",
+        "There is no image on the clipboard",
+      ),
+      expandable: false,
+      durationMs: 5000,
     });
-    const at = lastSelected === -1 ? track.pages.length - 1 : lastSelected;
-    await insertFiles(files, {
-      fileId: track.fileId,
-      beforePageId: track.pages[at + 1]?.id ?? null,
-    });
-  }, [focusId, workspace.tracks, selection.selectedIds, insertFiles, t]);
+  }, [insertImageFiles, t]);
+
+  usePageTracksShortcuts({
+    selectedIds,
+    dispatch,
+    onPasteImages: insertImageFiles,
+  });
 
   const hasFileDrag = (event: React.DragEvent) =>
     event.dataTransfer.types.includes("Files");
@@ -742,11 +810,7 @@ export default function PageTracks() {
 
   /** The gap nearest the pointer in a track, as "insert before this page". */
   const gapNearPointer = useCallback(
-    (
-      fileId: FileId,
-      pointerX: number,
-      pointerY: number,
-    ): DropHint | null => {
+    (fileId: FileId, pointerX: number, pointerY: number): DropHint | null => {
       const track = workspace.tracks[fileId];
       if (!track) return null;
       if (track.pages.length === 0) return { fileId, beforePageId: null };
@@ -1192,6 +1256,8 @@ export default function PageTracks() {
     onDelete: deleteSelection,
     onInsertBlankAfter: insertBlankAfterSelection,
     onInsertFile: insertFromFile,
+    onInsertFromClipboard: insertFromClipboard,
+    onReplaceFromFile: replaceSelectionFromFile,
     onDuplicate: duplicateSelection,
     onUndo: undo,
     onRedo: redo,

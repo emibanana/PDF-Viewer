@@ -5,6 +5,8 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
+import i18n from "i18next";
+import { alert } from "@editor/components/toast";
 import { useSelectionActions } from "@editor/tools/pdfTextEditor/hooks/useSelectionActions";
 import { useAccessibilityReview } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityReview";
 import { useImageAccessibility } from "@editor/tools/pdfTextEditor/hooks/useImageAccessibility";
@@ -568,11 +570,27 @@ export function useToolbarController(
         pixels,
         suggestedName: "pdf-image.png",
         onChange: (bytes) => {
+          const stillThere = store.document
+            ?.loadedPages()
+            .some((page) => page.images.some((img) => img.id === imageId));
+          if (!stillThere) {
+            watchRef.current?.stop();
+            return;
+          }
           void decodeBytesForEmbed(bytes)
             .then((decoded) =>
               sel.replaceImageById(target.pageIndex, imageId, decoded),
             )
-            .catch(() => undefined);
+            .catch(() =>
+              alert({
+                alertType: "error",
+                title: i18n.t(
+                  "pdfTextEditor.externalEdit.invalidImage",
+                  "The saved file is not an image the editor can read. Save it again as PNG or JPEG.",
+                ),
+                durationMs: 6000,
+              }),
+            );
         },
       });
       if (outcome.status === "watching") watchRef.current = outcome.watch;

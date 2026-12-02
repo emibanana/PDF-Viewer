@@ -20,6 +20,9 @@ try {
   $msiDir = Join-Path $frontend 'src-tauri\target\release\bundle\msi'
   if (Test-Path $msiDir) { Get-ChildItem $msiDir -Include '*.msi', '*.wixpdb' -Recurse | Remove-Item -Force }
 
+  # wix/thumbnail-handler.wxs packs the Explorer thumbnail provider, a separate crate.
+  Push-Location (Join-Path $frontend 'src-tauri\thumbnail-handler')
+  try { cargo build --release; if ($LASTEXITCODE -ne 0) { throw 'thumbnail handler build failed' } } finally { Pop-Location }
   npx tauri build --bundles msi
   if ($LASTEXITCODE -ne 0) { throw 'tauri build failed' }
 
@@ -54,7 +57,7 @@ try {
     $wixobj = Join-Path $wixDir 'main.wixobj'
     & "$tools\candle.exe" -nologo -arch x64 -ext WixUIExtension -ext WixUtilExtension -out $wixobj $wxs
     if ($LASTEXITCODE -ne 0) { throw 'candle failed' }
-    & "$tools\light.exe" -nologo -sval -ext WixUIExtension -ext WixUtilExtension -loc (Join-Path $wixDir 'locale.wxl') -out $userMsi $wixobj
+    & "$tools\light.exe" -nologo -sval -ext WixUIExtension -ext WixUtilExtension -loc (Join-Path $wixDir 'locale.wxl') -out $userMsi $wixobj (Join-Path $wixDir 'thumbnail-handler.wixobj')
     if ($LASTEXITCODE -ne 0) { throw 'light failed' }
     Get-ChildItem $msiDir -Filter '*.wixpdb' | Remove-Item -Force
     Write-Host "User MSI: $userMsi"

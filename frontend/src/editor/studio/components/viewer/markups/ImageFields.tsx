@@ -12,6 +12,7 @@ import {
   updateImageMarkup,
   type ImageCrop,
 } from "@editor/services/markups/imageMarkup";
+import { followImageCrop, startImageCrop, stopImageCrop, useImageCropMode } from "@editor/services/markups/imageCropStore";
 import { BufferedColor, BufferedOpacity } from "@editor/components/viewer/markups/AppearanceFields";
 import { useBufferedValue } from "@editor/components/viewer/markups/useBufferedValue";
 
@@ -65,7 +66,11 @@ export function ImageFields({ annotationId }: { annotationId: string }) {
   const { t } = useTranslation();
   const fileInput = useRef<HTMLInputElement>(null);
   const edit = getImageEdit(annotationId);
-  const cropped = CROP_SIDES.some((side) => edit.crop[side] > 0);
+  const cropMode = useImageCropMode();
+  const cropping = cropMode?.annotationId === annotationId;
+  const crop = (cropping && cropMode.draft) || edit.crop;
+  const cropped = CROP_SIDES.some((side) => crop[side] > 0);
+  const apply = (done: Promise<string | null>) => void done.then((id) => followImageCrop(annotationId, id));
   const sideLabels: Record<keyof ImageCrop, string> = {
     left: t("markups.image.cropLeft", "Crop left"),
     top: t("markups.image.cropTop", "Crop top"),
@@ -79,26 +84,26 @@ export function ImageFields({ annotationId }: { annotationId: string }) {
         label={t("markups.image.borderWidth", "Border width")}
         value={edit.borderWidth}
         max={MAX_BORDER_WIDTH}
-        onCommit={(borderWidth) => void updateImageMarkup(annotationId, { borderWidth })}
+        onCommit={(borderWidth) => apply(updateImageMarkup(annotationId, { borderWidth }))}
         testId="markups-image-border-width"
       />
       {edit.borderWidth > 0 && (
         <BufferedColor
           label={t("markups.image.borderColor", "Border colour")}
           value={edit.borderColor}
-          onCommit={(borderColor) => void updateImageMarkup(annotationId, { borderColor })}
+          onCommit={(borderColor) => apply(updateImageMarkup(annotationId, { borderColor }))}
         />
       )}
-      <BufferedOpacity value={edit.opacity} onCommit={(opacity) => void updateImageMarkup(annotationId, { opacity })} />
+      <BufferedOpacity value={edit.opacity} onCommit={(opacity) => apply(updateImageMarkup(annotationId, { opacity }))} />
       {CROP_SIDES.map((side) => (
         <BufferedNumber
           key={side}
           label={sideLabels[side]}
-          value={Math.round(edit.crop[side] * 1000) / 10}
+          value={Math.round(crop[side] * 1000) / 10}
           max={MAX_CROP_PERCENT}
           suffix=" %"
           onCommit={(percent) =>
-            void updateImageMarkup(annotationId, { crop: { ...edit.crop, [side]: percent / 100 }, cropSide: side })
+            apply(updateImageMarkup(annotationId, { crop: { ...edit.crop, [side]: percent / 100 }, cropSide: side }))
           }
           testId={`markups-image-crop-${side}`}
         />
@@ -113,12 +118,21 @@ export function ImageFields({ annotationId }: { annotationId: string }) {
         >
           {t("markups.image.replace", "Replace image")}
         </Button>
+        <Button
+          size="sm"
+          variant={cropping ? "primary" : "secondary"}
+          leftSection={<Icon name="crop" size="1rem" />}
+          onClick={() => (cropping ? stopImageCrop() : startImageCrop(annotationId))}
+          data-testid="markups-image-crop-mode"
+        >
+          {cropping ? t("markups.image.cropDone", "Done cropping") : t("markups.image.cropOnPage", "Crop on page")}
+        </Button>
         {cropped && (
           <Button
             size="sm"
             variant="tertiary"
             leftSection={<Icon name="crop" size="1rem" />}
-            onClick={() => void updateImageMarkup(annotationId, { crop: NO_CROP })}
+            onClick={() => apply(updateImageMarkup(annotationId, { crop: NO_CROP }))}
             data-testid="markups-image-reset-crop"
           >
             {t("markups.image.resetCrop", "Reset crop")}
@@ -134,9 +148,10 @@ export function ImageFields({ annotationId }: { annotationId: string }) {
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) void replaceImageMarkup(annotationId, file);
+          if (file) apply(replaceImageMarkup(annotationId, file));
         }}
       />
+      {cropping && <p className="markups-hint">{t("markups.image.cropHint", "Drag the handles on the page. Enter keeps the crop, Esc restores it.")}</p>}
     </div>
   );
 }

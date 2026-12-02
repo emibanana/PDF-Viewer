@@ -58,9 +58,10 @@ Fully open source, no brand, no login required
 | Real-time cloud collaboration | ➖ | ✅ | ✅ |
 | _Pages and editing_ | | | |
 | Merge, split, reorder, rotate, extract, crop | ✅ | ✅ | ✅ |
+| Organize Pages: insert blank, files, images and clipboard pictures; replace; duplicate | ✅ | ✅ | ✅ |
 | Watermark and page numbers | ✅ | ✅ | ✅ |
 | Headers, footers and Bates numbering | 🗺️ | 🟡 | ✅ |
-| Edit existing text and images | 🟡 | 🟡 | ✅ |
+| Edit existing text and images (replace, move, edit in your image editor) | 🟡 | 🟡 | ✅ |
 | Fill forms | ✅ | ✅ | ✅ |
 | Create form fields | 🗺️ | ✅ | ✅ |
 | OCR scanned documents | 🗺️ | ✅ | ✅ |
@@ -83,7 +84,7 @@ Competitor columns reflect Bluebeam Revu 21 (Complete) and Adobe Acrobat Pro as 
 | **P2** | Revu-compatible review | Read and reply to Bluebeam markups, Markups List with status, custom columns and totals, Revu measurement values, CSV/XLSX summaries, XFDF review |
 | **P3** | Markup Studio | Tool Chest, properties panel, rich text and callouts, clouds and Cloud+, dimension lines, custom stamps, layers, overlay |
 | **P4** | Measurement and takeoff | Calibration, length, area, volume, count, cutouts, snapping, quantity export |
-| **P5** | Acrobat-class editing | Inline text and image editing, Organize Pages, headers and Bates, forms, OCR, compress, Office conversion |
+| **P5** | Acrobat-class editing | Inline text editing, headers and Bates, forms, OCR, compress, Office conversion |
 | **P6** | Trust and scale | Certificate signing, PDF/A, accessibility, document sets, Visual Search |
 
 The full feature-by-feature map is in [docs/ROADMAP.md](docs/ROADMAP.md).

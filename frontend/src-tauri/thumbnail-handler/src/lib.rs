@@ -1,7 +1,6 @@
-//! Stirling-PDF Windows Thumbnail Handler
-//!
-//! A lightweight COM DLL that implements IThumbnailProvider for PDF files.
-//! Uses the built-in Windows.Data.Pdf WinRT API to render page 1 as a thumbnail.
+//! Explorer thumbnail provider for PDF files: a COM DLL implementing IThumbnailProvider that
+//! renders page 1 with the built-in Windows.Data.Pdf WinRT API. Registered per user by the MSI
+//! (see `wix/thumbnail-handler.wxs`), so it needs no administrator rights.
 
 use std::cell::RefCell;
 use std::ffi::c_void;
@@ -34,13 +33,13 @@ use windows::Win32::UI::Shell::{
 use windows::Data::Pdf::PdfDocument;
 use windows::Storage::Streams::{DataWriter, IRandomAccessStream, InMemoryRandomAccessStream};
 
-// CLSID for this thumbnail handler -- must match WiX registry entries
-const CLSID_STIRLING_THUMBNAIL: GUID = GUID::from_u128(0x2d2fbe3a_9a88_4308_a52e_7ef63ca7cf48);
+// Must match the CLSID in wix/thumbnail-handler.wxs.
+const CLSID_PDF_VIEWER_THUMBNAIL: GUID = GUID::from_u128(0x6a0d9dc3_8a14_4ba9_9416_99a85c486648);
 
 static DLL_REF_COUNT: AtomicU32 = AtomicU32::new(0);
 
-// Maximum PDF size we'll attempt to thumbnail (256 MB)
-const MAX_PDF_SIZE: usize = 256 * 1024 * 1024;
+// Loaded inside Explorer, so larger files are skipped rather than buffered.
+const MAX_PDF_SIZE: usize = 128 * 1024 * 1024;
 
 // ---------------------------------------------------------------------------
 // ThumbnailProvider -- the COM object
@@ -356,7 +355,7 @@ unsafe extern "system" fn DllGetClassObject(
     }
     *ppv = std::ptr::null_mut();
 
-    if *rclsid != CLSID_STIRLING_THUMBNAIL {
+    if *rclsid != CLSID_PDF_VIEWER_THUMBNAIL {
         return CLASS_E_CLASSNOTAVAILABLE;
     }
 

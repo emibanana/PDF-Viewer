@@ -4,6 +4,7 @@ import { SettingsCard } from "@editor/components/shared/config/SettingsCard";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { AdminSetupBanner } from "@editor/components/shared/config/configSections/preferences/AdminSetupBanner";
 import { AppearanceCard } from "@editor/components/shared/config/configSections/preferences/AppearanceCard";
+import { DefaultAppCard } from "@editor/components/shared/config/configSections/preferences/DefaultAppCard";
 import { EditorDefaultsCard } from "@editor/components/shared/config/configSections/preferences/EditorDefaultsCard";
 import { SoftwareUpdatesCard } from "@editor/components/shared/config/configSections/preferences/SoftwareUpdatesCard";
 import { hasSoftwareUpdates } from "@editor/components/shared/config/configSections/preferences/softwareUpdatesVisibility";
@@ -78,6 +79,8 @@ export default function PreferencesSection({
           <EditorDefaultsCard />
           {editorDefaultsSlot}
         </SettingsCard>
+
+        <DefaultAppCard />
 
         {showUpdates && (
           <SettingsCard id="softwareUpdates" title={t("settings.general.updates.title", "Software Updates")}>

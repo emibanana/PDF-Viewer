@@ -1,9 +1,12 @@
 import { useEffect, useRef } from "react";
 import { TrackEditorAction } from "@editor/components/pageTracks/trackWorkspaceReducer";
+import { clipboardImageFiles } from "@editor/components/pageTracks/clipboardImages";
 
 interface PageTracksShortcutsParams {
   selectedIds: ReadonlySet<string>;
   dispatch: (action: TrackEditorAction) => void;
+  /** Receives the images on the clipboard when the user pastes outside a text field. */
+  onPasteImages?: (files: File[]) => void;
 }
 
 /** Inputs that take no typing, such as a page tile's checkbox, keep the shortcuts. */
@@ -60,7 +63,23 @@ export function usePageTracksShortcuts(params: PageTracksShortcutsParams) {
       }
     };
 
+    const onPaste = (event: ClipboardEvent) => {
+      const { onPasteImages } = latest.current;
+      if (!onPasteImages || event.defaultPrevented) return;
+      if (isOutsideEditor(event.target)) return;
+      const files = clipboardImageFiles(
+        Array.from(event.clipboardData?.files ?? []),
+      );
+      if (files.length === 0) return;
+      event.preventDefault();
+      onPasteImages(files);
+    };
+
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("paste", onPaste);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("paste", onPaste);
+    };
   }, []);
 }

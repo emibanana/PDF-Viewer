@@ -33,6 +33,10 @@ export interface PageTracksBarParams {
   onInsertBlankAfter: () => void;
   /** Picks a file and splices its pages in after the selection. */
   onInsertFile: () => void;
+  /** Splices in the image on the clipboard after the selection. */
+  onInsertFromClipboard: () => void;
+  /** Picks a file whose pages replace the selected pages. */
+  onReplaceFromFile: () => void;
   onDuplicate: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -56,6 +60,8 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
     onDelete,
     onInsertBlankAfter,
     onInsertFile,
+    onInsertFromClipboard,
+    onReplaceFromFile,
     onDuplicate,
     onUndo,
     onRedo,
@@ -83,9 +89,14 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
       "pageTracks.insertBlankAfterSelected",
       "Insert blank pages after selected pages",
     ),
-    insertFile: t(
-      "pageTracks.insertFromFile",
-      "Insert pages from a file",
+    insertFile: t("pageTracks.insertFromFile", "Insert pages from a file"),
+    insertFromClipboard: t(
+      "pageTracks.insertFromClipboard",
+      "Insert image from clipboard",
+    ),
+    replaceFromFile: t(
+      "pageTracks.replaceFromFile",
+      "Replace selected pages with a file",
     ),
     undo: t("pageTracks.undo", "Undo"),
     redo: t("pageTracks.redo", "Redo"),
@@ -204,6 +215,27 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
         onClick: onInsertFile,
       },
       {
+        id: "tracks-insert-clipboard",
+        icon: <Icon name="clipboard-plus" size="1.25rem" />,
+        tooltip: labels.insertFromClipboard,
+        ariaLabel: labels.insertFromClipboard,
+        section: "middle" as const,
+        order: 27,
+        visible: hasPages,
+        onClick: onInsertFromClipboard,
+      },
+      {
+        id: "tracks-replace-from-file",
+        icon: <Icon name="replace" size="1.25rem" />,
+        tooltip: labels.replaceFromFile,
+        ariaLabel: labels.replaceFromFile,
+        section: "middle" as const,
+        order: 27.5,
+        disabled: !hasSelection,
+        visible: hasPages,
+        onClick: onReplaceFromFile,
+      },
+      {
         id: "tracks-duplicate-selected",
         icon: <Icon name="copy-plus" size="1.25rem" />,
         tooltip: labels.duplicate,
@@ -261,6 +293,8 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
       labels.duplicate,
       labels.insertBlankAfter,
       labels.insertFile,
+      labels.insertFromClipboard,
+      labels.replaceFromFile,
       labels.undo,
       labels.redo,
       hasPages,
@@ -279,6 +313,8 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
       onDelete,
       onInsertBlankAfter,
       onInsertFile,
+      onInsertFromClipboard,
+      onReplaceFromFile,
       onDuplicate,
       onUndo,
       onRedo,
