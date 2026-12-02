@@ -3,11 +3,23 @@ import { isTauriRuntime } from "@editor/services/tauriFiles";
 
 const LATEST_RELEASE_URL = "https://api.github.com/repos/emibanana/PDF-Viewer/releases/latest";
 
+/** The per-user x64 installer of a release; the one the app downloads and runs itself. */
+export interface UpdateInstaller {
+  name: string;
+  /** Direct download URL on github.com. */
+  url: string;
+  size: number | null;
+  /** Lowercase hex SHA-256 from the release data, when GitHub published one. */
+  sha256: string | null;
+}
+
 export interface AvailableUpdate {
   version: string;
   /** The release page: it lists the installers and the notes. */
   url: string;
   publishedAt: string | null;
+  /** Null when the release has no per-user x64 installer; the user is then sent to the release page. */
+  installer: UpdateInstaller | null;
 }
 
 export type UpdateCheckResult =
@@ -34,6 +46,25 @@ export function isNewerVersion(candidate: string, current: string): boolean {
   return false;
 }
 
+const USER_INSTALLER_NAME = /_x64_user\.msi$/i;
+
+/** The per-user x64 MSI among a release's assets, or null. */
+export function pickInstaller(assets: unknown): UpdateInstaller | null {
+  if (!Array.isArray(assets)) return null;
+  for (const asset of assets as Record<string, unknown>[]) {
+    const { name, browser_download_url: url, size, digest } = asset ?? {};
+    if (typeof name !== "string" || typeof url !== "string" || !USER_INSTALLER_NAME.test(name)) continue;
+    const sha = typeof digest === "string" ? /^sha256:([0-9a-f]{64})$/i.exec(digest) : null;
+    return {
+      name,
+      url,
+      size: typeof size === "number" ? size : null,
+      sha256: sha ? sha[1].toLowerCase() : null,
+    };
+  }
+  return null;
+}
+
 /** The running app's version, or null outside the desktop app. */
 export async function getAppVersion(): Promise<string | null> {
   if (!isTauriRuntime()) return null;
@@ -56,7 +87,12 @@ export async function checkForAppUpdate(current: string, signal?: AbortSignal): 
   });
   if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
   const release: unknown = await response.json();
-  const { tag_name: tag, html_url: url, published_at: publishedAt } = release as Record<string, unknown>;
+  const {
+    tag_name: tag,
+    html_url: url,
+    published_at: publishedAt,
+    assets,
+  } = release as Record<string, unknown>;
   if (typeof tag !== "string" || typeof url !== "string" || !parseVersion(tag)) {
     throw new Error("Unexpected release data");
   }
@@ -65,6 +101,11 @@ export async function checkForAppUpdate(current: string, signal?: AbortSignal): 
   return {
     kind: "available",
     current,
-    update: { version: latest, url, publishedAt: typeof publishedAt === "string" ? publishedAt : null },
+    update: {
+      version: latest,
+      url,
+      publishedAt: typeof publishedAt === "string" ? publishedAt : null,
+      installer: pickInstaller(assets),
+    },
   };
 }

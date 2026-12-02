@@ -52,6 +52,18 @@ Everything the app remembers about the user lives in one file: `%APPDATA%\app.pd
 - Opened PDFs and the library are not here: they stay in the webview's IndexedDB (`%LOCALAPPDATA%\app.pdfviewer.desktop\EBWebView`).
 - `index.html`'s first-paint script reads the theme and language from the webview's own localStorage, which holds last session's mirror.
 
+## Updates (download and install)
+
+`studio/services/appUpdate.ts` asks `api.github.com/repos/emibanana/PDF-Viewer/releases/latest`; `UpdateDialog` (opened by the startup check or the Settings card) downloads and runs the installer through the Rust commands `download_update` and `install_update` (`src-tauri/src/commands/app_update.rs`). What a release must look like for that to work:
+
+- Published, not a draft or pre-release (`/releases/latest` never returns those).
+- Tag is a plain `vX.Y.Z` (`parseVersion` rejects suffixes such as `-rc1`) and is higher than the running version.
+- Has an asset whose name ends `_x64_user.msi`, normally `PDF-Viewer_<version>_x64_user.msi` from `frontend/scripts/build-msi.ps1 -Scope user`. The all-users MSI is never auto-installed. A release without it makes the dialog open the release page instead.
+- GitHub's automatic asset `digest` (`sha256:...`) is checked after the download; the size is checked too. Upload the asset as-is (re-zipping or re-uploading under another name breaks the match).
+- Rust only downloads `https://github.com/emibanana/PDF-Viewer/releases/download/<tag>/<name>.msi`. If the repository is renamed or moved, change `RELEASE_URL_PREFIX` there and `LATEST_RELEASE_URL` in `appUpdate.ts` together.
+
+The installer is fetched with Windows' own `curl.exe` (no extra HTTP crate), saved under `%TEMP%\PDF-Viewer-update`, then started with `msiexec /i`; the app closes every window through the normal close path, so the unsaved-changes prompt still applies. The "Do not remind me about updates" checkbox is the same flag as the Settings switch "Check for updates when the app starts" (`pdfviewer.updates.autoCheck` in localStorage); a manual "Check for Updates" still works when it is off.
+
 ## Windows gotchas
 
 - Files are CRLF on disk; git warns about it. Keep edits line-ending neutral (read and write with `newline=''` in scripts).

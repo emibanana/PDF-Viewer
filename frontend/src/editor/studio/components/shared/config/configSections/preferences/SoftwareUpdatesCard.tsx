@@ -3,12 +3,12 @@ import { Group, Stack, Switch, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
-import { openExternal } from "@editor/platform/openExternal";
 import type { SoftwareUpdatesCardProps } from "@editor/components/shared/config/configSections/preferences/preferencesCardProps";
 import { getAppVersion } from "@editor/services/appUpdate";
 import {
   checkForUpdateNow,
   isAutoCheckEnabled,
+  openUpdateDialog,
   setAutoCheckEnabled,
   useAppUpdateState,
 } from "@editor/services/appUpdateStore";
@@ -51,7 +51,7 @@ export function SoftwareUpdatesCard(_props: SoftwareUpdatesCardProps) {
             <Button
               size="sm"
               leftSection={<Icon name="square-arrow-down" size="1rem" />}
-              onClick={() => void openExternal(update.update.url)}
+              onClick={openUpdateDialog}
             >
               {t("appUpdate.download", "Download")}
             </Button>

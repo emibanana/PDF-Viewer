@@ -1,3 +1,4 @@
+pub mod app_update;
 #[cfg(windows)]
 pub mod dropped_paths;
 pub mod files;
@@ -6,6 +7,7 @@ pub mod platform;
 pub mod user_data;
 pub mod window;
 
+pub use app_update::{download_update, install_update};
 pub use files::{
     add_opened_file, clear_opened_files, file_disk_state, get_opened_files, list_sibling_pdfs,
     pop_opened_files, write_file_atomic,

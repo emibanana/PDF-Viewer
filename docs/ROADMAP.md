@@ -162,7 +162,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Save in place, atomic write | Both | ✅ | |
 | Unsaved-changes guard on close | Both | 🟡 | Save option in the prompt is P1 |
 | Reload when the file changes on disk | Revu | P1 | |
-| Update notice: checks GitHub for a newer release at startup and on demand | Both | ✅ | Opens the release page; no silent install while the installers are unsigned |
+| Update notice: checks GitHub for a newer release at startup and on demand | Both | ✅ | Downloads the per-user MSI in the app, then installs on the user's confirmation; "Do not remind me" opts out. Not silent: the installers are unsigned |
 | File association, Explorer thumbnails, Jump List, taskbar buttons | Both | P1 | Per-user, no admin |
 | Workspace profiles (panel layout, toolbars, shortcuts) | Revu | P3 | |
 | Batch: apply a tool (flatten, stamp, header, sign) to many files | Both | Open question | Automate was removed on purpose; a simple "run this tool on N files" may come back |

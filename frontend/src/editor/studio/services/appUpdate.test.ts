@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkForAppUpdate, isNewerVersion, parseVersion } from "./appUpdate";
+import { checkForAppUpdate, isNewerVersion, parseVersion, pickInstaller } from "./appUpdate";
 
 vi.mock("@tauri-apps/api/app", () => ({ getVersion: vi.fn() }));
 
@@ -33,6 +33,38 @@ describe("isNewerVersion", () => {
   });
 });
 
+describe("pickInstaller", () => {
+  const asset = (name: string, extra: Record<string, unknown> = {}) => ({
+    name,
+    browser_download_url: `https://github.com/o/r/releases/download/v1/${name}`,
+    size: 100,
+    ...extra,
+  });
+  const digest = `sha256:${"AB".repeat(32)}`;
+
+  it("picks the per-user x64 MSI over the all-users one", () => {
+    const picked = pickInstaller([
+      asset("PDF-Viewer_1.0.0_x64_system.msi"),
+      asset("PDF-Viewer_1.0.0_x64_user.msi", { digest }),
+    ]);
+    expect(picked).toEqual({
+      name: "PDF-Viewer_1.0.0_x64_user.msi",
+      url: "https://github.com/o/r/releases/download/v1/PDF-Viewer_1.0.0_x64_user.msi",
+      size: 100,
+      sha256: "ab".repeat(32),
+    });
+  });
+
+  it("leaves the checksum out when GitHub published none", () => {
+    expect(pickInstaller([asset("PDF-Viewer_1.0.0_x64_user.msi")])?.sha256).toBeNull();
+  });
+
+  it("returns null without a per-user installer", () => {
+    expect(pickInstaller([asset("PDF-Viewer_1.0.0_x64_system.msi")])).toBeNull();
+    expect(pickInstaller(undefined)).toBeNull();
+  });
+});
+
 describe("checkForAppUpdate", () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -44,7 +76,12 @@ describe("checkForAppUpdate", () => {
     await expect(checkForAppUpdate("0.2.2")).resolves.toEqual({
       kind: "available",
       current: "0.2.2",
-      update: { version: "0.3.0", url: "https://example.test/r", publishedAt: "2026-12-01T00:00:00Z" },
+      update: {
+        version: "0.3.0",
+        url: "https://example.test/r",
+        publishedAt: "2026-12-01T00:00:00Z",
+        installer: null,
+      },
     });
   });
 

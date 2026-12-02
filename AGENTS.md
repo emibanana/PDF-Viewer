@@ -1,10 +1,6 @@
-# AGENTS.md
+## This repository is a fork from Stirling-PDF
 
-This file provides guidance to AI Agents when working with code in this repository.
-
-## This repository is a fork: start here
-
-This is a local-only Windows desktop PDF viewer and markup tool forked from Stirling-PDF. The Java backend, Gradle build and Docker setup have been deleted; some sections below are still upstream text, so trust the docs linked here first. Our work is in `frontend/src/editor/studio/`, `frontend/src-tauri/` and small, logged edits to `frontend/src/editor/core/`. Never copy code from the `desktop`, `proprietary`, `cloud`, `saas` or `processor` layers (restrictive licence).
+The Java backend, Gradle build and Docker setup have been deleted; some sections below are still upstream text, so trust the docs linked here first. Our work is in `frontend/src/editor/studio/`, `frontend/src-tauri/` and small, logged edits to `frontend/src/editor/core/`. Never copy code from the `desktop`, `proprietary`, `cloud`, `saas` or `processor` layers (restrictive licence).
 
 Read on demand, only for the area you are touching:
 
@@ -15,6 +11,7 @@ Read on demand, only for the area you are touching:
 - Ctrl+wheel / pinch zoom must keep the point under the pointer pinned; it has broken before. Read before touching zoom, scroll, the viewport element, page layout or tiling: `docs/developer/VIEWER-ZOOM.md`
 - Build tools and dependencies a PC may lack are installed per user under `%USERPROFILE%\tools\<name>` by a `scripts/windows/` installer and wired in through `dev-env.ps1`, which every build script dot-sources. Never ask for admin or persist PATH. Details: `docs/developer/FORK-FRONTEND-MAP.md`
 - Units: metric only (m, cm, mm, km). Never add imperial units, presets or labels; a file's imperial `/VP` scale is ignored on read. Details: `docs/developer/FORK-FRONTEND-MAP.md`
+- Publishing a release (the in-app updater downloads and runs it): the GitHub release must be published (not a draft or pre-release), its tag a plain `vX.Y.Z` that matches the app version, and it must carry an asset named `PDF-Viewer_<version>_x64_user.msi` (the per-user MSI from `build-msi.ps1 -Scope user`). Without that asset the updater falls back to opening the release page. Details and the other constraints: `docs/developer/FORK-FRONTEND-MAP.md`
 - Every edit we made to upstream `core/`: `docs/core-patches.md` (add a row when you edit core)
 
 Frontend checks that matter (from `frontend/`): `npx tsc --noEmit -p tsconfig.studio.vite.json`, `npx oxlint --config oxlint.config.ts --max-warnings=0`, `npx vitest run --project core --project studio`. Keep the relevant doc above updated when you learn something the next agent would otherwise have to rediscover.
@@ -171,17 +168,3 @@ Never sleep in tests (`page.waitForTimeout`, `Thread.sleep`, etc.) - it causes f
 - **Performance Target**: Must handle PDFs up to 100GB+ without browser crashes
 - **Preview System**: Tools can preview results without polluting main file context (see Split tool implementation)
 - **Adding Tools**: See `docs/developer/ADDING_TOOLS.md` for complete guide to creating new PDF tools
-
-## Communication Style
-- Be direct and to the point
-- No apologies or conversational filler
-- Answer questions directly without preamble
-- Explain reasoning concisely when asked
-- Avoid unnecessary elaboration
-
-## Decision Making
-- Ask clarifying questions before making assumptions
-- Stop and ask when uncertain about project-specific details
-- Confirm approach before making structural changes
-- Request guidance on preferences (cross-platform vs specific tools, etc.)
-- Verify understanding of requirements before proceeding

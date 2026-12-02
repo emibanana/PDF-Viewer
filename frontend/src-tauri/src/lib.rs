@@ -5,7 +5,7 @@ pub mod commands;
 mod utils;
 
 use commands::{
-    add_opened_file, build_main_window, clear_opened_files, file_disk_state,
+    add_opened_file, download_update, install_update, build_main_window, clear_opened_files, file_disk_state,
     forward_files_to_window, get_desktop_os, get_opened_files, get_os_username, list_sibling_pdfs, list_system_fonts,
     open_in_new_window, pop_opened_files, serve_system_font, target_window_label, user_data_read, user_data_write, write_file_atomic,
     MAIN_WINDOW_LABEL,
@@ -119,6 +119,8 @@ pub fn run() {
             list_sibling_pdfs,
             user_data_read,
             user_data_write,
+            download_update,
+            install_update,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
