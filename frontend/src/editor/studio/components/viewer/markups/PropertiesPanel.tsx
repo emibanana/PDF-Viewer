@@ -12,6 +12,7 @@ import { useActiveFileKey, usePageScale } from "@editor/services/markups/pageSca
 import {
   appearancePatch,
   commentPatch,
+  dimensionPatch,
   extentPatch,
   labelPatch,
   readAppearance,
@@ -21,6 +22,7 @@ import {
   type PropertyAnnotation,
 } from "@editor/services/markups/propertyPatches";
 import { AppearanceFields } from "@editor/components/viewer/markups/AppearanceFields";
+import { DimensionFields } from "@editor/components/viewer/markups/DimensionFields";
 import { ImageFields } from "@editor/components/viewer/markups/ImageFields";
 import { ExtentField, MeasurementValues } from "@editor/components/viewer/markups/MeasurementValues";
 import { useBufferedValue } from "@editor/components/viewer/markups/useBufferedValue";
@@ -170,6 +172,7 @@ export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObjec
             <p className="markups-hint">{t("markups.props.paperUnits", "Scale not set: values are in paper units.")}</p>
           )}
           <MeasurementValues measurement={measurement} precision={pageScale?.precision ?? DEFAULT_PRECISION} />
+          {kind === "length" && <DimensionFields annotation={markup} onChange={(change) => apply(dimensionPatch(markup, change))} />}
           {custom && measurement.scaled && kind === "wall" && (
             <ExtentField
               label={t("markups.props.height", "Height")}

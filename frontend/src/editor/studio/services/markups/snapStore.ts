@@ -10,6 +10,7 @@ import {
   type SnapPoint,
 } from "@editor/services/markups/snapGeometry";
 import { segmentsFromOperatorList } from "@editor/services/markups/snapPaths";
+import { orthogonalFrom } from "@editor/services/markups/measureDraft";
 
 /** How far from the pointer, in screen pixels, a snap point still pulls it in. */
 export const SNAP_RADIUS_PX = 12;
@@ -161,6 +162,21 @@ export function snapPosition<T extends SnapPoint>(pageIndex: number, pos: T, byp
   if (!hit) return freeMarker(pageIndex, pos);
   setSnapMarker({ pageIndex, point: hit.point, kind: hit.kind });
   return { ...pos, x: hit.point.x, y: hit.point.y };
+}
+
+/**
+ * The point a pointer at `pos` stands for while drawing a line from `anchor`: Shift pulls it onto
+ * the horizontal or vertical through the anchor, Alt skips snapping, otherwise it snaps. Every
+ * tool that lays points (measurements, calibration) goes through this, so they behave alike.
+ */
+export function resolvePoint<T extends SnapPoint>(
+  pageIndex: number,
+  pos: T,
+  anchor: SnapPoint | null,
+  modifiers?: { shiftKey?: boolean; altKey?: boolean },
+): T {
+  if (modifiers?.shiftKey && anchor) return snapPosition(pageIndex, orthogonalFrom(anchor, pos), true);
+  return snapPosition(pageIndex, pos, modifiers?.altKey);
 }
 
 function subscribe(listener: () => void): () => void {

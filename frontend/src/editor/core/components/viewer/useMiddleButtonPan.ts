@@ -10,11 +10,16 @@ const MIDDLE_BUTTON = 1;
  *
  * Scrolls the `data-viewer-viewport` element directly, the one scroller the zoom code
  * expects (see docs/developer/VIEWER-ZOOM.md).
+ *
+ * The pointer events of a middle-button press are kept from the page layers for its whole
+ * lifetime, so no armed tool (a measurement, a shape, a text selection) starts or extends
+ * anything while the user pans.
  */
 export function useMiddleButtonPan(): void {
   useEffect(() => {
     let viewport: HTMLElement | null = null;
     let last = { x: 0, y: 0 };
+    let swallowingPointer = false;
 
     const onMouseDown = (event: MouseEvent) => {
       if (event.button !== MIDDLE_BUTTON) return;
@@ -41,26 +46,49 @@ export function useMiddleButtonPan(): void {
 
     function stop() {
       viewport = null;
+      swallowingPointer = false;
       document.documentElement.style.cursor = "";
     }
+
+    // stopPropagation only: cancelling pointerdown would also suppress the mousedown that starts the pan.
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== MIDDLE_BUTTON) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target?.closest(`[${VIEWER_VIEWPORT_ATTR}]`)) return;
+      swallowingPointer = true;
+      event.stopPropagation();
+    };
+
+    const onPointerMoveOrUp = (event: PointerEvent) => {
+      if (!swallowingPointer) return;
+      event.stopPropagation();
+      if (event.type === "pointerup" || event.type === "pointercancel") swallowingPointer = false;
+    };
 
     const onMouseUp = (event: MouseEvent) => {
       if (event.button === MIDDLE_BUTTON) stop();
     };
 
-    // Not pointerdown: cancelling it suppresses the mousedown that starts the pan.
     const cancelMiddleClick = (event: MouseEvent) => {
       if (event.button !== MIDDLE_BUTTON) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest(`[${VIEWER_VIEWPORT_ATTR}]`)) event.preventDefault();
     };
 
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("pointermove", onPointerMoveOrUp, true);
+    window.addEventListener("pointerup", onPointerMoveOrUp, true);
+    window.addEventListener("pointercancel", onPointerMoveOrUp, true);
     window.addEventListener("mousedown", onMouseDown, true);
     window.addEventListener("auxclick", cancelMiddleClick, true);
     window.addEventListener("mousemove", onMouseMove, true);
     window.addEventListener("mouseup", onMouseUp, true);
     window.addEventListener("blur", stop);
     return () => {
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("pointermove", onPointerMoveOrUp, true);
+      window.removeEventListener("pointerup", onPointerMoveOrUp, true);
+      window.removeEventListener("pointercancel", onPointerMoveOrUp, true);
       window.removeEventListener("mousedown", onMouseDown, true);
       window.removeEventListener("auxclick", cancelMiddleClick, true);
       window.removeEventListener("mousemove", onMouseMove, true);

@@ -49,7 +49,7 @@ Fully open source, no brand, no login required
 | Layers and legends | 🗺️ | ✅ | 🟡 |
 | Markups List with status, custom columns and CSV/XLSX export | 🟡 | ✅ | 🟡 |
 | _Measurement_ | | | |
-| Calibrated length (dimension line), line, perimeter and area, drawn with a live indicator, drag-a-rectangle area and Shift for orthogonal | ✅ | ✅ | 🟡 |
+| Calibrated length (Revu-style dimension line with leaders, offset and caption), line, perimeter and area, drawn with a live indicator, drag-a-rectangle area and Shift for orthogonal | ✅ | ✅ | 🟡 |
 | Count, volume, cutouts and quantity totals | 🟡 | ✅ | ❌ |
 | _Review_ | | | |
 | Compare documents | ✅ | ✅ | ✅ |

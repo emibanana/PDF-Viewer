@@ -57,7 +57,6 @@ import type {
 import { createStirlingFilesAndStubs } from "@editor/services/fileStubHelpers";
 import { rememberPlainPdfExport } from "@editor/services/pdfAccessService";
 import { assertSignedPdfsEditable } from "@editor/services/pdfSessionUnlock";
-import { hasUnsavedWork } from "@editor/services/unsavedWork";
 import { afterViewerDiscard } from "@editor/services/viewerDiscard";
 import {
   isStirlingFile,
@@ -77,6 +76,7 @@ import {
   type FormApplyDetail,
 } from "@editor/tools/formFill/formFillEvents";
 import { useViewerKeyCommand } from "@editor/hooks/useViewerKeyCommand";
+import { useDocumentUndoShortcut } from "@editor/components/viewer/useDocumentUndoShortcut";
 import { MarkupsBottomDock } from "@editor/components/viewer/markups/MarkupsBottomDock";
 import { useMarkupDockLayout } from "@editor/components/viewer/markups/useMarkupDockLayout";
 import { usePolicyFileBadges } from "@editor/hooks/usePolicyFileBadges";
@@ -200,7 +200,6 @@ const EmbedPdfViewerContent = ({
     printActions,
     selectionActions,
     setApplyChanges,
-    applyChanges: viewerApplyChanges,
     pdfRenderMode,
     cyclePdfRenderMode,
     setActiveFileIndex: _setActiveFileIndex,
@@ -837,6 +836,7 @@ const EmbedPdfViewerContent = ({
   useViewerWheelZoom(viewerRef, zoomActions.zoomBy);
 
   const viewerKeyCommand = useViewerKeyCommand();
+  useDocumentUndoShortcut(historyApiRef, !isApplyingSignatures && !pageToolActive);
 
   // Ctrl +, - and 0 zoom the document while it has the user's attention: from
   // opening, and after a click on the pages. A click on the bars, panels or
@@ -949,34 +949,6 @@ const EmbedPdfViewerContent = ({
             event.preventDefault();
             openReaderSearch();
             return;
-          case "s":
-          case "S":
-            // Ctrl+S: Save/apply changes. Every apply adds a version, so only
-            // when there is something to apply.
-            if (!event.shiftKey) {
-              event.preventDefault();
-              if (viewerApplyChanges && hasUnsavedWork()) {
-                viewerApplyChanges();
-              }
-            }
-            return;
-
-          case "z":
-          case "Z":
-            // Ctrl+Z: Undo; Ctrl+Shift+Z: Redo
-            event.preventDefault();
-            if (event.shiftKey) {
-              historyApiRef.current?.redo?.();
-            } else {
-              historyApiRef.current?.undo?.();
-            }
-            return;
-          case "y":
-          case "Y":
-            // Ctrl+Y: Redo
-            event.preventDefault();
-            historyApiRef.current?.redo?.();
-            return;
         }
         return;
       }
@@ -1021,7 +993,6 @@ const EmbedPdfViewerContent = ({
     exportActions,
     rotationActions,
     historyApiRef,
-    viewerApplyChanges,
     cyclePdfRenderMode,
     viewerKeyCommand,
     isApplyingSignatures,

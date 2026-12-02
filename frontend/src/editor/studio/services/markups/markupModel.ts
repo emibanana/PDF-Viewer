@@ -112,6 +112,10 @@ export interface MarkupPoint {
   y: number;
 }
 
+export const CAPTION_PLACEMENTS = ["inline", "top", "none"] as const;
+/** Where a Length shows its value: in a gap of the dimension line, above it, or nowhere. */
+export type CaptionPlacement = (typeof CAPTION_PLACEMENTS)[number];
+
 /**
  * Our fields on an annotation, stored under `custom.markup`. EmbedPDF writes `custom` as JSON
  * into `/EPDFCustom`, so it survives save and reopen. Heights and depths are in the page
@@ -128,6 +132,13 @@ export interface MarkupCustom {
   controlPoints?: MarkupPoint[];
   /** Set once the user types their own comment, so the measured value stops overwriting it. */
   manualContents?: boolean;
+  /** Length only: how far the dimension line sits from the measured points; the sign picks the side (`/LL`). */
+  leader?: number;
+  /** Length only: how far the leader lines run past the dimension line (`/LLE`). */
+  extension?: number;
+  caption?: CaptionPlacement;
+  /** Length only: the value as shown on the page's scale, kept for the saved appearance, which cannot measure. */
+  measured?: string;
 }
 
 /** The part of an annotation object the model reads; `PdfAnnotationObject` satisfies it. */
@@ -139,12 +150,15 @@ export interface MarkupAnnotation {
   custom?: unknown;
   linePoints?: { start: MarkupPoint; end: MarkupPoint };
   vertices?: MarkupPoint[];
+  rect?: { origin: MarkupPoint; size: { width: number; height: number } };
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isPositiveNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value > 0;
+
+const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
 const isPoint = (value: unknown): value is MarkupPoint =>
   isRecord(value) && typeof value.x === "number" && typeof value.y === "number";
@@ -167,6 +181,10 @@ export function readMarkupCustom(custom: unknown): MarkupCustom | null {
     result.controlPoints = raw.controlPoints.map(({ x, y }) => ({ x, y }));
   }
   if (raw.manualContents === true) result.manualContents = true;
+  if (isFiniteNumber(raw.leader)) result.leader = raw.leader;
+  if (isFiniteNumber(raw.extension) && raw.extension >= 0) result.extension = raw.extension;
+  if ((CAPTION_PLACEMENTS as readonly unknown[]).includes(raw.caption)) result.caption = raw.caption as CaptionPlacement;
+  if (typeof raw.measured === "string") result.measured = raw.measured;
   return result;
 }
 

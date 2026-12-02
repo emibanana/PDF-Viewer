@@ -46,7 +46,7 @@ export async function downloadFile(request: DownloadRequest): Promise<DownloadRe
 
   const result = await saveToLocalPath(request.data, target, request.fileId);
   if (!result.success) {
-    throw new Error(result.error ?? "Could not save the file");
+    throw result.failure ?? new Error(result.error ?? "Could not save the file");
   }
   return { savedPath: target };
 }

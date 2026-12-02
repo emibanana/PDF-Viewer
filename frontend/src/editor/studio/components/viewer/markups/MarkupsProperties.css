@@ -106,20 +106,8 @@
   pointer-events: none;
 }
 
-.calibrate-overlay__halo {
-  stroke: #fff;
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-
-.calibrate-overlay__line {
-  stroke: #1c7ed6;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
 .calibrate-overlay__dot {
-  fill: #1c7ed6;
+  fill: #8e24aa;
   stroke: #fff;
   stroke-width: 1.5;
 }
@@ -196,6 +184,14 @@
   stroke-width: 1;
   stroke-linejoin: round;
   stroke-linecap: round;
+}
+
+.measure-draft--calibrate .measure-draft__line {
+  stroke: #8e24aa;
+}
+
+.measure-draft--calibrate .measure-draft__text {
+  color: #6a1b84;
 }
 
 .measure-draft__line--dotted {

@@ -16,18 +16,19 @@ import {
   type MeasureToolSpec,
 } from "@editor/services/markups/markupModel";
 import { polylineBounds } from "@editor/services/markups/curveEditing";
+import { DEFAULT_DIMENSION_STYLE } from "@editor/services/markups/dimensionGeometry";
 import { sampleCatmullRom } from "@editor/services/markups/measureMath";
 import { normalizeMarkupAnnotation } from "@editor/services/markups/markupContents";
 import type { PageScale } from "@editor/services/markups/pageScaleStore";
+import { pageTurnsOf } from "@editor/services/markups/pageTurns";
 import {
   clearMeasureDraft,
   getMeasureDraft,
-  orthogonalFrom,
   rectangleCorners,
   registerDraftCanceller,
   setMeasureDraft,
 } from "@editor/services/markups/measureDraft";
-import { clearSnapMarker, snapPosition } from "@editor/services/markups/snapStore";
+import { clearSnapMarker, resolvePoint } from "@editor/services/markups/snapStore";
 
 type ToolRegistry = Pick<AnnotationCapability, "getTool" | "addTool">;
 type Handler = HandlerFactory<PdfAnnotationObject, string>;
@@ -58,6 +59,13 @@ function matchScoreFor(spec: MeasureToolSpec) {
 /** A Length is a dimension line: arrowheads at both ends, as Bluebeam and Acrobat draw one. */
 const DIMENSION_ENDINGS = { start: PdfAnnotationLineEnding.ClosedArrow, end: PdfAnnotationLineEnding.ClosedArrow };
 
+/** The dimension line, leaders and caption a new Length starts with: what Bluebeam's Length tool writes. */
+const LENGTH_STYLE = {
+  leader: DEFAULT_DIMENSION_STYLE.leader,
+  extension: DEFAULT_DIMENSION_STYLE.extension,
+  caption: DEFAULT_DIMENSION_STYLE.caption,
+};
+
 function defaultsFor(spec: MeasureToolSpec): Record<string, unknown> {
   const closed = spec.subtype === PdfAnnotationSubtype.POLYGON && spec.kind !== "count";
   return {
@@ -68,9 +76,9 @@ function defaultsFor(spec: MeasureToolSpec): Record<string, unknown> {
     strokeColor: MEASURE_STROKE,
     color: closed ? MEASURE_FILL : MEASURE_STROKE,
     opacity: closed ? 0.6 : 1,
-    strokeWidth: spec.kind === "count" ? 0.5 : spec.kind === "length" ? 1.5 : 2,
+    strokeWidth: spec.kind === "count" ? 0.5 : spec.kind === "length" ? DEFAULT_DIMENSION_STYLE.strokeWidth : 2,
     strokeStyle: PdfAnnotationBorderStyle.SOLID,
-    custom: { markup: { v: 1, kind: spec.kind } },
+    custom: { markup: { v: 1, kind: spec.kind, ...(spec.kind === "length" ? LENGTH_STYLE : {}) } },
   };
 }
 
@@ -363,6 +371,68 @@ function dragRectangleHandler(base: Handler, kind: MeasureToolSpec["kind"]): Han
   };
 }
 
+/** The second click of a double-click lands within this long after the first (Windows' default double-click time is 500 ms). */
+const DOUBLE_CLICK_MS = 450;
+/** ...and within this many screen pixels of it. */
+const DOUBLE_CLICK_PX = 6;
+
+/**
+ * A double-click that finishes a shape is not a click that starts the next one. A tool that
+ * completes on a single click (a line's second point, an angle's third, a count) has already
+ * committed on the first click of the pair, so the second one, close to it in time and place, is
+ * swallowed instead of opening a new shape on top of the finished one.
+ */
+function doubleClickTolerantHandler(base: Handler): Handler {
+  return {
+    annotationType: base.annotationType,
+    create(context) {
+      let committedAt: { time: number; pos: Position } | null = null;
+      let lastPos: Position | null = null;
+      let swallowing = false;
+      const inner = base.create({
+        ...context,
+        onCommit: (annotation, ctx) => {
+          if (lastPos) committedAt = { time: performance.now(), pos: lastPos };
+          context.onCommit(annotation, ctx);
+        },
+      });
+      const secondOfPair = (pos: Position) =>
+        !!committedAt &&
+        performance.now() - committedAt.time < DOUBLE_CLICK_MS &&
+        Math.hypot(pos.x - committedAt.pos.x, pos.y - committedAt.pos.y) * context.scale <= DOUBLE_CLICK_PX;
+      return {
+        ...inner,
+        onPointerDown(pos, evt, modeId) {
+          lastPos = pos;
+          swallowing = secondOfPair(pos);
+          if (!swallowing) inner.onPointerDown?.(pos, evt, modeId);
+        },
+        onPointerMove(pos, evt, modeId) {
+          lastPos = pos;
+          inner.onPointerMove?.(pos, evt, modeId);
+        },
+        onPointerUp(pos, evt, modeId) {
+          lastPos = pos;
+          if (!swallowing) inner.onPointerUp?.(pos, evt, modeId);
+        },
+        onClick(pos, evt, modeId) {
+          lastPos = pos;
+          if (swallowing) {
+            swallowing = false;
+            return;
+          }
+          inner.onClick?.(pos, evt, modeId);
+        },
+        onPointerCancel(pos, evt, modeId) {
+          swallowing = false;
+          committedAt = null;
+          inner.onPointerCancel?.(pos, evt, modeId);
+        },
+      };
+    },
+  };
+}
+
 /** Fills `/Contents` and the default wall height or slab depth into the annotation as it is created, so creation stays one undo step. */
 function measuredHandler(base: Handler, getPageScale: MeasureScaleLookup): Handler {
   return {
@@ -371,7 +441,7 @@ function measuredHandler(base: Handler, getPageScale: MeasureScaleLookup): Handl
       return base.create({
         ...context,
         onCommit: (annotation, ctx) =>
-          context.onCommit(normalizeMarkupAnnotation(annotation, getPageScale(context.pageIndex)), ctx),
+          context.onCommit(normalizeMarkupAnnotation(annotation, getPageScale(context.pageIndex), { turns: pageTurnsOf(context.pageIndex) }), ctx),
       });
     },
   };
@@ -393,8 +463,7 @@ function snappedHandler(base: Handler, toolId: string): Handler {
       const place = (pos: Position, evt: Event): Position => {
         const draft = getMeasureDraft();
         const anchor = draft?.pageIndex === context.pageIndex ? draft.anchor : null;
-        if (evt?.shiftKey && anchor) return snapPosition(context.pageIndex, orthogonalFrom(anchor, pos), true);
-        return snapPosition(context.pageIndex, pos, evt?.altKey);
+        return resolvePoint(context.pageIndex, pos, anchor, evt);
       };
       const placed = (original: Listener | undefined): Listener | undefined =>
         original && ((pos, evt, modeId) => original.call(inner, place(pos, evt), evt, modeId));
@@ -441,7 +510,7 @@ function buildTool(spec: MeasureToolSpec, base: AnnotationTool, getPageScale: Me
     // hundreds per page, and the plugin re-rasterises every appearance at each zoom step.
     behavior: { deactivateToolAfterCreate: false, selectAfterCreate: true, useAppearanceStream: false },
     clickBehavior: undefined,
-    pointerHandler: snappedHandler(measuredHandler(handler, getPageScale), spec.id),
+    pointerHandler: snappedHandler(measuredHandler(doubleClickTolerantHandler(handler), getPageScale), spec.id),
   };
 }
 

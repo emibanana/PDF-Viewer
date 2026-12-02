@@ -5,6 +5,8 @@ import {
   type LineEndings,
   type PdfAnnotationFlagName,
 } from "@embedpdf/models";
+import type { DimensionStyle } from "@editor/services/markups/dimensionGeometry";
+import { dimensionStyleOf } from "@editor/services/markups/dimensionLayout";
 import { DEFAULT_PRECISION, computeMeasurement, formatPrimary } from "@editor/services/markups/measureMath";
 import { markupKindOf, mergeMarkupCustom, readMarkupCustom, type MarkupAnnotation } from "@editor/services/markups/markupModel";
 import type { PageScale } from "@editor/services/markups/pageScaleStore";
@@ -26,6 +28,7 @@ export type CloudIntensity = 0 | 1 | 2;
 
 /** The part of an annotation the Properties fields read; every field is optional because the subtypes differ. */
 export interface PropertyAnnotation extends MarkupAnnotation {
+  id?: string;
   author?: string;
   created?: Date;
   modified?: Date;
@@ -155,6 +158,22 @@ export function extentPatch(
   if (!readMarkupCustom(annotation.custom) || !Number.isFinite(value) || value <= 0) return null;
   const custom = mergeMarkupCustom(annotation.custom, field === "height" ? { height: value } : { depth: value });
   return { custom };
+}
+
+/**
+ * Offset, extension or caption of a Length, in page points. Null for anything that is not a
+ * Length, a value that is not a finite number, or a negative extension. Writes the whole style
+ * with the change, so a Length from another program is ours from then on with what it came with.
+ */
+export function dimensionPatch(
+  annotation: PropertyAnnotation,
+  change: Partial<Pick<DimensionStyle, "leader" | "extension" | "caption">>,
+): Record<string, unknown> | null {
+  if (markupKindOf(annotation) !== "length") return null;
+  if (change.leader !== undefined && !Number.isFinite(change.leader)) return null;
+  if (change.extension !== undefined && !(Number.isFinite(change.extension) && change.extension >= 0)) return null;
+  const { leader, extension, caption } = dimensionStyleOf(annotation);
+  return { custom: mergeMarkupCustom(annotation.custom, { kind: "length", leader, extension, caption, ...change }) };
 }
 
 /** True when the annotation is marked hidden or not viewable, which the on-page labels follow. */

@@ -5653,6 +5653,10 @@ appearance = "Appearance"
 area = "Area"
 armedHint = "Click to place points, or drag to draw an area as a rectangle. Hold Shift to keep a line horizontal or vertical. Double-click or Enter finishes. Esc cancels the shape, then stops the tool."
 author = "Author"
+caption = "Value"
+captionInline = "On line"
+captionNone = "Hidden"
+captionTop = "Above"
 cloud = "Cloud"
 cloudLarge = "Large"
 cloudOff = "Off"
@@ -5661,6 +5665,7 @@ comments = "Comments"
 dashed = "Dashed"
 date = "Date"
 depth = "Depth"
+extension = "Extension"
 fillColor = "Fill colour"
 height = "Height"
 label = "Label"
@@ -5669,6 +5674,7 @@ lineStyle = "Line style"
 lineWidth = "Line width"
 markup = "Markup"
 measurement = "Measurement"
+offset = "Offset"
 opacity = "Opacity"
 paperUnits = "Scale not set: values are in paper units."
 perimeter = "Perimeter"
@@ -5684,7 +5690,7 @@ wallArea = "Wall area"
 [markups.scale]
 applyAll = "Apply to all pages"
 calibrate = "Calibrate"
-calibrating = "Calibrating: click two points of a known length (Esc cancels)"
+calibrating = "Calibrating: click two points of a known length. Hold Shift to keep the line straight. Esc cancels."
 choose = "Choose a scale"
 customRatio = "Custom 1 :"
 metric = "Metric"
@@ -14157,3 +14163,58 @@ file = "Document in the second pane"
 needSecond = "Open a second PDF to compare it here."
 sync = "Scroll both together"
 title = "Split view"
+
+[saveProgress]
+files_one = "{{count}} file"
+files_other = "{{count}} files"
+saved = "Saved"
+saving = "Saving..."
+
+[saveError]
+heading = "Couldn't save {{name}}"
+location = "Location"
+osCode = "Windows error {{code}}"
+retry = "Try again"
+saveCopy = "Save a copy..."
+type = "Error type"
+unchanged = "Your changes are still open here and nothing on disk was altered."
+
+[saveError.diskFull]
+name = "Disk full"
+reason = "There is not enough free space to write {{name}}. Free some space, or save a copy on another drive."
+title = "The disk is full"
+
+[saveError.folderMissing]
+name = "Folder not found"
+reason = "{{folder}} cannot be found. It may have been moved, renamed or deleted, or its drive disconnected. Save a copy somewhere else."
+title = "The folder no longer exists"
+
+[saveError.inUse]
+name = "File in use"
+reason = "{{name}} can't be replaced while another program has it open, such as another PDF viewer, Word or a sync app. Close it there, then try again."
+title = "The file is open in another program"
+
+[saveError.networkUnavailable]
+name = "Network location unavailable"
+reason = "{{folder}} is on a network drive or server that did not respond. Check the connection, then try again."
+title = "The network location is not available"
+
+[saveError.other]
+name = "Write failed"
+reason = "{{name}} could not be written. Your changes are still open here: try again, or save a copy somewhere else."
+title = "The file could not be saved"
+
+[saveError.pathTooLong]
+name = "Path too long"
+reason = "The full path of {{name}} is longer than Windows allows. Save a copy in a folder with a shorter path."
+title = "The file path is too long"
+
+[saveError.permissionDenied]
+name = "Permission denied"
+reason = "Windows does not let this account create files in {{folder}}. The folder's permissions or Controlled folder access may be blocking it. Save a copy somewhere else, or ask for write access."
+title = "No permission to save in this folder"
+
+[saveError.readOnly]
+name = "Read-only file"
+reason = "{{name}} is marked read-only, or its location is write-protected. Clear the Read-only box in the file's properties, or save a copy under another name."
+title = "The file is read-only"

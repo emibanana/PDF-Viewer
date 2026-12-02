@@ -91,6 +91,7 @@ import { ZoomAPIBridge } from "@editor/components/viewer/ZoomAPIBridge";
 import { ViewerTilingLayer } from "@editor/components/viewer/ViewerTilingLayer";
 import { ZoomSettledLayer } from "@editor/components/viewer/ZoomSettledLayer";
 import { SETTLED_STAMP_RENDERER } from "@editor/components/viewer/SettledStampRenderer";
+import { STUDIO_ANNOTATION_RENDERERS } from "@editor/components/viewer/studioAnnotationRenderers";
 import { VIEWER_VIEWPORT_ATTR } from "@editor/components/viewer/usePagesPastInset";
 import { useMiddleButtonPan } from "@editor/components/viewer/useMiddleButtonPan";
 import { Center, Loader, Stack, Text } from "@mantine/core";
@@ -395,6 +396,7 @@ const LINK_RENDERERS: BoxedAnnotationRenderer[] = [
 const ANNOTATION_RENDERERS: BoxedAnnotationRenderer[] = [
   ...LINK_RENDERERS,
   SETTLED_STAMP_RENDERER,
+  ...STUDIO_ANNOTATION_RENDERERS,
 ];
 
 function ViewerPageContainer({

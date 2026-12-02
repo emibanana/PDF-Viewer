@@ -6,6 +6,7 @@ import { useSaveTargets } from "@editor/hooks/useSaveTargets";
 import { downloadFile } from "@editor/services/downloadService";
 import { fileStorage } from "@editor/services/fileStorage";
 import { enforceExportPolicies } from "@editor/services/policyExport";
+import { noteSaveCancelled, reportSaveFailure } from "@editor/services/saveFeedback";
 import type { SaveOutcome, SaveTarget } from "@editor/services/saveTargets";
 import type { StirlingFileStub } from "@editor/types/fileContext";
 
@@ -97,6 +98,7 @@ export function useSaveStoredFile(): SaveStoredFile {
         const target = local === "save" ? targetFor(stub) : undefined;
         if (target) {
           const outcome = await target.save(stub, data);
+          if (outcome === "cancelled") noteSaveCancelled();
           if (outcome !== "fallback") return outcome;
         }
         const linksToDisk = local === "save" && !target;
@@ -107,7 +109,10 @@ export function useSaveStoredFile(): SaveStoredFile {
           localPath: linksToDisk ? stub.localFilePath : undefined,
           fileId: stub.id,
         });
-        if (result.cancelled) return "cancelled";
+        if (result.cancelled) {
+          noteSaveCancelled();
+          return "cancelled";
+        }
         if (linksToDisk && result.savedPath)
           actions.updateStirlingFileStub(stub.id, {
             localFilePath: stub.localFilePath ?? result.savedPath,
@@ -115,7 +120,12 @@ export function useSaveStoredFile(): SaveStoredFile {
           });
         return "saved";
       } catch (error) {
-        return fail(error instanceof Error ? error.message : String(error));
+        reportSaveFailure(error, {
+          fileName: stub.name,
+          retry: () => void write(stub, file, local, { policiesEnforced }),
+          saveCopy: local === "save" ? () => void write(stub, file, "copy", { policiesEnforced }) : undefined,
+        });
+        return "failed";
       }
     },
     [actions, targetFor, isUnsaved, t],

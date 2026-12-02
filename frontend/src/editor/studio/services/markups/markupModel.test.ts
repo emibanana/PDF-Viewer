@@ -67,3 +67,14 @@ describe("markupKindOf", () => {
     expect(markupKindOf({ type: PdfAnnotationSubtype.LINE })).toBeNull();
   });
 });
+
+describe("readMarkupCustom for a Length", () => {
+  it("reads the dimension fields and drops what is malformed", () => {
+    const read = readMarkupCustom({
+      markup: { v: 1, kind: "length", leader: -8.5, extension: 3, caption: "top", measured: "2.54 m" },
+    });
+    expect(read).toEqual({ v: 1, kind: "length", leader: -8.5, extension: 3, caption: "top", measured: "2.54 m" });
+    const bad = readMarkupCustom({ markup: { v: 1, kind: "length", leader: "far", extension: -2, caption: "below", measured: 4 } });
+    expect(bad).toEqual({ v: 1, kind: "length" });
+  });
+});

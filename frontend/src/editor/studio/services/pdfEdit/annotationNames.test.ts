@@ -65,3 +65,45 @@ describe("ensureUniqueAnnotationNames", () => {
     expect(await ensureUniqueAnnotationNames(junk)).toBe(junk);
   });
 });
+
+describe("ensureUniqueAnnotationNames, what it reads", () => {
+  async function dimensionsPdf(): Promise<ArrayBuffer> {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([300, 400]);
+    page.setRotation({ type: "degrees" as never, angle: 90 });
+    const line = (name: string, extra: Record<string, unknown>) =>
+      doc.context.register(
+        doc.context.obj({
+          Type: "Annot",
+          Subtype: "Line",
+          IT: "LineDimension",
+          Rect: [10, 10, 100, 100],
+          L: [10, 10, 100, 10],
+          NM: PDFString.of(name),
+          ...extra,
+        }),
+      );
+    page.node.set(
+      PDFName.of("Annots"),
+      doc.context.obj([
+        line("revu", { LL: 10, LLE: 2, Cap: true }),
+        line("ours", { EPDFCustom: PDFString.of('{"markup":{"v":1,"kind":"length"}}') }),
+      ]),
+    );
+    const saved = await doc.save();
+    return saved.buffer.slice(saved.byteOffset, saved.byteOffset + saved.byteLength) as ArrayBuffer;
+  }
+
+  it("reads another program's dimensions and leaves ours to their own fields and the defaults", async () => {
+    let extras: Parameters<NonNullable<Parameters<typeof ensureUniqueAnnotationNames>[1]>>[0] | undefined;
+    await ensureUniqueAnnotationNames(await dimensionsPdf(), (read) => (extras = read));
+    expect([...(extras?.dimensions.keys() ?? [])]).toEqual(["revu"]);
+    expect(extras?.dimensions.get("revu")).toEqual({ leader: 10, extension: 2, caption: "inline" });
+  });
+
+  it("reports how each page is rotated", async () => {
+    let rotations: number[] | undefined;
+    await ensureUniqueAnnotationNames(await dimensionsPdf(), (read) => (rotations = read.rotations));
+    expect(rotations).toEqual([90]);
+  });
+});

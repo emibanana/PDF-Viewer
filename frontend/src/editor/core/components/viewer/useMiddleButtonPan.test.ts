@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useMiddleButtonPan } from "@editor/components/viewer/useMiddleButtonPan";
 
 describe("useMiddleButtonPan", () => {
@@ -32,5 +32,28 @@ describe("useMiddleButtonPan", () => {
     const down = new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true });
     outside.dispatchEvent(down);
     expect(down.defaultPrevented).toBe(false);
+  });
+
+  it("keeps a middle press's pointer events from the page layers, and nothing else's", () => {
+    const viewport = document.createElement("div");
+    viewport.setAttribute("data-viewer-viewport", "");
+    const page = document.createElement("div");
+    viewport.append(page);
+    document.body.append(viewport);
+    renderHook(() => useMiddleButtonPan());
+    const seen = vi.fn();
+    for (const type of ["pointerdown", "pointermove", "pointerup"]) page.addEventListener(type, seen);
+    const fire = (type: string, init: PointerEventInit) =>
+      page.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, ...init }));
+
+    fire("pointerdown", { button: 1, buttons: 4 });
+    fire("pointermove", { buttons: 4 });
+    fire("pointerup", { button: 1 });
+    expect(seen).not.toHaveBeenCalled();
+
+    fire("pointerdown", { button: 0, buttons: 1 });
+    fire("pointermove", { buttons: 1 });
+    fire("pointerup", { button: 0 });
+    expect(seen).toHaveBeenCalledTimes(3);
   });
 });

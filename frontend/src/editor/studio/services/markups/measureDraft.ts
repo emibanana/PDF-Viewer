@@ -10,6 +10,7 @@ import {
   sampleCatmullRom,
 } from "@editor/services/markups/measureMath";
 import { labelAnchor } from "@editor/services/markups/labelPlacement";
+import { formatPaperDistance } from "@editor/utils/measurementUtils";
 
 /**
  * The measurement being drawn, before it is a markup: the points laid so far and where the
@@ -19,7 +20,8 @@ import { labelAnchor } from "@editor/services/markups/labelPlacement";
  */
 export interface MeasureDraft {
   pageIndex: number;
-  kind: MarkupKind;
+  /** "calibrate" is the two-point span that sets a page's scale: drawn like a measurement, in its own colour. */
+  kind: MarkupKind | "calibrate";
   /** Points already placed, in page points. */
   placed: MarkupPoint[];
   /** The live end that follows the pointer; null for a drag-drawn rectangle. */
@@ -65,6 +67,12 @@ function valueText(
 /** What the overlay draws for `draft`; null while there is nothing to draw yet. */
 export function draftShape(draft: MeasureDraft, scale: MeasureScale | null, precision = DEFAULT_PRECISION): DraftShape | null {
   const { kind, placed, cursor, rectangle } = draft;
+  if (kind === "calibrate") {
+    const [from, to] = cursor ? [placed[0], cursor] : placed;
+    if (!from || !to) return null;
+    const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+    return { path: [from, to], closing: null, text: formatPaperDistance(Math.hypot(to.x - from.x, to.y - from.y)), textAt: middle };
+  }
   if (rectangle) {
     if (placed.length < 4) return null;
     const text = valueText(kind, placed, scale, precision);
@@ -119,7 +127,7 @@ export function draftShape(draft: MeasureDraft, scale: MeasureScale | null, prec
  * Pulls `pos` onto the horizontal or vertical through `anchor`, whichever the pointer is nearer
  * to: what Shift does while drawing.
  */
-export function orthogonalFrom(anchor: MarkupPoint, pos: MarkupPoint): MarkupPoint {
+export function orthogonalFrom<T extends MarkupPoint>(anchor: MarkupPoint, pos: T): T {
   return Math.abs(pos.x - anchor.x) >= Math.abs(pos.y - anchor.y) ? { ...pos, y: anchor.y } : { ...pos, x: anchor.x };
 }
 

@@ -4,11 +4,15 @@ import { ensureMeasureDictionaries } from "@editor/services/pdfEdit/measureDicti
 import { resolveFileKey } from "@editor/services/markups/pageScaleStore";
 import { pageScalesToWrite } from "@editor/services/viewerExportFinish";
 import { isStirlingFile } from "@editor/types/fileContext";
-import { isTauriRuntime, writeBlobToPath } from "@editor/services/tauriFiles";
+import { baseName, isTauriRuntime, writeBlobToPath } from "@editor/services/tauriFiles";
+import { markSaveFailed, trackSave } from "@editor/services/saveFeedback";
+import { toSaveFileError, type SaveFileError } from "@editor/services/saveFailure";
 
 export interface SaveResult {
   success: boolean;
   error?: string;
+  /** Why the write failed, when it did. */
+  failure?: SaveFileError;
 }
 
 export interface MultiFileSaveResult {
@@ -43,15 +47,16 @@ export async function saveToLocalPath(data: Blob | File, filePath: string, fileI
   if (!isTauriRuntime()) {
     return { success: false, error: "Local file save needs the desktop app" };
   }
-  try {
-    await writeBlobToPath(await withViewerCompatibility(data, filePath, fileId), filePath);
-    return { success: true };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : String(error),
-    };
-  }
+  return trackSave(baseName(filePath), async () => {
+    try {
+      await writeBlobToPath(await withViewerCompatibility(data, filePath, fileId), filePath);
+      return { success: true };
+    } catch (error) {
+      markSaveFailed();
+      const failure = toSaveFileError(error, filePath);
+      return { success: false, error: failure.message, failure };
+    }
+  });
 }
 
 export interface SaveDialogFilter {

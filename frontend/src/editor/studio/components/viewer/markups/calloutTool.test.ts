@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { PdfAnnotationSubtype } from "@embedpdf/models";
-import type { AnnotationTool } from "@embedpdf/plugin-annotation";
-import { CALLOUT_APPEARANCE_TOOL_ID, isFlatCallout, registerCalloutAppearanceTool } from "./calloutTool";
+import { rememberCalloutShapes, resetCalloutShapesForTests } from "../../../services/markups/calloutShapes";
+import { flatCalloutLine, isFlatCallout } from "./calloutTool";
 
 const line = [
   { x: 0, y: 0 },
@@ -30,21 +30,36 @@ describe("isFlatCallout", () => {
   });
 });
 
-describe("registerCalloutAppearanceTool", () => {
-  it("adds one tool that draws from the appearance stream, and does it once", () => {
-    const tools = new Map<string, AnnotationTool>([
-      ["text", { id: "text", behavior: { editAfterCreate: true } } as AnnotationTool],
+describe("flatCalloutLine", () => {
+  afterEach(resetCalloutShapesForTests);
+  const shape = {
+    items: [],
+    leader: [
+      { x: 3, y: 3 },
+      { x: 77, y: 151 },
+    ],
+    contents: "",
+    fonts: {},
+  };
+  const callout = (origin: { x: number; y: number }, calloutLine = line) =>
+    ({ id: "c1", type: PdfAnnotationSubtype.FREETEXT, rect: { origin, size: { width: 100, height: 200 } }, calloutLine }) as never;
+
+  it("is null while the leader is where the shape puts it, and carries it along when the rectangle moved", () => {
+    rememberCalloutShapes([["c1", shape]]);
+    const home = [
+      { x: 103, y: 63 },
+      { x: 177, y: 211 },
+    ];
+    expect(flatCalloutLine(callout({ x: 100, y: 60 }, home))).toBeNull();
+    expect(flatCalloutLine(callout({ x: 150, y: 90 }, home))).toEqual([
+      { x: 153, y: 93 },
+      { x: 227, y: 241 },
     ]);
-    const api = {
-      getTool: (id: string) => tools.get(id),
-      addTool: vi.fn((tool: AnnotationTool) => void tools.set(tool.id, tool)),
-    };
-    registerCalloutAppearanceTool(api);
-    registerCalloutAppearanceTool(api);
-    expect(api.addTool).toHaveBeenCalledTimes(1);
-    const tool = tools.get(CALLOUT_APPEARANCE_TOOL_ID) as AnnotationTool;
-    expect(tool.behavior?.useAppearanceStream).toBe(true);
-    expect(tool.matchScore({ type: PdfAnnotationSubtype.FREETEXT, calloutLine: line } as never)).toBeGreaterThan(10);
-    expect(tool.matchScore({ type: PdfAnnotationSubtype.FREETEXT } as never)).toBe(0);
+  });
+
+  it("leaves callouts whose shape was not read, or whose leader has another length, alone", () => {
+    expect(flatCalloutLine(callout({ x: 0, y: 0 }))).toBeNull();
+    rememberCalloutShapes([["c1", { ...shape, leader: shape.leader.slice(0, 1) }]]);
+    expect(flatCalloutLine(callout({ x: 0, y: 0 }))).toBeNull();
   });
 });

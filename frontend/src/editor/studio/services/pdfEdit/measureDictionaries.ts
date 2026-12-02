@@ -1,7 +1,14 @@
 import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFString } from "@cantoo/pdf-lib";
 import type { PDFObject, PDFPage } from "@cantoo/pdf-lib";
 import type { MeasureScale } from "@editor/utils/measurementTypes";
-import { measureSpecForKind, readMarkupCustom, type MeasureToolSpec } from "@editor/services/markups/markupModel";
+import { normalizeTurns } from "@editor/services/markups/pageGeometry";
+import { writeLengthDimension } from "@editor/services/pdfEdit/dimensionAppearance";
+import {
+  measureSpecForKind,
+  readMarkupCustom,
+  type MarkupCustom,
+  type MeasureToolSpec,
+} from "@editor/services/markups/markupModel";
 
 /** A page scale the user set in the app, as the save pass needs it. */
 export interface PageScaleToWrite {
@@ -150,11 +157,11 @@ const MEASUREMENT_TYPES: Partial<Record<MeasureToolSpec["intent"], number>> = {
   PolygonCount: 128,
 };
 
-function readOwnKind(annot: PDFDict) {
+function readOwnMarkup(annot: PDFDict): MarkupCustom | null {
   const raw = annot.lookup(PDF_NAMES.custom);
   if (!(raw instanceof PDFString || raw instanceof PDFHexString)) return null;
   try {
-    return readMarkupCustom(JSON.parse(raw.decodeText()))?.kind ?? null;
+    return readMarkupCustom(JSON.parse(raw.decodeText()));
   } catch {
     return null;
   }
@@ -187,11 +194,14 @@ function writeCountTotals(counts: readonly PDFDict[]): void {
   }
 }
 
-/** Sets `/IT` and, when the page has a scale, `/Measure` on one of our markups; true when it changed anything. */
-function markAnnotation(annot: PDFDict, measure: PDFRef | PDFDict | undefined): boolean {
-  const kind = readOwnKind(annot);
-  if (!kind) return false;
-  const spec = measureSpecForKind(kind);
+/**
+ * Sets `/IT` and, when the page has a scale, `/Measure` on one of our markups, and gives a Length
+ * its leader keys and appearance; true when it changed anything.
+ */
+function markAnnotation(doc: PDFDocument, annot: PDFDict, measure: PDFRef | PDFDict | undefined, turns: number): boolean {
+  const markup = readOwnMarkup(annot);
+  if (!markup) return false;
+  const spec = measureSpecForKind(markup.kind);
   if (subtypeName(annot) !== EXPECTED_SUBTYPE[spec.intent]) return false;
   annot.set(PDF_NAMES.intent, PDFName.of(spec.intent));
   const types = MEASUREMENT_TYPES[spec.intent];
@@ -204,6 +214,7 @@ function markAnnotation(annot: PDFDict, measure: PDFRef | PDFDict | undefined): 
   } else if (measure) {
     annot.set(PDF_NAMES.measure, measure);
   }
+  if (spec.kind === "length") writeLengthDimension(doc, annot, markup, turns);
   return true;
 }
 
@@ -241,7 +252,8 @@ function writeCloudPlusGroups(annots: readonly PDFDict[]): boolean {
 
 /**
  * Writes what other viewers need to read our measurements as measurements: `/IT` and a
- * `/Measure` dictionary on each of our markups (found by their `/EPDFCustom` JSON), and a
+ * `/Measure` dictionary on each of our markups (found by their `/EPDFCustom` JSON), the leader
+ * keys and appearance of each Length, and a
  * whole-page `/VP` viewport on every page whose scale was set in the app, plus the keys that make
  * a Cloud+'s two halves one object in Bluebeam. Pages the user did
  * not touch keep the `/VP` they came with, and their markups point at its `/Measure`.
@@ -267,13 +279,14 @@ export async function ensureMeasureDictionaries(
       } else {
         measure = existingPageMeasure(page);
       }
+      const turns = normalizeTurns(page.getRotation().angle / 90);
       const annots = page.node.lookupMaybe(PDF_NAMES.annots, PDFArray);
       const counts: PDFDict[] = [];
       const onPage: PDFDict[] = [];
       for (let i = 0; annots && i < annots.size(); i++) {
         const annot = annots.lookup(i);
         if (annot instanceof PDFDict) onPage.push(annot);
-        if (!(annot instanceof PDFDict) || !markAnnotation(annot, measure)) continue;
+        if (!(annot instanceof PDFDict) || !markAnnotation(doc, annot, measure, turns)) continue;
         changed = true;
         if (annot.lookupMaybe(PDF_NAMES.intent, PDFName)?.decodeText() === "PolygonCount") counts.push(annot);
       }

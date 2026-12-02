@@ -3,7 +3,6 @@ import { useAnnotationCapability } from "@embedpdf/plugin-annotation/react";
 import { useScrollCapability } from "@embedpdf/plugin-scroll/react";
 import { useAllFiles } from "@editor/contexts/FileContext";
 import { getFormFillFileId, isStirlingFile } from "@editor/types/fileContext";
-import { registerCalloutAppearanceTool } from "@editor/components/viewer/markups/calloutTool";
 import { registerCloudTools } from "@editor/components/viewer/markups/cloudTools";
 import { registerMeasureTools } from "@editor/components/viewer/markups/measureTools";
 import { bindAnnotationBridge } from "@editor/services/markups/annotationBridge";
@@ -83,7 +82,6 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
     if (!enabled || !annotation) return undefined;
     registerMeasureTools(annotation, (pageIndex) => getPageScale(getActiveFileKey(), pageIndex));
     registerCloudTools(annotation);
-    registerCalloutAppearanceTool(annotation);
     bindAnnotationBridge(annotation);
     applyStoredToolDefaults();
     const stopSync = attachMarkupSync(annotation);

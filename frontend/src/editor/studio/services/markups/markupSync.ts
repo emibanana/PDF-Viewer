@@ -1,6 +1,7 @@
 import type { AnnotationCapability } from "@embedpdf/plugin-annotation";
 import type { PdfAnnotationObject } from "@embedpdf/models";
 import { suppressMenuSelection } from "@editor/components/viewer/annotationMenuSuppression";
+import { flatCalloutLine } from "@editor/components/viewer/markups/calloutTool";
 import { computeMarkupPatch } from "@editor/services/markups/markupContents";
 import { applyCurveVertexEdit, polylineBounds } from "@editor/services/markups/curveEditing";
 import {
@@ -12,6 +13,7 @@ import {
 } from "@editor/services/markups/markupModel";
 import { DEFAULT_PRECISION, computeMeasurement, formatPrimary } from "@editor/services/markups/measureMath";
 import { setMarkupsUi } from "@editor/services/markups/markupsUiStore";
+import { pageTurnsOf } from "@editor/services/markups/pageTurns";
 import {
   getActiveFileKey,
   getPageScale,
@@ -99,8 +101,13 @@ export function attachMarkupSync(api: AnnotationCapability): () => void {
     ) {
       editedForeign.add(foreignKey);
     }
-    const patch = computeMarkupPatch(annotation, pageScale, { rewriteForeignContents: editedForeign.has(foreignKey) });
+    const patch = computeMarkupPatch(annotation, pageScale, {
+      rewriteForeignContents: editedForeign.has(foreignKey),
+      turns: pageTurnsOf(event.pageIndex),
+    });
     let write: Partial<PdfAnnotationObject> | null = curveWrite ? { ...curveWrite, ...patch } : patch;
+    const calloutLine = flatCalloutLine(annotation);
+    if (calloutLine) write = { ...write, calloutLine } as Partial<PdfAnnotationObject>;
     // The plugin stamps the local user as author on every update; the author is whoever made the
     // markup, as in Revu, so an edit must not rewrite a reviewer's name.
     const originalAuthor = event.type === "update" ? event.annotation.author : undefined;
@@ -125,7 +132,7 @@ export function attachMarkupSync(api: AnnotationCapability): () => void {
     const patches = changedPages.flatMap((pageIndex) =>
       api.getAnnotations({ pageIndex }).flatMap((tracked) => {
         if (tracked.commitState === "deleted") return [];
-        const patch = computeMarkupPatch(tracked.object, current.get(pageIndex) ?? null);
+        const patch = computeMarkupPatch(tracked.object, current.get(pageIndex) ?? null, { turns: pageTurnsOf(pageIndex) });
         return patch ? [{ pageIndex, id: tracked.object.id, patch: patch as Partial<PdfAnnotationObject> }] : [];
       }),
     );

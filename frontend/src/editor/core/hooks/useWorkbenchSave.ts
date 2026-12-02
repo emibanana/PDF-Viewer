@@ -20,6 +20,7 @@ import {
 } from "@editor/services/downloadService";
 import { downloadFileWithPolicy } from "@editor/services/exportWithPolicy";
 import { enforceExportPolicies } from "@editor/services/policyExport";
+import { trackSave } from "@editor/services/saveFeedback";
 import {
   isStirlingFile,
   type StirlingFileStub,
@@ -212,9 +213,17 @@ export function useWorkbenchSave(): WorkbenchSave {
   );
 
   // A view with its own export commits its edits inside it.
-  const save = useCommitEditsBeforeSave(() => handleExportAll(), {
+  const commitThenSave = useCommitEditsBeforeSave(() => handleExportAll(), {
     commitEdits: savesHome && !viewFileActions?.getExportFiles,
   });
+  const saveLabel =
+    targetStubs.length === 1
+      ? targetStubs[0].name
+      : t("saveProgress.files", { count: targetStubs.length, defaultValue_one: "{{count}} file", defaultValue_other: "{{count}} files" });
+  const save = useCallback(
+    () => (targetStubs.length === 0 ? commitThenSave() : trackSave(saveLabel, commitThenSave)),
+    [targetStubs.length, saveLabel, commitThenSave],
+  );
   const saveCopy = useCallback(() => handleExportAll(true), [handleExportAll]);
 
   return { targetIds, targetStubs, saver, save, saveCopy, viewerFileFor };

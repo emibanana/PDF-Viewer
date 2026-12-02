@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useDocumentState } from "@embedpdf/core/react";
 import {
   cancelCalibration,
+  getCalibrationState,
   placeCalibrationPoint,
   useCalibration,
   type CalibrationPoint,
 } from "@editor/services/markups/calibrateStore";
+import { clearMeasureDraft, setMeasureDraft } from "@editor/services/markups/measureDraft";
 import { clientToPagePixels, normalizeTurns } from "@editor/services/markups/pageGeometry";
-import { clearSnapMarker, snapPosition } from "@editor/services/markups/snapStore";
+import { clearSnapMarker, resolvePoint } from "@editor/services/markups/snapStore";
 
 const SWALLOWED_EVENTS = [
   "pointerdown",
@@ -23,7 +25,9 @@ const SWALLOWED_EVENTS = [
 /**
  * Catches the two clicks of a calibration on a page. Sits above the page's own layers while
  * calibrating and keeps the clicks from reaching them, so nothing is selected or drawn.
- * Esc leaves calibration.
+ * The span is drawn by the measurement draft layer, so it looks and behaves like a measurement
+ * being drawn (thin indicator line, live length, snapping, Shift for orthogonal) in its own
+ * colour. Esc leaves calibration.
  */
 export function CalibrateOverlay({ documentId, pageIndex }: { documentId: string; pageIndex: number }) {
   const { active, start, span } = useCalibration();
@@ -31,7 +35,6 @@ export function CalibrateOverlay({ documentId, pageIndex }: { documentId: string
   const zoom = documentState?.scale ?? 1;
   const page = documentState?.document?.pages?.[pageIndex];
   const turns = normalizeTurns((page?.rotation ?? 0) + (documentState?.rotation ?? 0));
-  const [hover, setHover] = useState<CalibrationPoint | null>(null);
   const element = useRef<HTMLDivElement>(null);
   const geometry = useRef({ zoom, turns, width: page?.size.width ?? 0, height: page?.size.height ?? 0 });
 
@@ -50,16 +53,25 @@ export function CalibrateOverlay({ documentId, pageIndex }: { documentId: string
         { width: width * z, height: height * z },
         quarter,
       );
-      return snapPosition(pageIndex, { pageIndex, x: pixels.x / z, y: pixels.y / z }, event.altKey);
+      const started = getCalibrationState().start;
+      const anchor = started?.pageIndex === pageIndex ? started : null;
+      return resolvePoint(pageIndex, { pageIndex, x: pixels.x / z, y: pixels.y / z }, anchor, event);
     };
+    const publish = (from: CalibrationPoint, to: CalibrationPoint | null) =>
+      setMeasureDraft({ pageIndex, kind: "calibrate", placed: [from], cursor: to, rectangle: false, anchor: from });
     const swallow = (event: Event) => event.stopPropagation();
     const onClick = (event: MouseEvent) => {
       event.stopPropagation();
       if (event.button === 0) placeCalibrationPoint(toPagePoint(event));
     };
-    const onMove = (event: MouseEvent) => setHover(toPagePoint(event));
+    const onMove = (event: MouseEvent) => {
+      const point = toPagePoint(event);
+      const { start: from, span: finished } = getCalibrationState();
+      if (from && !finished && from.pageIndex === pageIndex) publish(from, point);
+    };
     const onLeave = () => {
-      setHover(null);
+      const { start: from, span: finished } = getCalibrationState();
+      if (from && !finished && from.pageIndex === pageIndex) publish(from, null);
       clearSnapMarker();
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -76,36 +88,25 @@ export function CalibrateOverlay({ documentId, pageIndex }: { documentId: string
       target.removeEventListener("pointermove", onMove);
       target.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("keydown", onKeyDown);
-      setHover(null);
+      clearMeasureDraft(pageIndex);
       clearSnapMarker();
     };
   }, [active, pageIndex]);
 
+  useEffect(() => {
+    if (!active) return;
+    if (span?.start.pageIndex === pageIndex) {
+      setMeasureDraft({ pageIndex, kind: "calibrate", placed: [span.start], cursor: span.end, rectangle: false, anchor: null });
+    } else if (start?.pageIndex !== pageIndex) {
+      clearMeasureDraft(pageIndex);
+    }
+  }, [active, start, span, pageIndex]);
+
   if (!active) return null;
   const first = span?.start ?? start;
-  const second = span?.end ?? (first?.pageIndex === pageIndex ? hover : null);
-  const line = first && second && first.pageIndex === pageIndex ? { a: first, b: second } : null;
   return (
     <div ref={element} className="calibrate-overlay" data-testid="calibrate-overlay">
       <svg className="calibrate-overlay__svg" aria-hidden>
-        {line && (
-          <>
-            <line
-              className="calibrate-overlay__halo"
-              x1={line.a.x * zoom}
-              y1={line.a.y * zoom}
-              x2={line.b.x * zoom}
-              y2={line.b.y * zoom}
-            />
-            <line
-              className="calibrate-overlay__line"
-              x1={line.a.x * zoom}
-              y1={line.a.y * zoom}
-              x2={line.b.x * zoom}
-              y2={line.b.y * zoom}
-            />
-          </>
-        )}
         {first && first.pageIndex === pageIndex && (
           <circle className="calibrate-overlay__dot" cx={first.x * zoom} cy={first.y * zoom} r={4} />
         )}

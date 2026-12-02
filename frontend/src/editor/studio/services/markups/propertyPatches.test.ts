@@ -4,6 +4,7 @@ import {
   appearancePatch,
   commentPatch,
   dashArrayFor,
+  dimensionPatch,
   extentPatch,
   hasFill,
   isHiddenAnnotation,
@@ -251,5 +252,28 @@ describe("isHiddenAnnotation", () => {
   it("is false otherwise", () => {
     expect(isHiddenAnnotation({ flags: ["print"] })).toBe(false);
     expect(isHiddenAnnotation({})).toBe(false);
+  });
+});
+
+describe("dimensionPatch", () => {
+  const length = () => ({
+    type: PdfAnnotationSubtype.LINE,
+    custom: { markup: { v: 1, kind: "length", leader: 10 } },
+    linePoints: { start: { x: 0, y: 0 }, end: { x: 50, y: 0 } },
+  });
+
+  it("writes the changed field together with the rest of the style", () => {
+    expect(dimensionPatch(length(), { leader: -12 })).toEqual({
+      custom: { markup: { v: 1, kind: "length", leader: -12, extension: 2, caption: "inline" } },
+    });
+    expect(dimensionPatch(length(), { caption: "none" })?.custom).toEqual({
+      markup: { v: 1, kind: "length", leader: 10, extension: 2, caption: "none" },
+    });
+  });
+
+  it("refuses what cannot be drawn, and annotations that are not a Length", () => {
+    expect(dimensionPatch(length(), { leader: Number.NaN })).toBeNull();
+    expect(dimensionPatch(length(), { extension: -1 })).toBeNull();
+    expect(dimensionPatch({ type: PdfAnnotationSubtype.LINE, custom: { markup: { v: 1, kind: "line" } } }, { leader: 4 })).toBeNull();
   });
 });

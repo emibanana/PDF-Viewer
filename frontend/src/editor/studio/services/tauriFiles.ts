@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { readFile } from "@tauri-apps/plugin-fs";
+import { toSaveFileError } from "@editor/services/saveFailure";
 
 /** True inside the PDF Viewer desktop shell, false in a plain browser tab (vite dev). */
 export function isTauriRuntime(): boolean {
@@ -57,11 +58,16 @@ export async function readPathAsFile(path: string): Promise<File> {
 
 /**
  * Overwrites `path` in place (temp file + rename in the same folder, done in
- * Rust). The bytes travel as a raw IPC body, never JSON or base64.
+ * Rust). The bytes travel as a raw IPC body, never JSON or base64. A failure is a
+ * `SaveFileError` that says why: open in another program, read-only, no permission and so on.
  */
 export async function writeBlobToPath(data: Blob, path: string): Promise<void> {
   const bytes = new Uint8Array(await data.arrayBuffer());
-  await invoke("write_file_atomic", bytes, {
-    headers: { "x-path": encodeURIComponent(path) },
-  });
+  try {
+    await invoke("write_file_atomic", bytes, {
+      headers: { "x-path": encodeURIComponent(path) },
+    });
+  } catch (rejection) {
+    throw toSaveFileError(rejection, path);
+  }
 }
