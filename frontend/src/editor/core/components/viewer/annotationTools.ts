@@ -22,6 +22,8 @@ type LooseAnnotationTool = {
     deactivateToolAfterCreate?: boolean;
     selectAfterCreate?: boolean;
     editAfterCreate?: boolean;
+    /** A new annotation is counter-rotated against its page, so text and pictures read upright on a rotated page. */
+    insertUpright?: boolean;
     useAppearanceStream?: boolean;
   };
 };
@@ -361,6 +363,7 @@ export function registerAnnotationTools(
       deactivateToolAfterCreate: true,
       selectAfterCreate: true,
       editAfterCreate: true,
+      insertUpright: true,
     },
   });
 
@@ -391,6 +394,7 @@ export function registerAnnotationTools(
       deactivateToolAfterCreate: true,
       selectAfterCreate: true,
       editAfterCreate: true,
+      insertUpright: true,
     },
   });
 

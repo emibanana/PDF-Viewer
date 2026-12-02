@@ -5,6 +5,7 @@ import { useAllFiles } from "@editor/contexts/FileContext";
 import { getFormFillFileId, isStirlingFile } from "@editor/types/fileContext";
 import { registerCloudTools } from "@editor/components/viewer/markups/cloudTools";
 import { registerMeasureTools } from "@editor/components/viewer/markups/measureTools";
+import { registerUprightStampTools } from "@editor/components/viewer/markups/uprightStampTools";
 import { bindAnnotationBridge } from "@editor/services/markups/annotationBridge";
 import {
   copySelectedMarkups,
@@ -82,6 +83,7 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
     if (!enabled || !annotation) return undefined;
     registerMeasureTools(annotation, (pageIndex) => getPageScale(getActiveFileKey(), pageIndex));
     registerCloudTools(annotation);
+    registerUprightStampTools(annotation);
     bindAnnotationBridge(annotation);
     applyStoredToolDefaults();
     const stopSync = attachMarkupSync(annotation);

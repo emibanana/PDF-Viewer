@@ -61,10 +61,10 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Pen and highlighter pen | Both | ✅ | |
 | Line type (solid, dashed, dotted), line start/end styles and colour presets, set before drawing and edited in the hover bar Properties popover | Both | ✅ | Pen, line, shapes |
 | Sticky notes and comments | Both | ✅ | Author is the Windows user |
-| Text box with font, size, colour | Both | 🟡 | Latin text only; any Windows font and non-Latin text need font embedding (P1) |
+| Text box with font, size, colour | Both | 🟡 | Latin text only; any Windows font and non-Latin text need font embedding (P1). Text boxes and notes read upright on rotated pages (`/Rotate` 90, 180, 270) |
 | Proofreading: insert and replace text | Both | ✅ | |
 | Rectangle, ellipse, line, arrow, polyline, polygon | Both | ✅ | |
-| Stamps and image markups | Both | ✅ | |
+| Stamps and image markups | Both | ✅ | On a page turned by `/Rotate` or the viewer, an added image or stamp is turned upright as shown and saved as a plain stamp. Signatures from the Sign panel and pasted or duplicated stamps are still placed in the page's own space, so they come in sideways there |
 | Signatures: draw, type or image | Both | ✅ | Certificate signing is P6 |
 | Single-key tool shortcuts and tool lock | Revu | P1 | |
 | Markup model with subject, label, status, layer, custom fields | Revu | 🟡 | Subject, label and status are in (Properties panel, Markups List, CSV). Layer and custom fields are not |

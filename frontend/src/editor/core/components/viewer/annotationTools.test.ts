@@ -30,4 +30,13 @@ describe("registerAnnotationTools", () => {
     }
     expect((api.tools.get("caret")!.behavior as { selectAfterCreate: boolean }).selectAfterCreate).toBe(true);
   });
+
+  it("places text boxes and notes upright on a rotated page", () => {
+    const api = fakeApi();
+    registerAnnotationTools(api);
+
+    for (const id of ["text", "note"]) {
+      expect((api.tools.get(id)!.behavior as { insertUpright?: boolean }).insertUpright).toBe(true);
+    }
+  });
 });
