@@ -22,6 +22,12 @@ import {
   type PropertyAnnotation,
 } from "@editor/services/markups/propertyPatches";
 import { AppearanceFields } from "@editor/components/viewer/markups/AppearanceFields";
+import {
+  CountSymbolField,
+  CustomFields,
+  CutoutFields,
+  StatusField,
+} from "@editor/components/viewer/markups/MarkupExtraFields";
 import { DimensionFields } from "@editor/components/viewer/markups/DimensionFields";
 import { ImageFields } from "@editor/components/viewer/markups/ImageFields";
 import { ExtentField, MeasurementValues } from "@editor/components/viewer/markups/MeasurementValues";
@@ -105,8 +111,8 @@ function ClipboardButtons() {
 /**
  * Live properties of the selected markup. There is no OK button: every change goes through the
  * annotation plugin as it settles, so it is one undo step and marks the document changed.
- * Annotations that are not measurements show the subject, comments and appearance only. Key it
- * by annotation id so a field's unsaved edit is committed to the markup it was typed for.
+ * Annotations that are not measurements show the subject, status, custom columns, comments and
+ * appearance only. Key it by annotation id so a field's unsaved edit is committed to the markup it was typed for.
  */
 export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObject }) {
   const { t, i18n } = useTranslation();
@@ -143,6 +149,8 @@ export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObjec
               testId="markups-prop-label"
             />
           )}
+          <StatusField annotation={markup} onPatch={apply} />
+          <CustomFields annotation={markup} onPatch={apply} />
           <BufferedComments
             label={t("markups.props.comments", "Comments")}
             value={markup.contents ?? ""}
@@ -181,6 +189,10 @@ export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObjec
               onCommit={(height) => apply(extentPatch(markup, "height", height))}
             />
           )}
+          {custom && (kind === "area" || kind === "volume") && (
+            <CutoutFields annotation={{ ...markup, id: annotation.id, pageIndex: annotation.pageIndex }} onPatch={apply} />
+          )}
+          {custom && kind === "count" && <CountSymbolField annotation={markup} onPatch={apply} />}
           {custom && measurement.scaled && kind === "volume" && (
             <ExtentField
               label={t("markups.props.depth", "Depth")}

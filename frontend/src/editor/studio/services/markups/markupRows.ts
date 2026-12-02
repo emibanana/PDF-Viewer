@@ -63,7 +63,8 @@ export const MARKUP_TYPE_IDS: readonly MarkupTypeId[] = [
 export const MARKUP_STATUSES = ["Accepted", "Rejected", "Cancelled", "Completed"] as const;
 
 export const NUMERIC_COLUMNS = ["length", "area", "perimeter", "wallArea", "volume"] as const;
-export type NumericColumn = (typeof NUMERIC_COLUMNS)[number];
+/** Quantities a subtotal adds up: the measured ones above, which need one unit, and the unitless count. */
+export type NumericColumn = (typeof NUMERIC_COLUMNS)[number] | "count";
 
 /** The fields of an annotation object the list reads; `PdfAnnotationObject` satisfies it. */
 export interface MarkupRowSource extends MarkupAnnotation {
@@ -102,6 +103,14 @@ export interface MarkupRow {
   volume: number | null;
   /** Wall height or volume depth, in `unit`. */
   extent: number | null;
+  /** Degrees, for an angle measurement. */
+  angle: number | null;
+  /** How many items a count markup counts (one symbol each), null for other markups. */
+  count: number | null;
+  /** Holes taken out of an area or volume. */
+  cutouts: number;
+  /** Values of the user's custom columns, by column id. */
+  fields: Record<string, string>;
   /** The real-world unit of the values; "" when the row has no measured values. */
   unit: string;
   /** Decimal places of the page scale the values were measured with. */
@@ -188,6 +197,36 @@ export function withMarkupStatus(custom: unknown, status: string): Record<string
   return Object.keys(meta).length > 0 ? { ...rest, markupMeta: meta } : rest;
 }
 
+/** The values of the user's custom columns stored on an annotation (`custom.markupMeta.fields`), by column id. */
+export function readMarkupFields(custom: unknown): Record<string, string> {
+  if (!isRecord(custom) || !isRecord(custom.markupMeta) || !isRecord(custom.markupMeta.fields)) return {};
+  const fields: Record<string, string> = {};
+  for (const [id, value] of Object.entries(custom.markupMeta.fields)) {
+    if (typeof value === "string") fields[id] = value;
+    else if (typeof value === "number" && Number.isFinite(value)) fields[id] = String(value);
+  }
+  return fields;
+}
+
+/** The `custom` value to patch an annotation with so that custom column `columnId` reads `value` ("" clears it). */
+export function withMarkupField(custom: unknown, columnId: string, value: string): Record<string, unknown> {
+  const base = isRecord(custom) ? custom : {};
+  const meta: Record<string, unknown> = { ...(isRecord(base.markupMeta) ? base.markupMeta : {}) };
+  const fields: Record<string, unknown> = { ...(isRecord(meta.fields) ? meta.fields : {}) };
+  if (value === "") delete fields[columnId];
+  else fields[columnId] = value;
+  if (Object.keys(fields).length > 0) meta.fields = fields;
+  else delete meta.fields;
+  const { markupMeta: _previous, ...rest } = base;
+  return Object.keys(meta).length > 0 ? { ...rest, markupMeta: meta } : rest;
+}
+
+function countOf(annotation: MarkupRowSource, type: MarkupTypeId): number | null {
+  if (type !== "count") return null;
+  const written = Number.parseInt(annotation.contents ?? "", 10);
+  return Number.isFinite(written) && written > 0 ? written : 1;
+}
+
 function colourOf(annotation: MarkupRowSource): string {
   return annotation.strokeColor || annotation.color || annotation.fontColor || "";
 }
@@ -231,7 +270,11 @@ export function buildMarkupRow(annotation: MarkupRowSource, options: MarkupRowOp
     wallArea: measurement?.wallArea ?? null,
     volume: measurement?.volume ?? null,
     extent: measurement?.height ?? measurement?.depth ?? null,
-    unit: measurement?.unit ?? "",
+    angle: measurement?.angle ?? null,
+    count: countOf(annotation, type),
+    cutouts: measurement?.cutouts ?? 0,
+    fields: readMarkupFields(annotation.custom),
+    unit: type === "count" || type === "angle" ? "" : (measurement?.unit ?? ""),
     precision: options.precisionFor?.(annotation.pageIndex) ?? DEFAULT_PRECISION,
     hidden: isHiddenAnnotation(annotation),
   };
@@ -309,17 +352,32 @@ export interface QuantityTotal {
 export interface MarkupTotals {
   count: number;
   sums: Record<NumericColumn, QuantityTotal | Mixed | null>;
+  /** Sums of the custom number columns, by column id; a column with no number in any row is absent. */
+  fieldSums: Record<string, number>;
   /** The one unit of every measured row, MIXED_UNITS when they differ, null when none is measured. */
   unit: string | Mixed | null;
   /** The largest number of decimals among the summed rows. */
   precision: number;
 }
 
-export function computeTotals(rows: readonly MarkupRow[]): MarkupTotals {
-  const sums = Object.fromEntries(NUMERIC_COLUMNS.map((column) => [column, null])) as MarkupTotals["sums"];
+/**
+ * `numberFields` names the custom columns whose values are numbers, so their sums are kept;
+ * text in such a column is skipped.
+ */
+export function computeTotals(rows: readonly MarkupRow[], numberFields: readonly string[] = []): MarkupTotals {
+  const sums = Object.fromEntries([...NUMERIC_COLUMNS, "count"].map((column) => [column, null])) as MarkupTotals["sums"];
+  const fieldSums: Record<string, number> = {};
   let unit: MarkupTotals["unit"] = null;
   let precision = 0;
   for (const row of rows) {
+    if (row.count !== null) {
+      const current = sums.count;
+      sums.count = { value: (current === null || current === MIXED_UNITS ? 0 : current.value) + row.count, unit: "" };
+    }
+    for (const field of numberFields) {
+      const value = parseFieldNumber(row.fields[field]);
+      if (value !== null) fieldSums[field] = (fieldSums[field] ?? 0) + value;
+    }
     if (row.unit !== "") {
       if (unit === null) unit = row.unit;
       else if (unit !== row.unit) unit = MIXED_UNITS;
@@ -338,7 +396,16 @@ export function computeTotals(rows: readonly MarkupRow[]): MarkupTotals {
   if (unit === MIXED_UNITS) {
     for (const column of NUMERIC_COLUMNS) if (sums[column] !== null) sums[column] = MIXED_UNITS;
   }
-  return { count: rows.length, sums, unit, precision: precision || DEFAULT_PRECISION };
+  return { count: rows.length, sums, fieldSums, unit, precision: precision || DEFAULT_PRECISION };
+}
+
+/** A custom column value read as a number (`,` or `.` as the decimal mark), or null when it is not one. */
+export function parseFieldNumber(value: string | undefined): number | null {
+  if (value === undefined) return null;
+  const trimmed = value.trim().replace(",", ".");
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(trimmed)) return null;
+  const number = Number(trimmed);
+  return Number.isFinite(number) ? number : null;
 }
 
 export interface MarkupGroup {
@@ -353,7 +420,11 @@ export interface MarkupGroup {
  * their order. Groups are ordered by subject, ascending unless `descending`; subjects are
  * compared case-insensitively and rows whose subjects differ only in case share a group.
  */
-export function groupBySubject(rows: readonly MarkupRow[], descending = false): MarkupGroup[] {
+export function groupBySubject(
+  rows: readonly MarkupRow[],
+  descending = false,
+  numberFields: readonly string[] = [],
+): MarkupGroup[] {
   const groups = new Map<string, MarkupGroup>();
   for (const row of rows) {
     const key = row.subject.toLowerCase();
@@ -368,6 +439,6 @@ export function groupBySubject(rows: readonly MarkupRow[], descending = false): 
     a.subject.localeCompare(b.subject, undefined, { numeric: true, sensitivity: "base" }),
   );
   if (descending) ordered.reverse();
-  for (const group of ordered) group.totals = computeTotals(group.rows);
+  for (const group of ordered) group.totals = computeTotals(group.rows, numberFields);
   return ordered;
 }

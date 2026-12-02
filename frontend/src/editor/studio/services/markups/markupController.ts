@@ -134,6 +134,50 @@ export function disarmTool(): void {
   armMeasureTool(null);
 }
 
+/**
+ * Arms any tool the annotation plugin has (a core markup tool, a measurement or a cloud), or
+ * disarms with null. Returns false when the open document has no such tool.
+ */
+export function armAnyTool(toolId: string | null): boolean {
+  if (!bound) return false;
+  if (toolId && !bound.annotation.getTool(toolId)) return false;
+  bound.annotation.setActiveTool(null);
+  if (toolId) bound.annotation.setActiveTool(toolId);
+  setMarkupsUi({ armedToolId: toolId });
+  return true;
+}
+
+/** The armed tool's id as the plugin has it, which also covers tools armed from the Annotate panel. */
+export function activeToolId(): string | null {
+  try {
+    return bound?.annotation.getActiveTool?.()?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Tool ids whose own behaviour disarms after one markup; tool lock turned that off and keeps them to restore it. */
+const unlockedTools = new Set<string>();
+
+/**
+ * With `locked`, every tool stays armed after each markup it draws (Revu's tool lock); without,
+ * each tool goes back to its own behaviour. Re-run on bind, since a new document has new tools.
+ */
+export function applyToolLock(locked: boolean): void {
+  if (!bound) return;
+  const api = bound.annotation;
+  for (const tool of api.getTools()) {
+    const behavior = (tool as { behavior?: Record<string, unknown> }).behavior ?? {};
+    if (locked && behavior.deactivateToolAfterCreate === true) {
+      unlockedTools.add(tool.id);
+      api.addTool({ ...tool, behavior: { ...behavior, deactivateToolAfterCreate: false } });
+    } else if (!locked && unlockedTools.has(tool.id)) {
+      api.addTool({ ...tool, behavior: { ...behavior, deactivateToolAfterCreate: true } });
+    }
+  }
+  if (!locked) unlockedTools.clear();
+}
+
 /** True while a measurement or cloud tool is armed: the tools Esc stops and that draw over existing markups. */
 export function isMeasureToolArmed(armedToolId: string | null): armedToolId is MeasureToolId | CloudToolId {
   return isMeasureToolId(armedToolId) || isCloudToolId(armedToolId);

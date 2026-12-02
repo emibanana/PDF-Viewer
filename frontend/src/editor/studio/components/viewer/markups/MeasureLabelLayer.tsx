@@ -8,7 +8,7 @@ import { useMeasureToolInteraction } from "@editor/components/viewer/markups/use
 import { curveHandleCss, curveHandleIndices } from "@editor/services/markups/curveEditing";
 import { dimensionStyleOf } from "@editor/services/markups/dimensionLayout";
 import { labelAnchor, readableTextColor } from "@editor/services/markups/labelPlacement";
-import { markupKindOf, readMarkupCustom } from "@editor/services/markups/markupModel";
+import { cutoutPolygons, markupKindOf, readMarkupCustom, type MarkupPoint } from "@editor/services/markups/markupModel";
 import { draftShape, useMeasureDraft } from "@editor/services/markups/measureDraft";
 import { DEFAULT_PRECISION, computeMeasurement, formatPrimary } from "@editor/services/markups/measureMath";
 import { normalizeTurns } from "@editor/services/markups/pageGeometry";
@@ -16,6 +16,41 @@ import { useActiveFileKey, usePageScale } from "@editor/services/markups/pageSca
 import { useMarkupsUi } from "@editor/services/markups/markupsUiStore";
 import { isHiddenAnnotation } from "@editor/services/markups/propertyPatches";
 import "@editor/components/viewer/markups/MarkupsDocks.css";
+
+interface PlacedCutouts {
+  id: string;
+  stroke: string;
+  holes: MarkupPoint[][];
+}
+
+/**
+ * The holes of areas and volumes with cutouts, hatched over the markup. A PDF polygon has one
+ * outline, so the holes are drawn here rather than in the saved appearance; the measured value
+ * already leaves them out.
+ */
+function CutoutLayer({ cutouts, zoom }: { cutouts: PlacedCutouts[]; zoom: number }) {
+  if (cutouts.length === 0) return null;
+  const px = (point: MarkupPoint) => `${point.x * zoom},${point.y * zoom}`;
+  return (
+    <svg className="measure-cutout-layer" aria-hidden data-testid="measure-cutouts">
+      <defs>
+        <pattern id="measure-cutout-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="6" className="measure-cutout-hatch" />
+        </pattern>
+      </defs>
+      {cutouts.map((entry) =>
+        entry.holes.map((hole, index) => (
+          <polygon
+            key={`${entry.id}:${index}`}
+            className="measure-cutout"
+            points={hole.map(px).join(" ")}
+            style={{ ["--measure-cutout-stroke" as string]: entry.stroke }}
+          />
+        )),
+      )}
+    </svg>
+  );
+}
 
 interface PlacedLabel {
   id: string;
@@ -121,6 +156,20 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
     return placed;
   }, [byUid, pageUids, zoom, pageScale]);
 
+  const cutouts = useMemo<PlacedCutouts[]>(() => {
+    if (!byUid) return [];
+    const placed: PlacedCutouts[] = [];
+    for (const uid of pageUids ?? []) {
+      const tracked = byUid[uid];
+      if (!tracked || tracked.commitState === "deleted" || isHiddenAnnotation(tracked.object)) continue;
+      const holes = cutoutPolygons(tracked.object);
+      if (holes.length === 0) continue;
+      const stroke = "strokeColor" in tracked.object ? tracked.object.strokeColor : undefined;
+      placed.push({ id: tracked.object.id, stroke: stroke || "#e53935", holes });
+    }
+    return placed;
+  }, [byUid, pageUids]);
+
   const handleCss = useMemo(() => {
     const selected = state?.selectedUids?.length === 1 ? state.byUid[state.selectedUids[0]] : undefined;
     const controlPoints =
@@ -133,6 +182,7 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
   return (
     <>
       {handleCss && <style>{handleCss}</style>}
+      <CutoutLayer cutouts={cutouts} zoom={zoom} />
       {showLabels && labels.length > 0 && (
         <div className="measure-label-layer" aria-hidden>
           {labels.map((label) => (

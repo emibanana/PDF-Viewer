@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { useEffect, useState, useRef, useCallback, useMemo } from "react";
+import { useEffect, useRef, useCallback, useMemo } from "react";
 import { useAnnotation } from "@embedpdf/plugin-annotation/react";
 import type { TrackedAnnotation } from "@embedpdf/plugin-annotation";
 import {
@@ -14,6 +14,7 @@ import { useActiveDocumentId } from "@editor/components/viewer/useActiveDocument
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useAnnotationMenuHandlers } from "@editor/components/viewer/useAnnotationMenuHandlers";
 import { AnnotationTypeButtons } from "@editor/components/viewer/AnnotationTypeButtons";
+import { useFollowAnchor } from "@editor/components/viewer/useFollowAnchor";
 import "@editor/components/viewer/TextSelectionMenu.css";
 
 /**
@@ -75,10 +76,6 @@ function AnnotationSelectionMenuInner({
   const { state, provides } = useAnnotation(documentId);
   const { scrollActions, requestCommentFocus } = useViewer();
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [menuPosition, setMenuPosition] = useState<{
-    top: number;
-    left: number;
-  } | null>(null);
 
   const handlers = useAnnotationMenuHandlers({
     annotation,
@@ -189,57 +186,28 @@ function AnnotationSelectionMenuInner({
     [annotation, onAnchor, pageIndex],
   );
 
-  // Track menu position via MutationObserver (handles drag repositioning)
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuPosition = useFollowAnchor(wrapperRef, menuRef, selected && !!annotation);
+
   useEffect(() => {
-    if (!selected || !annotation || !wrapperRef.current) {
-      setMenuPosition(null);
-      onAnchor?.(null);
-      return;
-    }
-
-    const updatePosition = () => {
-      const wrapper = wrapperRef.current;
-      if (!wrapper) {
-        setMenuPosition(null);
-        return;
-      }
-      const rect = wrapper.getBoundingClientRect();
-      const position = {
-        top: rect.bottom + 8,
-        left: rect.left + rect.width / 2,
-      };
-      setMenuPosition(position);
-      updateAnchor(position);
-    };
-
-    updatePosition();
-
-    const observer = new MutationObserver(updatePosition);
-    observer.observe(wrapperRef.current, {
-      attributes: true,
-      attributeFilter: ["style"],
-    });
-    window.addEventListener("scroll", updatePosition, true);
-    window.addEventListener("resize", updatePosition);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", updatePosition, true);
-      window.removeEventListener("resize", updatePosition);
-    };
-  }, [selected, updateAnchor]);
+    if (!menuPosition) return;
+    // The undo chip is drawn top-anchored, so a bar flipped above hands over its top edge.
+    const top = menuPosition.above ? menuPosition.top - (menuRef.current?.offsetHeight ?? 0) : menuPosition.top;
+    updateAnchor({ top, left: menuPosition.left });
+  }, [menuPosition, updateAnchor]);
 
   if (!selected || !annotation) return null;
 
   const menuContent = menuPosition ? (
     <div
+      ref={menuRef}
       data-annotation-selection-menu
       className="embedpdf-floating-menu"
       style={{
         position: "fixed",
         top: `${menuPosition.top}px`,
         left: `${menuPosition.left}px`,
-        transform: "translateX(-50%)",
+        transform: menuPosition.above ? "translate(-50%, -100%)" : "translateX(-50%)",
         pointerEvents: "auto",
         zIndex: 10000,
         width: "max-content",

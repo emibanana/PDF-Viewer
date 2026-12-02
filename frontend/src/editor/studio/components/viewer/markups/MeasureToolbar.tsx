@@ -5,7 +5,10 @@ import { Tooltip } from "@editor/ui/Tooltip";
 import { CLOUD_TOOL_SPECS, type CloudToolId } from "@editor/services/markups/cloudModel";
 import { MEASURE_TOOL_SPECS, type MarkupKind } from "@editor/services/markups/markupModel";
 import { useCalibration } from "@editor/services/markups/calibrateStore";
-import { toggleSnap, toggleSnapMode, useMarkupsUi } from "@editor/services/markups/markupsUiStore";
+import { toggleSnap, toggleSnapMode, toggleToolLock, useMarkupsUi } from "@editor/services/markups/markupsUiStore";
+import { armAnyTool } from "@editor/services/markups/markupController";
+import { TOOL_LOCK_SHORTCUT, shortcutForTool, shortcutText } from "@editor/services/markups/toolShortcuts";
+import { CALLOUT_TOOL_ID } from "@editor/components/viewer/markups/calloutCreateTool";
 import type { SnapKind } from "@editor/services/markups/snapGeometry";
 import { useMeasureActions } from "@editor/components/viewer/markups/useMeasureActions";
 
@@ -126,6 +129,12 @@ function SnapControls() {
   );
 }
 
+/** `Length (Shift+L)`: the tool's name with its single-key shortcut, when it has one. */
+function withShortcut(label: string, toolId: string): string {
+  const shortcut = shortcutForTool(toolId);
+  return shortcut ? `${label} (${shortcutText(shortcut)})` : label;
+}
+
 /** The measurement tools. A tool stays armed after each markup; Esc abandons the one being drawn, then stops the tool. */
 export function MeasureToolbar() {
   const { t } = useTranslation();
@@ -137,6 +146,7 @@ export function MeasureToolbar() {
     cloudPlus: t("markups.tools.cloudPlus", "Cloud+"),
   };
   const armedToolId = useMarkupsUi((state) => state.armedToolId);
+  const toolLock = useMarkupsUi((state) => state.toolLock);
   const calibrating = useCalibration().active;
   const { armTool } = useMeasureActions();
   const hint = calibrating
@@ -155,7 +165,7 @@ export function MeasureToolbar() {
           <ToolButton
             key={spec.id}
             icon={TOOL_ICONS[spec.kind]}
-            label={labels[spec.kind]}
+            label={withShortcut(labels[spec.kind], spec.id)}
             pressed={armedToolId === spec.id}
             onClick={() => armTool(armedToolId === spec.id ? null : spec.id)}
             testId={`markups-tool-${spec.kind}`}
@@ -167,12 +177,33 @@ export function MeasureToolbar() {
           <ToolButton
             key={spec.id}
             icon={CLOUD_ICONS[spec.id]}
-            label={cloudLabels[spec.id]}
+            label={withShortcut(cloudLabels[spec.id], spec.id)}
             pressed={armedToolId === spec.id}
             onClick={() => armTool(armedToolId === spec.id ? null : spec.id)}
             testId={`markups-tool-${spec.id}`}
           />
         ))}
+        <ToolButton
+          icon="message-square"
+          label={withShortcut(t("markups.tools.callout", "Callout"), CALLOUT_TOOL_ID)}
+          pressed={armedToolId === CALLOUT_TOOL_ID}
+          onClick={() => {
+            armTool(null);
+            armAnyTool(armedToolId === CALLOUT_TOOL_ID ? null : CALLOUT_TOOL_ID);
+          }}
+          testId="markups-tool-callout"
+        />
+      </div>
+      <div className="measure-toolbar__group" role="group" aria-label={t("markups.toolLock.title", "Tool lock")}>
+        <ToolButton
+          icon={toolLock ? "lock" : "lock-open"}
+          label={t("markups.toolLock.hint", "Tool lock: every markup tool stays armed until Esc ({{key}})", {
+            key: shortcutText(TOOL_LOCK_SHORTCUT),
+          })}
+          pressed={toolLock}
+          onClick={toggleToolLock}
+          testId="markups-tool-lock"
+        />
       </div>
       <SnapControls />
       {hint && <p className="markups-hint">{hint}</p>}

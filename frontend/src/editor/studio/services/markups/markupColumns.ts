@@ -1,5 +1,6 @@
+import { getCustomColumns, isCustomColumnId, type CustomColumn } from "@editor/services/markups/customColumns";
 import { formatNumber } from "@editor/services/markups/measureMath";
-import type { MarkupRow, MarkupTypeId, NumericColumn } from "@editor/services/markups/markupRows";
+import { parseFieldNumber, type MarkupRow, type MarkupTypeId, type NumericColumn } from "@editor/services/markups/markupRows";
 
 export const MARKUP_COLUMN_IDS = [
   "subject",
@@ -15,18 +16,26 @@ export const MARKUP_COLUMN_IDS = [
   "perimeter",
   "wallArea",
   "volume",
+  "count",
+  "angle",
   "extent",
   "unit",
   "type",
 ] as const;
-export type MarkupColumnId = (typeof MARKUP_COLUMN_IDS)[number];
+export type BuiltinColumnId = (typeof MARKUP_COLUMN_IDS)[number];
+/** A built-in column, or one of the user's custom columns (`custom:…`). */
+export type MarkupColumnId = BuiltinColumnId | CustomColumn["id"];
 
-export type MarkupColumnKind = "text" | "number" | "date" | "colour" | "status" | "type";
+export type MarkupColumnKind = "text" | "number" | "date" | "colour" | "status" | "type" | "choice";
 
 export interface MarkupColumnSpec {
   id: MarkupColumnId;
   kind: MarkupColumnKind;
-  /** Translation key and English fallback of the header. */
+  /** Set on the user's custom columns: their cells are edited in place and stored on the annotation. */
+  field?: boolean;
+  /** Choice columns only. */
+  choices?: readonly string[];
+  /** Translation key and English fallback of the header; a custom column has no key, its name is the fallback. */
   labelKey: string;
   defaultLabel: string;
   width: number;
@@ -160,6 +169,25 @@ export const MARKUP_COLUMNS: readonly MarkupColumnSpec[] = [
     total: "volume",
   },
   {
+    id: "count",
+    kind: "number",
+    labelKey: "markups.list.columns.count",
+    defaultLabel: "Count",
+    width: 70,
+    minWidth: 50,
+    defaultVisible: true,
+    total: "count",
+  },
+  {
+    id: "angle",
+    kind: "number",
+    labelKey: "markups.list.columns.angle",
+    defaultLabel: "Angle",
+    width: 70,
+    minWidth: 50,
+    defaultVisible: false,
+  },
+  {
     id: "extent",
     kind: "number",
     labelKey: "markups.list.columns.extent",
@@ -190,16 +218,56 @@ export const MARKUP_COLUMNS: readonly MarkupColumnSpec[] = [
 
 const COLUMN_BY_ID = new Map<string, MarkupColumnSpec>(MARKUP_COLUMNS.map((column) => [column.id, column]));
 
-export function markupColumn(id: string): MarkupColumnSpec | undefined {
-  return COLUMN_BY_ID.get(id);
+function customColumnSpec(column: CustomColumn): MarkupColumnSpec {
+  return {
+    id: column.id,
+    kind: column.type,
+    field: true,
+    choices: column.choices,
+    labelKey: "",
+    defaultLabel: column.name,
+    width: column.type === "number" ? 90 : 130,
+    minWidth: 50,
+    defaultVisible: true,
+  };
 }
 
+/** Built-in columns, then the user's custom columns as they are defined now. */
+export function allMarkupColumns(): MarkupColumnSpec[] {
+  return [...MARKUP_COLUMNS, ...getCustomColumns().map(customColumnSpec)];
+}
+
+export function markupColumn(id: string): MarkupColumnSpec | undefined {
+  const builtin = COLUMN_BY_ID.get(id);
+  if (builtin) return builtin;
+  const custom = isCustomColumnId(id) ? getCustomColumns().find((column) => column.id === id) : undefined;
+  return custom ? customColumnSpec(custom) : undefined;
+}
+
+/** True for a built-in column and for a custom column that is defined now. */
 export function isMarkupColumnId(value: unknown): value is MarkupColumnId {
-  return typeof value === "string" && COLUMN_BY_ID.has(value);
+  return typeof value === "string" && markupColumn(value) !== undefined;
+}
+
+/** The header text: translated for a built-in column, the user's own name for a custom one. */
+export function columnHeader(spec: MarkupColumnSpec, t: (key: string, fallback: string) => string): string {
+  return spec.labelKey ? t(spec.labelKey, spec.defaultLabel) : spec.defaultLabel;
+}
+
+/** Ids of the custom number columns, whose values subtotals add up. */
+export function numberFieldIds(): string[] {
+  return getCustomColumns()
+    .filter((column) => column.type === "number")
+    .map((column) => column.id);
 }
 
 /** The row's raw value for sorting and totals: a number for number and date columns, else text. */
 export function columnSortValue(row: MarkupRow, id: MarkupColumnId): string | number | null {
+  if (isCustomColumnId(id)) {
+    const value = row.fields[id];
+    if (value === undefined || value === "") return null;
+    return markupColumn(id)?.kind === "number" ? (parseFieldNumber(value) ?? value) : value;
+  }
   switch (id) {
     case "pageLabel":
       return row.pageIndex;
@@ -210,6 +278,8 @@ export function columnSortValue(row: MarkupRow, id: MarkupColumnId): string | nu
     case "perimeter":
     case "wallArea":
     case "volume":
+    case "count":
+    case "angle":
     case "extent":
       return row[id];
     case "subject":
@@ -233,7 +303,12 @@ export interface MarkupTextFormat {
 
 /** The text of one cell as the grid shows it; numbers carry their page's decimals. */
 export function columnDisplayText(row: MarkupRow, id: MarkupColumnId, format: MarkupTextFormat): string {
+  if (isCustomColumnId(id)) return row.fields[id] ?? "";
   switch (id) {
+    case "count":
+      return row.count === null ? "" : String(row.count);
+    case "angle":
+      return row.angle === null ? "" : `${formatNumber(row.angle, 1)}°`;
     case "date":
       return row.date === null ? "" : format.date(row.date);
     case "status":
@@ -279,9 +354,10 @@ const LAYOUT_STORAGE_KEY = "markups.list.layout";
 const MAX_COLUMN_WIDTH = 800;
 
 export function defaultMarkupListLayout(): MarkupListLayout {
+  const columns = allMarkupColumns();
   return {
-    order: MARKUP_COLUMNS.map((column) => column.id),
-    hidden: MARKUP_COLUMNS.filter((column) => !column.defaultVisible).map((column) => column.id),
+    order: columns.map((column) => column.id),
+    hidden: columns.filter((column) => !column.defaultVisible).map((column) => column.id),
     widths: {},
     sorting: [],
     groupBySubject: true,

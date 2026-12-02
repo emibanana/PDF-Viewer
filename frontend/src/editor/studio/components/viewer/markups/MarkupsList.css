@@ -302,3 +302,63 @@
   background: var(--c-surface-sunken);
   color: var(--c-text-subtle);
 }
+
+.markups-list__select {
+  height: 1.6rem;
+  max-width: 100%;
+  padding: 0 0.25rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface, transparent);
+  color: inherit;
+  font: inherit;
+}
+
+.markups-list__field {
+  width: 100%;
+  height: calc(var(--markups-row-height) - 4px);
+  padding: 0 0.25rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface, transparent);
+  color: inherit;
+  font: inherit;
+}
+
+select.markups-list__field {
+  border-color: transparent;
+  background: transparent;
+  cursor: pointer;
+}
+
+select.markups-list__field:hover {
+  border-color: var(--c-border-strong);
+}
+
+.markups-list__field-text {
+  display: block;
+  width: 100%;
+  min-height: 1em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.markups-list__custom-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.markups-list__custom-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.markups-list__custom-type {
+  color: var(--c-text-subtle);
+  font-size: 0.85em;
+}

@@ -21,19 +21,25 @@ import { Icon, type IconName } from "@editor/ui/Icon";
 import { Dropdown } from "@editor/ui/Dropdown";
 import type { MarkupsListSource } from "@editor/services/markups/listSource";
 import {
-  MARKUP_COLUMNS,
+  allMarkupColumns,
   columnDisplayText,
+  columnHeader,
   columnSortValue,
   isMarkupColumnId,
   loadMarkupListLayout,
+  markupColumn,
+  numberFieldIds,
+  sanitizeMarkupListLayout,
   saveMarkupListLayout,
   visibleColumnIds,
   type MarkupColumnId,
   type MarkupColumnSpec,
   type MarkupListLayout,
 } from "@editor/services/markups/markupColumns";
-import { buildMarkupsCsv, defaultCsvFileName } from "@editor/services/markups/csvExport";
-import { saveCsvFile } from "@editor/services/markups/csvSave";
+import { buildMarkupsCsv, buildMarkupsTable, defaultCsvFileName, type MarkupsCsvInput } from "@editor/services/markups/csvExport";
+import { XLSX_FILE, saveCsvFile, saveExportFile } from "@editor/services/markups/csvSave";
+import { useCustomColumns } from "@editor/services/markups/customColumns";
+import { buildMarkupsXlsx } from "@editor/services/markups/xlsxExport";
 import {
   MARKUP_STATUSES,
   MIXED_UNITS,
@@ -52,7 +58,11 @@ import {
 } from "@editor/services/markups/markupRows";
 import { formatNumber } from "@editor/services/markups/measureMath";
 import { useMarkupTextFormat } from "@editor/services/markups/useMarkupRows";
-import { MarkupsListToolbar, type FacetOptions } from "@editor/components/viewer/markups/MarkupsListToolbar";
+import {
+  MarkupsListToolbar,
+  type ExportFormat,
+  type FacetOptions,
+} from "@editor/components/viewer/markups/MarkupsListToolbar";
 import "@editor/components/viewer/markups/MarkupsList.css";
 
 const ROW_HEIGHT = 24;
@@ -133,10 +143,89 @@ function cellClass(spec: MarkupColumnSpec, extra = ""): string {
 
 function totalText(totals: MarkupTotals, spec: MarkupColumnSpec): string {
   if (spec.id === "unit") return totals.unit === MIXED_UNITS ? NO_VALUE : (totals.unit ?? "");
+  if (spec.field) {
+    const sum = totals.fieldSums[spec.id];
+    return sum === undefined ? "" : String(Math.round(sum * 1e6) / 1e6);
+  }
   if (!spec.total) return "";
   const sum = totals.sums[spec.total];
   if (sum === null) return "";
-  return sum === MIXED_UNITS ? NO_VALUE : formatNumber(sum.value, totals.precision);
+  if (sum === MIXED_UNITS) return NO_VALUE;
+  return spec.total === "count" ? String(sum.value) : formatNumber(sum.value, totals.precision);
+}
+
+/** A custom column's cell: double-click to type (a choice column is a picker); Enter or leaving the field stores it on the markup. */
+function FieldCell({
+  row,
+  spec,
+  onChange,
+}: {
+  row: MarkupRow;
+  spec: MarkupColumnSpec;
+  onChange: (row: MarkupRow, columnId: string, value: string) => void;
+}) {
+  const value = row.fields[spec.id] ?? "";
+  const [draft, setDraft] = useState<string | null>(null);
+  const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
+  const commit = () => {
+    if (draft !== null && draft.trim() !== value) onChange(row, spec.id, draft.trim());
+    setDraft(null);
+  };
+  if (spec.kind === "choice") {
+    return (
+      <select
+        className="markups-list__field markups-list__select"
+        value={value}
+        onClick={stop}
+        onDoubleClick={stop}
+        onMouseDown={stop}
+        onKeyDown={stop}
+        onChange={(event) => onChange(row, spec.id, event.target.value)}
+        data-testid={`markups-field-${spec.id}`}
+      >
+        <option value="">{NO_VALUE}</option>
+        {[...new Set([...(spec.choices ?? []), ...(value ? [value] : [])])].map((choice) => (
+          <option key={choice} value={choice}>
+            {choice}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  if (draft === null) {
+    return (
+      <span
+        className="markups-list__field-text"
+        title={value}
+        onDoubleClick={(event) => {
+          event.stopPropagation();
+          setDraft(value);
+        }}
+        data-testid={`markups-field-${spec.id}`}
+      >
+        {value}
+      </span>
+    );
+  }
+  return (
+    <input
+      className="markups-list__field"
+      ref={(node) => node?.focus()}
+      inputMode={spec.kind === "number" ? "decimal" : undefined}
+      value={draft}
+      onClick={stop}
+      onDoubleClick={stop}
+      onMouseDown={stop}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === "Enter") commit();
+        else if (event.key === "Escape") setDraft(null);
+      }}
+      data-testid={`markups-field-input-${spec.id}`}
+    />
+  );
 }
 
 function StatusCell({
@@ -201,6 +290,13 @@ export function MarkupsList({
   const { send } = source;
 
   const [layout, setLayout] = useState<MarkupListLayout>(loadMarkupListLayout);
+  const customColumns = useCustomColumns();
+  useEffect(() => {
+    setLayout((previous) => sanitizeMarkupListLayout(previous));
+  }, [customColumns]);
+  // The ids are read from the custom column store, which `customColumns` stands for.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const numberFields = useMemo(() => numberFieldIds(), [customColumns]);
   const [query, setQuery] = useState("");
   const [facets, setFacets] = useState<RowFacetFilter>(EMPTY_FILTERS);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -228,18 +324,20 @@ export function MarkupsList({
 
   const columns = useMemo<ColumnDef<Features, MarkupRow>[]>(() => {
     const helper = createColumnHelper<Features, MarkupRow>();
-    return MARKUP_COLUMNS.map((spec) =>
+    return allMarkupColumns().map((spec) =>
       helper.accessor((row: MarkupRow): unknown => columnSortValue(row, spec.id) ?? undefined, {
         id: spec.id,
-        header: t(spec.labelKey, spec.defaultLabel),
+        header: columnHeader(spec, t),
         size: spec.width,
         minSize: spec.minWidth,
         maxSize: MAX_COLUMN_WIDTH,
         sortUndefined: "last",
-        sortFn: spec.kind === "number" || spec.kind === "date" ? "basic" : "alphanumeric",
+        sortFn: (spec.kind === "number" && !spec.field) || spec.kind === "date" ? "basic" : "alphanumeric",
       }),
     );
-  }, [t]);
+    // The specs come from the custom column store, which `customColumns` stands for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t, customColumns]);
 
   const tableState = useMemo(
     () => ({
@@ -279,10 +377,10 @@ export function MarkupsList({
   const sizeById = new Map(table.getVisibleLeafColumns().map((column) => [column.id, column.getSize()]));
   const subjectDescending = layout.sorting[0]?.id === "subject" && layout.sorting[0].desc;
   const groups = useMemo(
-    () => (layout.groupBySubject ? groupBySubject(sortedRows, subjectDescending) : null),
-    [layout.groupBySubject, subjectDescending, sortedRows],
+    () => (layout.groupBySubject ? groupBySubject(sortedRows, subjectDescending, numberFields) : null),
+    [layout.groupBySubject, subjectDescending, sortedRows, numberFields],
   );
-  const grandTotals = useMemo(() => computeTotals(sortedRows), [sortedRows]);
+  const grandTotals = useMemo(() => computeTotals(sortedRows, numberFields), [sortedRows, numberFields]);
   const items = useMemo(() => buildItems(groups, sortedRows, collapsed), [groups, sortedRows, collapsed]);
   const allCollapsed = !!groups && groups.length > 0 && groups.every((group) => collapsed.has(group.key));
 
@@ -368,6 +466,11 @@ export function MarkupsList({
     send({ type: "status", ids: targets.map((target) => target.id), status });
   };
 
+  const changeField = (row: MarkupRow, columnId: string, value: string) => {
+    const targets = selectedSet.has(row.id) ? selectedRows : [row];
+    send({ type: "field", ids: targets.map((target) => target.id), columnId, value });
+  };
+
   const toggleSelectionHidden = () => {
     const hide = !selectionHidden;
     send({ type: "hidden", ids: selectedRows.map((row) => row.id), hidden: hide });
@@ -376,31 +479,40 @@ export function MarkupsList({
   const deleteSelection = () =>
     send({ type: "delete", targets: selectedRows.map((row) => ({ pageIndex: row.pageIndex, id: row.id })) });
 
-  const exportCsv = async () => {
-    const csv = buildMarkupsCsv({
-      columns: visibleIds.map((id) => {
-        const spec = MARKUP_COLUMNS.find((column) => column.id === id) as MarkupColumnSpec;
-        return { id, header: t(spec.labelKey, spec.defaultLabel) };
-      }),
-      rows: sortedRows,
-      groupBySubject: layout.groupBySubject,
-      subjectDescending,
-      format,
-      labels: {
-        rowType: t("markups.list.csv.rowType", "Row type"),
-        markup: t("markups.list.csv.markup", "Markup"),
-        subtotal: t("markups.list.csv.subtotal", "Subtotal"),
-        total: t("markups.list.csv.total", "Total"),
-        group: t("markups.list.csv.group", "Group"),
-        mixedUnits: t("markups.list.csv.mixedUnits", "mixed"),
-      },
-    });
+  const exportInput = (): MarkupsCsvInput => ({
+    columns: visibleIds.flatMap((id) => {
+      const spec = markupColumn(id);
+      return spec ? [{ id, header: columnHeader(spec, t) }] : [];
+    }),
+    rows: sortedRows,
+    groupBySubject: layout.groupBySubject,
+    subjectDescending,
+    format,
+    labels: {
+      rowType: t("markups.list.csv.rowType", "Row type"),
+      markup: t("markups.list.csv.markup", "Markup"),
+      subtotal: t("markups.list.csv.subtotal", "Subtotal"),
+      total: t("markups.list.csv.total", "Total"),
+      group: t("markups.list.csv.group", "Group"),
+      mixedUnits: t("markups.list.csv.mixedUnits", "mixed"),
+    },
+  });
+
+  const exportList = async (exportFormat: ExportFormat) => {
+    const suffix = t("markups.list.csv.fileSuffix", "Markups");
     try {
-      const result = await saveCsvFile(csv, defaultCsvFileName(fileName, t("markups.list.csv.fileSuffix", "Markups")));
+      const result =
+        exportFormat === "xlsx"
+          ? await saveExportFile(
+              await buildMarkupsXlsx(buildMarkupsTable(exportInput()), suffix),
+              defaultCsvFileName(fileName, suffix, "xlsx"),
+              XLSX_FILE,
+            )
+          : await saveCsvFile(buildMarkupsCsv(exportInput()), defaultCsvFileName(fileName, suffix));
       setNotice(result.status === "saved" ? t("markups.list.csv.saved", "Markups List exported.") : null);
     } catch (error) {
       setNotice(
-        t("markups.list.csv.failed", "Could not save the CSV file: {{message}}", {
+        t("markups.list.exportFailed", "Could not save the file: {{message}}", {
           message: error instanceof Error ? error.message : String(error),
         }),
       );
@@ -442,6 +554,7 @@ export function MarkupsList({
       case "status":
         return <StatusCell row={row} statusName={format.statusName} onChange={changeStatus} />;
       default:
+        if (spec.field) return <FieldCell row={row} spec={spec} onChange={changeField} />;
         return (
           <>
             {isFirst && layout.groupBySubject && <span className="markups-list__indent" />}
@@ -464,7 +577,7 @@ export function MarkupsList({
 
   const columnWidth = (id: string) => sizeById.get(id) ?? 100;
   const totalWidth = [...sizeById.values()].reduce((sum, width) => sum + width, 0);
-  const specOf = (id: string) => MARKUP_COLUMNS.find((spec) => spec.id === id) as MarkupColumnSpec;
+  const specOf = (id: string) => markupColumn(id) as MarkupColumnSpec;
   const firstColumnId: MarkupColumnId | undefined = visibleIds[0];
   const headers = table.getHeaderGroups()[0]?.headers ?? [];
 
@@ -490,7 +603,7 @@ export function MarkupsList({
         selectionHidden={selectionHidden}
         onToggleHidden={toggleSelectionHidden}
         onDelete={deleteSelection}
-        onExport={() => void exportCsv()}
+        onExport={(exportFormat) => void exportList(exportFormat)}
         onClose={onClose}
         onPopOut={onPopOut}
         title={fileName ?? undefined}
@@ -523,7 +636,7 @@ export function MarkupsList({
                     if (!resizingRef.current) header.column.getToggleSortingHandler()?.(event);
                   }}
                 >
-                  <span>{t(spec.labelKey, spec.defaultLabel)}</span>
+                  <span>{columnHeader(spec, t)}</span>
                   <span className="markups-list__sort">{sortGlyph(direction)}</span>
                   <div
                     className={`markups-list__resizer${header.column.getIsResizing() ? " is-resizing" : ""}`}

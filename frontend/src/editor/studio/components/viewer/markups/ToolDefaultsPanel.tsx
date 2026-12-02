@@ -6,6 +6,7 @@ import { defaultExtent } from "@editor/services/markups/measureMath";
 import { useActiveFileKey, usePageScale } from "@editor/services/markups/pageScaleStore";
 import type { AppearanceValues } from "@editor/services/markups/propertyPatches";
 import { AppearanceFields } from "@editor/components/viewer/markups/AppearanceFields";
+import { CountSymbolDefault } from "@editor/components/viewer/markups/MarkupExtraFields";
 import { ExtentField } from "@editor/components/viewer/markups/MeasurementValues";
 import { useBufferedValue } from "@editor/components/viewer/markups/useBufferedValue";
 import { useToolDefaults } from "@editor/components/viewer/markups/useToolDefaults";
@@ -63,6 +64,7 @@ export function ToolDefaultsPanel({
               onCommit={(height) => update({ height })}
             />
           )}
+          {spec.kind === "count" && <CountSymbolDefault />}
           {spec.kind === "volume" && (
             <ExtentField
               label={t("markups.props.depth", "Depth")}

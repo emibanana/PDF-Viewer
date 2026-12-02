@@ -45,15 +45,15 @@ Fully open source, no brand, no login required
 | Line type, line endings and colour presets for pen, lines and shapes | ✅ | ✅ | ✅ |
 | Callouts, clouds and Cloud+ | 🟡 | ✅ | 🟡 |
 | Tool Chest of reusable markup tools | 🗺️ | ✅ | ❌ |
-| Live properties panel and single-key tool shortcuts | 🗺️ | ✅ | 🟡 |
+| Live properties panel and single-key tool shortcuts | ✅ | ✅ | 🟡 |
 | Layers and legends | 🗺️ | ✅ | 🟡 |
-| Markups List with status, custom columns and CSV/XLSX export | 🟡 | ✅ | 🟡 |
+| Markups List with status, custom columns and CSV/XLSX export | ✅ | ✅ | 🟡 |
 | _Measurement_ | | | |
 | Calibrated length (Revu-style dimension line with leaders, offset and caption), line, perimeter and area, drawn with a live indicator, drag-a-rectangle area and Shift for orthogonal | ✅ | ✅ | 🟡 |
-| Count, volume, cutouts and quantity totals | 🟡 | ✅ | ❌ |
+| Count, volume, cutouts and quantity totals | ✅ | ✅ | ❌ |
 | _Review_ | | | |
 | Compare documents | ✅ | ✅ | ✅ |
-| Overlay pages | 🗺️ | ✅ | ❌ |
+| Overlay pages | ✅ | ✅ | ❌ |
 | Import and export comments (XFDF/FDF) | 🗺️ | ✅ | ✅ |
 | Real-time cloud collaboration | ➖ | ✅ | ✅ |
 | _Pages and editing_ | | | |

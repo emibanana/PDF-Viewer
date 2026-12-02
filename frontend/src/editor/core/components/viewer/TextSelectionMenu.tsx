@@ -32,6 +32,7 @@ import { MARKUP_ANNOTATION_COLORS } from "@editor/components/viewer/annotationDe
 import { alert } from "@editor/components/toast";
 import { getExternalHref } from "@editor/utils/externalUrl";
 import "@editor/components/viewer/TextSelectionMenu.css";
+import { useFollowAnchor } from "@editor/components/viewer/useFollowAnchor";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 export type TextSelectionMenuProps = SelectionSelectionMenuProps & {
@@ -85,10 +86,7 @@ function TextSelectionMenuInner({
   const { selectionActions, activeFileId } = useViewer();
 
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<{
-    top: number;
-    left: number;
-  } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const [linkPopoverOpen, setLinkPopoverOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
@@ -113,30 +111,10 @@ function TextSelectionMenuInner({
     [menuWrapperProps],
   );
 
-  const showAbove = placement?.suggestTop ?? true;
+  const preferAbove = placement?.suggestTop ?? true;
 
-  useEffect(() => {
-    if (!selected || !wrapperRef.current) {
-      setPosition(null);
-      return;
-    }
-    const update = () => {
-      const wrapper = wrapperRef.current;
-      if (!wrapper) return;
-      const r = wrapper.getBoundingClientRect();
-      setPosition({
-        top: showAbove ? r.top - 8 : r.bottom + 8,
-        left: r.left + r.width / 2,
-      });
-    };
-    update();
-    window.addEventListener("scroll", update, true);
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update, true);
-      window.removeEventListener("resize", update);
-    };
-  }, [selected, showAbove]);
+  const position = useFollowAnchor(wrapperRef, menuRef, selected, preferAbove);
+  const showAbove = position?.above ?? preferAbove;
 
   // Copies through the selection bridge rather than the plugin: the plugin
   // writes only via navigator.clipboard, which does not exist over plain HTTP.
@@ -372,6 +350,7 @@ function TextSelectionMenuInner({
     position &&
     createPortal(
       <div
+        ref={menuRef}
         data-text-selection-menu
         style={{
           position: "fixed",

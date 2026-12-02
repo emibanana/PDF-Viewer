@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Button } from "@editor/ui/Button";
@@ -6,11 +7,18 @@ import { Dropdown } from "@editor/ui/Dropdown";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { Input } from "@editor/ui/Input";
 import {
-  MARKUP_COLUMNS,
+  columnHeader,
   defaultMarkupListLayout,
+  markupColumn,
   type MarkupColumnId,
   type MarkupListLayout,
 } from "@editor/services/markups/markupColumns";
+import {
+  addCustomColumn,
+  removeCustomColumn,
+  useCustomColumns,
+  type CustomColumnType,
+} from "@editor/services/markups/customColumns";
 import type { RowFacet, RowFacetFilter } from "@editor/services/markups/markupRows";
 
 export interface FacetOption {
@@ -22,6 +30,8 @@ export interface FacetOption {
 export type FacetOptions = Record<RowFacet, FacetOption[]>;
 
 const FACET_ORDER: readonly RowFacet[] = ["type", "page", "author", "status"];
+
+export type ExportFormat = "csv" | "xlsx";
 
 interface MarkupsListToolbarProps {
   shownCount: number;
@@ -41,7 +51,7 @@ interface MarkupsListToolbarProps {
   selectionHidden: boolean;
   onToggleHidden: () => void;
   onDelete: () => void;
-  onExport: () => void;
+  onExport: (format: ExportFormat) => void;
   onClose: () => void;
   /** Opens the list in its own window; absent in that window. */
   onPopOut?: () => void;
@@ -112,9 +122,9 @@ function ColumnChooser({ layout, onLayoutChange }: Pick<MarkupsListToolbarProps,
       <Dropdown.Menu role="dialog" ariaLabel={t("markups.list.columnsMenu", "Columns")} width={240}>
         <div className="markups-list__popover">
           {layout.order.map((id, index) => {
-            const spec = MARKUP_COLUMNS.find((column) => column.id === id);
+            const spec = markupColumn(id);
             if (!spec) return null;
-            const label = t(spec.labelKey, spec.defaultLabel);
+            const label = columnHeader(spec, t);
             return (
               <div key={id} className="markups-list__column-row">
                 <Checkbox label={label} checked={!hidden.has(id)} onChange={() => toggle(id)} />
@@ -139,6 +149,7 @@ function ColumnChooser({ layout, onLayoutChange }: Pick<MarkupsListToolbarProps,
               </div>
             );
           })}
+          <CustomColumnEditor />
           <div className="markups-list__popover-footer">
             <Button
               variant="tertiary"
@@ -152,6 +163,102 @@ function ColumnChooser({ layout, onLayoutChange }: Pick<MarkupsListToolbarProps,
             </Button>
           </div>
         </div>
+      </Dropdown.Menu>
+    </Dropdown.Root>
+  );
+}
+
+/** Adds and removes the user's own columns; their values are typed into the list's cells or the Properties panel. */
+function CustomColumnEditor() {
+  const { t } = useTranslation();
+  const columns = useCustomColumns();
+  const [name, setName] = useState("");
+  const [type, setType] = useState<CustomColumnType>("text");
+  const [choices, setChoices] = useState("");
+  const typeLabels: Record<CustomColumnType, string> = {
+    text: t("markups.list.custom.text", "Text"),
+    number: t("markups.list.custom.number", "Number"),
+    choice: t("markups.list.custom.choice", "Choice"),
+  };
+  const add = () => {
+    if (!addCustomColumn(name, type, choices.split(","))) return;
+    setName("");
+    setChoices("");
+  };
+  return (
+    <div className="markups-list__popover-section" data-testid="markups-custom-columns">
+      <div className="markups-list__popover-heading">{t("markups.list.custom.title", "Custom columns")}</div>
+      {columns.map((column) => (
+        <div key={column.id} className="markups-list__column-row">
+          <span className="markups-list__custom-name" title={column.name}>
+            {column.name} <span className="markups-list__custom-type">{typeLabels[column.type]}</span>
+          </span>
+          <ActionIcon
+            variant="quiet"
+            size="sm"
+            accent="danger"
+            aria-label={t("markups.list.custom.remove", "Remove column {{column}}", { column: column.name })}
+            onClick={() => removeCustomColumn(column.id)}
+          >
+            <Icon name="trash" size="0.9rem" />
+          </ActionIcon>
+        </div>
+      ))}
+      <div className="markups-list__custom-form">
+        <Input
+          inputSize="sm"
+          value={name}
+          placeholder={t("markups.list.custom.name", "Column name")}
+          aria-label={t("markups.list.custom.name", "Column name")}
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") add();
+          }}
+          data-testid="markups-custom-name"
+        />
+        <select
+          className="markups-list__select"
+          value={type}
+          aria-label={t("markups.list.custom.type", "Column type")}
+          onChange={(event) => setType(event.target.value as CustomColumnType)}
+          data-testid="markups-custom-type"
+        >
+          {(Object.keys(typeLabels) as CustomColumnType[]).map((value) => (
+            <option key={value} value={value}>
+              {typeLabels[value]}
+            </option>
+          ))}
+        </select>
+        {type === "choice" && (
+          <Input
+            inputSize="sm"
+            value={choices}
+            placeholder={t("markups.list.custom.choices", "Choices, separated by commas")}
+            aria-label={t("markups.list.custom.choices", "Choices, separated by commas")}
+            onChange={(event) => setChoices(event.target.value)}
+          />
+        )}
+        <Button size="sm" variant="secondary" disabled={!name.trim()} onClick={add} data-testid="markups-custom-add">
+          {t("markups.list.custom.add", "Add column")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function ExportMenu({ disabled, onExport }: { disabled: boolean; onExport: (format: ExportFormat) => void }) {
+  const { t } = useTranslation();
+  const label = t("markups.list.export", "Export");
+  return (
+    <Dropdown.Root align="end">
+      <Dropdown.Trigger>
+        <ActionIcon variant="tertiary" size="sm" aria-label={label} title={label} disabled={disabled} data-testid="markups-export">
+          <Icon name="download" size="1rem" />
+        </ActionIcon>
+      </Dropdown.Trigger>
+      <Dropdown.Menu width={200}>
+        <Dropdown.Item onSelect={() => onExport("csv")}>{t("markups.list.exportCsv", "Export to CSV")}</Dropdown.Item>
+        <Dropdown.Item onSelect={() => onExport("xlsx")}>{t("markups.list.exportXlsx", "Export to Excel (XLSX)")}</Dropdown.Item>
       </Dropdown.Menu>
     </Dropdown.Root>
   );
@@ -273,12 +380,7 @@ export function MarkupsListToolbar(props: MarkupsListToolbarProps) {
         disabled={!hasSelection}
         onClick={props.onDelete}
       />
-      <ToolButton
-        icon="download"
-        label={t("markups.list.exportCsv", "Export to CSV")}
-        disabled={props.shownCount === 0}
-        onClick={props.onExport}
-      />
+      <ExportMenu disabled={props.shownCount === 0} onExport={props.onExport} />
       {props.onPopOut && (
         <ToolButton
           icon="external-link"

@@ -14,14 +14,23 @@ import {
   pasteMarkups,
 } from "@editor/services/markups/markupClipboard";
 import {
+  activeToolId,
+  applyToolLock,
+  armAnyTool,
   bindMarkupController,
   disarmTool,
   getMarkupSelection,
   isMeasureToolArmed,
 } from "@editor/services/markups/markupController";
+import { registerCalloutTool } from "@editor/components/viewer/markups/calloutCreateTool";
+import { isCloudToolId } from "@editor/services/markups/cloudModel";
+import { isMeasureToolId } from "@editor/services/markups/markupModel";
+import { isToolLockKey, shortcutFor } from "@editor/services/markups/toolShortcuts";
+import { showReaderNavTab } from "@editor/utils/readerNavStore";
 import { attachMarkupSync, attachMarkupUiSync } from "@editor/services/markups/markupSync";
-import { getMarkupsUiState } from "@editor/services/markups/markupsUiStore";
+import { getMarkupsUiState, subscribeMarkupsUi, toggleToolLock } from "@editor/services/markups/markupsUiStore";
 import { cancelMeasureDraft } from "@editor/services/markups/measureDraft";
+import { getCutoutTarget, stopCutouts } from "@editor/services/markups/cutoutStore";
 import { setSnapSource } from "@editor/services/markups/snapStore";
 import { applyStoredToolDefaults } from "@editor/services/markups/toolDefaults";
 import {
@@ -56,10 +65,23 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 }
 
+/** Arms the tool a shortcut names; measurement and cloud tools also bring up the Measure panel, where their properties are. */
+function armFromShortcut(toolId: string): void {
+  if (toolId === "select") {
+    cancelMeasureDraft();
+    armAnyTool(null);
+    return;
+  }
+  if (activeToolId() === toolId) return;
+  cancelMeasureDraft();
+  if (armAnyTool(toolId) && (isMeasureToolId(toolId) || isCloudToolId(toolId))) showReaderNavTab("measure");
+}
+
 /**
  * Registers the measurement tools, keeps `/Contents` in step with the geometry and page
  * scale, mirrors selection and the armed tool into the markups UI store, and binds the
- * controller the panels use. Esc abandons the measurement being drawn; with none in progress it
+ * controller the panels use. Single-key shortcuts arm tools (see `toolShortcuts.ts`) and
+ * Shift+K toggles tool lock. Esc abandons the measurement being drawn; with none in progress it
  * disarms the tool.
  */
 export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
@@ -84,16 +106,43 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
     registerMeasureTools(annotation, (pageIndex) => getPageScale(getActiveFileKey(), pageIndex));
     registerCloudTools(annotation);
     registerUprightStampTools(annotation);
+    registerCalloutTool(annotation);
     bindAnnotationBridge(annotation);
     applyStoredToolDefaults();
     const stopSync = attachMarkupSync(annotation);
     const stopUiSync = attachMarkupUiSync(annotation);
     bindMarkupController({ annotation, scroll: scroll ?? null });
+    let locked = getMarkupsUiState().toolLock;
+    applyToolLock(locked);
+    const stopLockSync = subscribeMarkupsUi(() => {
+      const { armedToolId } = getMarkupsUiState();
+      if (getCutoutTarget() && armedToolId !== "measureArea" && armedToolId !== "measureVolume") stopCutouts();
+      const next = getMarkupsUiState().toolLock;
+      if (next === locked) return;
+      locked = next;
+      applyToolLock(next);
+    });
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isTypingTarget(event.target)) return;
+      if (event.defaultPrevented || isTypingTarget(event.target)) return;
       if (event.key === "Escape") {
         if (cancelMeasureDraft()) return;
+        if (getCutoutTarget()) {
+          stopCutouts();
+          return;
+        }
         if (isMeasureToolArmed(getMarkupsUiState().armedToolId)) disarmTool();
+        else if (activeToolId()) armAnyTool(null);
+        return;
+      }
+      if (isToolLockKey(event)) {
+        event.preventDefault();
+        toggleToolLock();
+        return;
+      }
+      const shortcut = shortcutFor(event);
+      if (shortcut) {
+        event.preventDefault();
+        armFromShortcut(shortcut.toolId);
         return;
       }
       if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
@@ -109,6 +158,7 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      stopLockSync();
       bindMarkupController(null);
       bindAnnotationBridge(null);
       stopUiSync();

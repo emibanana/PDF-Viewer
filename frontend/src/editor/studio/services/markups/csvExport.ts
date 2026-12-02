@@ -8,6 +8,7 @@ import {
   MIXED_UNITS,
   computeTotals,
   groupBySubject,
+  parseFieldNumber,
   type MarkupRow,
   type MarkupTotals,
 } from "@editor/services/markups/markupRows";
@@ -65,73 +66,106 @@ function textCell(value: string): string {
   return FORMULA_PREFIX.test(value) ? `'${value}` : value;
 }
 
-function markupCells(row: MarkupRow, columns: readonly CsvColumn[], format: MarkupsCsvInput["format"]): string[] {
+/** One cell of the exported table; `number` marks a plain decimal a spreadsheet should read as a number. */
+export interface TableCell {
+  text: string;
+  number?: boolean;
+}
+
+export type TableRowKind = "header" | "markup" | "subtotal" | "total";
+
+export interface MarkupsTable {
+  rows: { kind: TableRowKind; cells: TableCell[] }[];
+}
+
+const plain = (text: string): TableCell => ({ text });
+const numeric = (text: string): TableCell => (text === "" ? { text } : { text, number: true });
+
+function markupCells(row: MarkupRow, columns: readonly CsvColumn[], format: MarkupsCsvInput["format"]): TableCell[] {
   const textFormat: MarkupTextFormat = { ...format, date: formatCsvDate };
   return columns.map(({ id }) => {
+    const spec = markupColumn(id);
+    if (id === "angle") return numeric(row.angle === null ? "" : formatNumber(row.angle, 1));
     const text = columnDisplayText(row, id, textFormat);
-    return markupColumn(id)?.kind === "number" ? text : textCell(text);
+    if (spec?.kind === "number") return spec.field && parseFieldNumber(text) === null ? plain(textCell(text)) : numeric(text);
+    return plain(textCell(text));
   });
 }
 
-function totalCells(columns: readonly CsvColumn[], totals: MarkupTotals, subjectText: string, labels: CsvLabels): string[] {
+function totalCells(columns: readonly CsvColumn[], totals: MarkupTotals, subjectText: string, labels: CsvLabels): TableCell[] {
   return columns.map(({ id }) => {
-    if (id === "subject") return textCell(subjectText);
-    if (id === "unit") return totals.unit === MIXED_UNITS ? labels.mixedUnits : (totals.unit ?? "");
-    const quantity = markupColumn(id)?.total;
-    if (!quantity) return "";
+    if (id === "subject") return plain(textCell(subjectText));
+    if (id === "unit") return plain(totals.unit === MIXED_UNITS ? labels.mixedUnits : (totals.unit ?? ""));
+    const spec = markupColumn(id);
+    if (spec?.field && spec.kind === "number") {
+      const sum = totals.fieldSums[id];
+      return numeric(sum === undefined ? "" : String(Math.round(sum * 1e6) / 1e6));
+    }
+    const quantity = spec?.total;
+    if (!quantity) return plain("");
     const sum = totals.sums[quantity];
-    return sum === null || sum === MIXED_UNITS ? "" : formatNumber(sum.value, totals.precision);
+    if (sum === null || sum === MIXED_UNITS) return plain("");
+    return numeric(quantity === "count" ? String(sum.value) : formatNumber(sum.value, totals.precision));
   });
 }
 
 /**
- * CSV text of the Markups List: a "Row type" column first, then the visible columns. Grouped
+ * The Markups List as a table: a "Row type" column first, then the visible columns. Grouped
  * export puts a subtotal row before each group's markups, ungrouped export has none, and a
- * total row closes the file either way. Numbers are plain decimals with `.`, units are in the
- * Unit column, the file starts with a byte order mark so Excel reads it as UTF-8, and lines end
- * in CRLF. A text cell that would start a spreadsheet formula gets a leading apostrophe.
+ * total row closes it either way. Numbers are plain decimals with `.`, units are in the Unit
+ * column. A text cell that would start a spreadsheet formula gets a leading apostrophe.
  */
-export function buildMarkupsCsv(input: MarkupsCsvInput): string {
+export function buildMarkupsTable(input: MarkupsCsvInput): MarkupsTable {
   const { columns, rows, labels, format } = input;
+  const numberFields = columns.flatMap(({ id }) => {
+    const spec = markupColumn(id);
+    return spec?.field && spec.kind === "number" ? [id] : [];
+  });
   const groupColumn = input.groupBySubject && !columns.some(({ id }) => id === "subject");
-  const lines: string[][] = [];
+  const table: MarkupsTable = { rows: [] };
 
-  const withLeading = (kind: string, group: string, cells: string[]) =>
-    groupColumn ? [kind, group, ...cells] : [kind, ...cells];
+  table.rows.push({
+    kind: "header",
+    cells: [
+      plain(labels.rowType),
+      ...(groupColumn ? [plain(labels.group)] : []),
+      ...columns.map(({ header }) => plain(header)),
+    ],
+  });
 
-  lines.push(
-    groupColumn
-      ? [labels.rowType, labels.group, ...columns.map(({ header }) => header)]
-      : [labels.rowType, ...columns.map(({ header }) => header)],
-  );
+  const pushRow = (kind: TableRowKind, label: string, group: string, cells: TableCell[]) =>
+    table.rows.push({ kind, cells: groupColumn ? [plain(label), plain(group), ...cells] : [plain(label), ...cells] });
 
   if (input.groupBySubject) {
-    for (const group of groupBySubject(rows, input.subjectDescending)) {
-      lines.push(
-        withLeading(
-          labels.subtotal,
-          textCell(group.subject),
-          totalCells(columns, group.totals, `${group.subject} (${group.rows.length})`, labels),
-        ),
+    for (const group of groupBySubject(rows, input.subjectDescending, numberFields)) {
+      pushRow(
+        "subtotal",
+        labels.subtotal,
+        textCell(group.subject),
+        totalCells(columns, group.totals, `${group.subject} (${group.rows.length})`, labels),
       );
-      for (const row of group.rows)
-        lines.push(withLeading(labels.markup, textCell(group.subject), markupCells(row, columns, format)));
+      for (const row of group.rows) pushRow("markup", labels.markup, textCell(group.subject), markupCells(row, columns, format));
     }
   } else {
-    for (const row of rows) lines.push(withLeading(labels.markup, "", markupCells(row, columns, format)));
+    for (const row of rows) pushRow("markup", labels.markup, "", markupCells(row, columns, format));
   }
 
-  const grand = computeTotals(rows);
-  lines.push(withLeading(labels.total, "", totalCells(columns, grand, `${labels.total} (${rows.length})`, labels)));
+  const grand = computeTotals(rows, numberFields);
+  pushRow("total", labels.total, "", totalCells(columns, grand, `${labels.total} (${rows.length})`, labels));
+  return table;
+}
 
-  return CSV_BOM + lines.map((line) => line.map(csvField).join(",")).join(LINE_BREAK) + LINE_BREAK;
+/** CSV text of {@link buildMarkupsTable}, starting with a byte order mark so Excel reads it as UTF-8, lines ending in CRLF. */
+export function buildMarkupsCsv(input: MarkupsCsvInput): string {
+  const { rows } = buildMarkupsTable(input);
+  return CSV_BOM + rows.map((row) => row.cells.map((cell) => csvField(cell.text)).join(",")).join(LINE_BREAK) + LINE_BREAK;
 }
 
 /** `Plan.pdf` becomes `Plan - Markups.csv`; characters Windows forbids in a file name are replaced. */
-export function defaultCsvFileName(pdfName: string | null | undefined, suffix = "Markups"): string {
+export function defaultCsvFileName(pdfName: string | null | undefined, suffix = "Markups", extension = "csv"): string {
   const stem = (pdfName ?? "")
     .replace(/\.pdf$/i, "")
     .replace(/[\\/:*?"<>|]+/g, "_")
     .trim();
-  return stem ? `${stem} - ${suffix}.csv` : `${suffix}.csv`;
+  return stem ? `${stem} - ${suffix}.${extension}` : `${suffix}.${extension}`;
 }

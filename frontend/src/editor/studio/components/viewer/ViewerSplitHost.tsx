@@ -1,26 +1,31 @@
 import { useState, type DragEvent, type ReactNode } from "react";
 import { setSplitActivePane, useSplitView } from "@editor/services/splitView/splitViewStore";
+import { useOverlayOpen } from "@editor/services/overlay/overlayStore";
 import { SplitDropOverlay } from "@editor/components/viewer/splitView/SplitDropOverlay";
 import { SplitViewBar } from "@editor/components/viewer/splitView/SplitViewBar";
 import { SplitViewPane } from "@editor/components/viewer/splitView/SplitViewPane";
+import { OverlayBar } from "@editor/components/viewer/overlay/OverlayBar";
+import { OverlayPane } from "@editor/components/viewer/overlay/OverlayPane";
 import "@editor/components/viewer/splitView/SplitViewPane.css";
 
 const isFileDrag = (event: DragEvent<HTMLElement>) => event.dataTransfer.types.includes("Files");
 
 /**
- * The viewer with the split view's second pane beside it. The viewer sits in the same element
+ * The viewer with the split view's second pane, or the overlay compare, beside it. The viewer sits in the same element
  * whether the pane is open or not: moving it would remount it and lose its unsaved annotations.
  * Open, the host also carries the one bar that spans both panes.
  */
 export function ViewerSplitHost({ children }: { children: ReactNode }) {
   const split = useSplitView();
+  const overlayOpen = useOverlayOpen() && !split.open;
+  const paneOpen = split.open || overlayOpen;
   const [mainRoot, setMainRoot] = useState<HTMLElement | null>(null);
   const [dropTarget, setDropTarget] = useState(false);
 
   // Only marks the viewer's side: the drop itself bubbles to the workbench, which opens the file
   // in the viewer, so this must not claim the event.
   const markDrop = (event: DragEvent<HTMLElement>) => {
-    if (split.open && isFileDrag(event)) setDropTarget(true);
+    if (paneOpen && isFileDrag(event)) setDropTarget(true);
   };
   const clearDrop = (event: DragEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(false);
@@ -39,10 +44,12 @@ export function ViewerSplitHost({ children }: { children: ReactNode }) {
         onDrop={() => setDropTarget(false)}
       >
         {children}
-        {split.open && dropTarget && <SplitDropOverlay />}
+        {paneOpen && dropTarget && <SplitDropOverlay />}
       </div>
       {split.open && <SplitViewPane mainRoot={mainRoot} />}
       {split.open && <SplitViewBar />}
+      {overlayOpen && <OverlayPane />}
+      {overlayOpen && <OverlayBar />}
     </div>
   );
 }

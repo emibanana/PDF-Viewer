@@ -1,12 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { useFileHandler } from "@editor/hooks/useFileHandler";
-import { useDropzoneFiles } from "@editor/hooks/useDropzoneFiles";
-import { holdViewerJump } from "@editor/services/viewerJumpHold";
-import { beginDroppedPathLookup } from "@editor/services/droppedFilePaths";
-import { isPdfFile } from "@editor/utils/fileUtils";
-import { alert } from "@editor/components/toast";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import { registerSplitPaneControls } from "@editor/services/splitView/splitPaneControls";
 import { setSplitActivePane, setSplitFile, setSplitReadout, useSplitView } from "@editor/services/splitView/splitViewStore";
@@ -15,6 +9,7 @@ import { useMarkupDockLayout } from "@editor/components/viewer/markups/useMarkup
 import { useSplitDocument } from "@editor/components/viewer/splitView/useSplitChoices";
 import { SplitDropOverlay } from "@editor/components/viewer/splitView/SplitDropOverlay";
 import { SplitPage } from "@editor/components/viewer/splitView/SplitPage";
+import { usePaneFileDrop } from "@editor/components/viewer/splitView/usePaneFileDrop";
 import "@editor/components/viewer/splitView/SplitViewPane.css";
 
 /** The viewer insets its pages by 3.5rem (LocalEmbedPDF `viewportGap`); the pane matches it so the two columns line up. */
@@ -81,8 +76,6 @@ function pageAtTop(body: HTMLElement): number {
   return current;
 }
 
-const isFileDrag = (event: DragEvent<HTMLElement>) => event.dataTransfer.types.includes("Files");
-
 /**
  * The second document of the split view: a read-only column of pages to the right of the viewer.
  * It has no chrome of its own: the split view's shared bar drives its paging, zoom and rotation,
@@ -95,12 +88,10 @@ export function SplitViewPane({ mainRoot }: { mainRoot: HTMLElement | null }) {
   const split = useSplitView();
   const { choices, shown } = useSplitDocument();
   const { bottomPx } = useMarkupDockLayout();
-  const { addFiles } = useFileHandler();
-  const getDropzoneFiles = useDropzoneFiles();
   const bodyRef = useRef<HTMLDivElement>(null);
   const scrollRatioRef = useRef(0);
   const [fitWidth, setFitWidth] = useState(0);
-  const [dropTarget, setDropTarget] = useState(false);
+  const { dropTarget, handlers: dropHandlers } = usePaneFileDrop(choices, setSplitFile);
   const { pdf, sizes, error } = useDocumentSizes(shown?.file ?? null);
   const cssWidth = Math.round(fitWidth * split.zoom);
 
@@ -174,59 +165,6 @@ export function SplitViewPane({ mainRoot }: { mainRoot: HTMLElement | null }) {
     [],
   );
 
-  const reportFailure = (cause: unknown, count: number) =>
-    alert({
-      alertType: "error",
-      title:
-        count === 1
-          ? t("workbench.dropFailedSingle", "Your file couldn't be added")
-          : t("workbench.dropFailedSome", "{{failed}} of your files couldn't be added", { failed: count }),
-      body: cause instanceof Error ? cause.message : undefined,
-      expandable: false,
-      durationMs: 5000,
-    });
-
-  // The workbench takes a drop anywhere and opens the file in the viewer; this pane keeps the
-  // events to itself so the file opens here instead.
-  const onDragOver = (event: DragEvent<HTMLElement>) => {
-    if (!isFileDrag(event)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.dataTransfer.dropEffect = "copy";
-    setDropTarget(true);
-  };
-  const onDragLeave = (event: DragEvent<HTMLElement>) => {
-    if (!isFileDrag(event)) return;
-    event.stopPropagation();
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(false);
-  };
-  const onDrop = async (event: DragEvent<HTMLElement>) => {
-    if (!isFileDrag(event)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    setDropTarget(false);
-    const pathLookup = beginDroppedPathLookup(event.dataTransfer);
-    const files = (await getDropzoneFiles(event)).filter((item): item is File => item instanceof File);
-    if (files.length === 0) return;
-    pathLookup.link(files);
-    const releaseViewer = holdViewerJump();
-    try {
-      const added = await addFiles(files, { selectFiles: false });
-      const pdfs = files.filter(isPdfFile);
-      const opened = added.find((file) => isPdfFile(file));
-      // A file already open is not added again, so it is found among the open ones.
-      const existing = pdfs.length
-        ? choices.find((choice) => choice.name === pdfs[0].name && choice.file.size === pdfs[0].size)
-        : undefined;
-      const id = opened?.fileId ?? existing?.id;
-      if (id) setSplitFile(id);
-    } catch (cause) {
-      reportFailure(cause, files.length);
-    } finally {
-      releaseViewer();
-    }
-  };
-
   return (
     <aside
       className="split-pane"
@@ -236,10 +174,7 @@ export function SplitViewPane({ mainRoot }: { mainRoot: HTMLElement | null }) {
       aria-label={t("splitView.title", "Split view")}
       onPointerEnter={() => setSplitActivePane("split")}
       onPointerDown={() => setSplitActivePane("split")}
-      onDragEnter={onDragOver}
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
-      onDrop={onDrop}
+      {...dropHandlers}
     >
       <div className="split-pane__body" ref={bodyRef} data-split-viewport>
         {!shown && <p className="split-pane__hint">{t("splitView.needSecond", "Open a second PDF to compare it here.")}</p>}

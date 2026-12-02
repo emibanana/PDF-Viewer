@@ -13,8 +13,11 @@ import {
   isOwnMarkup,
   mergeMarkupCustom,
   markupKindOf,
+  type CountSymbol,
   type MeasureToolSpec,
 } from "@editor/services/markups/markupModel";
+import { getMarkupsUiState } from "@editor/services/markups/markupsUiStore";
+import { takeCutoutCommit } from "@editor/services/markups/cutoutStore";
 import { polylineBounds } from "@editor/services/markups/curveEditing";
 import { DEFAULT_DIMENSION_STYLE } from "@editor/services/markups/dimensionGeometry";
 import { sampleCatmullRom } from "@editor/services/markups/measureMath";
@@ -162,7 +165,46 @@ const CHECKMARK: readonly Position[] = [
   { x: -2.44, y: -6.74 },
 ];
 
-/** One click drops one checkmark; the save pass totals them per page and subject. */
+const COUNT_RADIUS = 7;
+
+function regularPolygon(sides: number, radius: number, startDegrees: number): Position[] {
+  return Array.from({ length: sides }, (_, index) => {
+    const angle = ((startDegrees + (index * 360) / sides) * Math.PI) / 180;
+    return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+  });
+}
+
+/** A plus turned 45°, as a closed outline so it fills and selects like the other symbols. */
+function crossOutline(radius: number, arm: number): Position[] {
+  const plus: Position[] = [
+    { x: arm, y: radius },
+    { x: arm, y: arm },
+    { x: radius, y: arm },
+    { x: radius, y: -arm },
+    { x: arm, y: -arm },
+    { x: arm, y: -radius },
+    { x: -arm, y: -radius },
+    { x: -arm, y: -arm },
+    { x: -radius, y: -arm },
+    { x: -radius, y: arm },
+    { x: -arm, y: arm },
+    { x: -arm, y: radius },
+  ];
+  const turn = Math.SQRT1_2;
+  return plus.map(({ x, y }) => ({ x: (x - y) * turn, y: (x + y) * turn }));
+}
+
+/** Outline of each count symbol around its centre in a y-up page, in points. */
+export const COUNT_SHAPES: Record<CountSymbol, readonly Position[]> = {
+  check: CHECKMARK,
+  circle: regularPolygon(16, COUNT_RADIUS, 0),
+  square: regularPolygon(4, COUNT_RADIUS * Math.SQRT2 * 0.8, 45),
+  triangle: regularPolygon(3, COUNT_RADIUS * 1.15, 90),
+  diamond: regularPolygon(4, COUNT_RADIUS * 1.1, 90),
+  cross: crossOutline(COUNT_RADIUS, 1.6),
+};
+
+/** One click drops one count symbol (the one picked in the Measure panel); the save pass totals them per page and subject. */
 function countHandler(base: Handler): Handler {
   return {
     annotationType: base.annotationType,
@@ -174,7 +216,8 @@ function countHandler(base: Handler): Handler {
           if (!tool) return;
           const defaults = tool.defaults as Record<string, unknown>;
           const strokeWidth = typeof defaults.strokeWidth === "number" ? defaults.strokeWidth : 0.5;
-          const vertices = CHECKMARK.map(({ x, y }) => ({ x: pos.x + x, y: pos.y - y }));
+          const symbol = getMarkupsUiState().countSymbol;
+          const vertices = COUNT_SHAPES[symbol].map(({ x, y }) => ({ x: pos.x + x, y: pos.y - y }));
           const xs = vertices.map((v) => v.x);
           const ys = vertices.map((v) => v.y);
           const pad = strokeWidth / 2;
@@ -193,6 +236,7 @@ function countHandler(base: Handler): Handler {
             vertices,
             rect,
             contents: "1",
+            custom: mergeMarkupCustom(defaults.custom, { symbol }),
             flags: defaults.flags ?? ["print"],
           } as unknown as PdfPolygonAnnoObject;
           context.onCommit(annotation);
@@ -433,6 +477,25 @@ function doubleClickTolerantHandler(base: Handler): Handler {
   };
 }
 
+/**
+ * While a cutout is being added to an area or volume, the shape this tool finishes becomes a
+ * hole in that markup instead of a markup of its own.
+ */
+function cutoutHandler(base: Handler): Handler {
+  return {
+    annotationType: base.annotationType,
+    create(context) {
+      return base.create({
+        ...context,
+        onCommit: (annotation, ctx) => {
+          if (takeCutoutCommit(context.pageIndex, annotation)) return;
+          context.onCommit(annotation, ctx);
+        },
+      });
+    },
+  };
+}
+
 /** Fills `/Contents` and the default wall height or slab depth into the annotation as it is created, so creation stays one undo step. */
 function measuredHandler(base: Handler, getPageScale: MeasureScaleLookup): Handler {
   return {
@@ -494,7 +557,7 @@ function buildTool(spec: MeasureToolSpec, base: AnnotationTool, getPageScale: Me
   const drafted = spec.kind === "count" ? baseHandler : draftedHandler(baseHandler, spec.kind, spec.id);
   const isLine = spec.kind === "length" || spec.kind === "line";
   let handler = isLine ? clickToClickLineHandler(drafted) : drafted;
-  if (spec.kind === "area" || spec.kind === "volume") handler = dragRectangleHandler(handler, spec.kind);
+  if (spec.kind === "area" || spec.kind === "volume") handler = cutoutHandler(dragRectangleHandler(handler, spec.kind));
   if (spec.kind === "curve") handler = curveHandler(handler);
   if (spec.kind === "angle") handler = angleHandler(handler);
   if (spec.kind === "count") handler = countHandler(handler);

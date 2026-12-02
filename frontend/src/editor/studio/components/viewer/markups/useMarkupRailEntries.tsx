@@ -4,19 +4,22 @@ import type { QuickNavEntry } from "@editor/components/shared/quickNav/QuickNavR
 import { selectReaderNavTab, useReaderNav } from "@editor/utils/readerNavStore";
 import { toggleBottomDock, useMarkupsUi } from "@editor/services/markups/markupsUiStore";
 import { toggleSplitView, useSplitView } from "@editor/services/splitView/splitViewStore";
+import { closeOverlay, toggleOverlay, useOverlayOpen } from "@editor/services/overlay/overlayStore";
 
 const SIZE = "1.125rem";
 
 /**
  * The markup entries of the left rail: Search and Measure open their panels in the left panel,
- * Markups List shows or hides the list under the pages, and Split view shows or hides a second
- * document beside the viewer.
+ * Markups List shows or hides the list under the pages, Split view shows or hides a second
+ * document beside the viewer, and Overlay pages shows a second document's page laid over the
+ * viewer's. Split view and the overlay take the same place, so opening one closes the other.
  */
 export function useMarkupRailEntries(): QuickNavEntry[] {
   const { t } = useTranslation();
   const readerNav = useReaderNav();
   const listOpen = useMarkupsUi((state) => state.bottomDockOpen);
   const splitOpen = useSplitView().open;
+  const overlayOpen = useOverlayOpen() && !splitOpen;
   return [
     {
       id: "reader-search",
@@ -48,7 +51,18 @@ export function useMarkupRailEntries(): QuickNavEntry[] {
       icon: <Icon name="columns-2" size={SIZE} />,
       pressed: splitOpen,
       testId: "split-view-rail",
-      onClick: toggleSplitView,
+      onClick: () => {
+        closeOverlay();
+        toggleSplitView();
+      },
+    },
+    {
+      id: "overlay-pages",
+      label: t("overlay.title", "Overlay pages"),
+      icon: <Icon name="overlay-pages" size={SIZE} />,
+      pressed: overlayOpen,
+      testId: "overlay-rail",
+      onClick: toggleOverlay,
     },
   ];
 }

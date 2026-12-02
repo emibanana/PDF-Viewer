@@ -6,7 +6,7 @@ import {
   toggleMarkupSelection,
   updateMarkups,
 } from "@editor/services/markups/markupController";
-import { withMarkupStatus, type MarkupRow } from "@editor/services/markups/markupRows";
+import { withMarkupField, withMarkupStatus, type MarkupRow } from "@editor/services/markups/markupRows";
 import { showReaderNavTab } from "@editor/utils/readerNavStore";
 
 /**
@@ -30,6 +30,7 @@ export type ListCommand =
   | { type: "delete"; targets: { pageIndex: number; id: string }[] }
   | { type: "status"; ids: string[]; status: string }
   | { type: "hidden"; ids: string[]; hidden: boolean }
+  | { type: "field"; ids: string[]; columnId: string; value: string }
   | { type: "showProperties" };
 
 export interface MarkupsListSource {
@@ -62,6 +63,11 @@ export function runListCommand(command: ListCommand): void {
         );
         return { flags: command.hidden ? [...flags, "hidden"] : flags };
       });
+      return;
+    case "field":
+      patchAnnotations(command.ids, (annotation) => ({
+        custom: withMarkupField(annotation.custom, command.columnId, command.value),
+      }));
       return;
     case "showProperties":
       showReaderNavTab("measure");

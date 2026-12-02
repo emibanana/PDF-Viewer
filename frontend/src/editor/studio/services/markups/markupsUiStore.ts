@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isCountSymbol, type CountSymbol } from "@editor/services/markups/markupModel";
 import { ALL_SNAP_MODES, type SnapKind, type SnapModes } from "@editor/services/markups/snapGeometry";
 
 export const BOTTOM_DOCK_MIN_HEIGHT = 140;
@@ -18,10 +19,22 @@ export interface MarkupsUiState {
   /** Measuring and calibrating pull points onto the page's own lines. */
   snapEnabled: boolean;
   snapModes: SnapModes;
+  /** Every markup tool stays armed after drawing until Esc, not only the measurement tools. */
+  toolLock: boolean;
+  /** The symbol the Count tool drops. */
+  countSymbol: CountSymbol;
 }
 
 const STORAGE_KEY = "markups.ui";
-const PERSISTED_KEYS = ["bottomDockOpen", "bottomDockHeight", "showMeasureLabels", "snapEnabled", "snapModes"] as const;
+const PERSISTED_KEYS = [
+  "bottomDockOpen",
+  "bottomDockHeight",
+  "showMeasureLabels",
+  "snapEnabled",
+  "snapModes",
+  "toolLock",
+  "countSymbol",
+] as const;
 const SNAP_KINDS: readonly SnapKind[] = ["endpoint", "intersection", "midpoint", "nearest"];
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -37,6 +50,8 @@ function loadPersisted(): Partial<MarkupsUiState> {
     if (typeof source.bottomDockOpen === "boolean") result.bottomDockOpen = source.bottomDockOpen;
     if (typeof source.showMeasureLabels === "boolean") result.showMeasureLabels = source.showMeasureLabels;
     if (typeof source.snapEnabled === "boolean") result.snapEnabled = source.snapEnabled;
+    if (typeof source.toolLock === "boolean") result.toolLock = source.toolLock;
+    if (isCountSymbol(source.countSymbol)) result.countSymbol = source.countSymbol;
     if (typeof source.snapModes === "object" && source.snapModes !== null) {
       const stored = source.snapModes as Record<string, unknown>;
       result.snapModes = Object.fromEntries(
@@ -62,6 +77,8 @@ function initialState(): MarkupsUiState {
     armedToolId: null,
     snapEnabled: true,
     snapModes: ALL_SNAP_MODES,
+    toolLock: false,
+    countSymbol: "check",
     ...loadPersisted(),
   };
 }
@@ -113,6 +130,10 @@ export function toggleSnapMode(kind: SnapKind): void {
   setMarkupsUi({ snapModes: { ...state.snapModes, [kind]: !state.snapModes[kind] } });
 }
 
+export function toggleToolLock(): void {
+  setMarkupsUi({ toolLock: !state.toolLock });
+}
+
 export function toggleBottomDock(): void {
   setMarkupsUi({ bottomDockOpen: !state.bottomDockOpen });
 }
@@ -132,6 +153,8 @@ export function resetMarkupsUiForTests(): void {
     armedToolId: null,
     snapEnabled: true,
     snapModes: ALL_SNAP_MODES,
+    toolLock: false,
+    countSymbol: "check",
   };
   listeners.clear();
 }

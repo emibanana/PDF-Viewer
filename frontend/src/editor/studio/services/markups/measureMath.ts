@@ -1,6 +1,7 @@
 import type { MeasureScale } from "@editor/utils/measurementTypes";
 import { POINT_TO_UNIT, getUnitFactor } from "@editor/utils/measurementUtils";
 import {
+  cutoutPolygons,
   isClosedKind,
   markupKindOf,
   readMarkupCustom,
@@ -159,6 +160,8 @@ export interface Measurement {
   volume?: number;
   /** Degrees, 0 to 180, at the middle of the three points. */
   angle?: number;
+  /** Area and volume: how many holes were taken out of the area (and added to the perimeter). */
+  cutouts?: number;
 }
 
 /** The angle at `vertex` between the rays to `a` and `b`, in degrees from 0 to 180. */
@@ -198,8 +201,12 @@ export function computeMeasurement(annotation: MarkupAnnotation, scale: MeasureS
   const custom = readMarkupCustom(annotation.custom);
   const measurement: Measurement = { kind, unit, scaled: scale !== null };
   if (isClosedKind(kind)) {
-    measurement.area = polygonArea(points) * factor * factor;
-    measurement.perimeter = polygonPerimeter(points) * factor;
+    const holes = cutoutPolygons(annotation);
+    const holeArea = holes.reduce((sum, hole) => sum + polygonArea(hole), 0);
+    const holePerimeter = holes.reduce((sum, hole) => sum + polygonPerimeter(hole), 0);
+    measurement.area = Math.max(0, polygonArea(points) - holeArea) * factor * factor;
+    measurement.perimeter = (polygonPerimeter(points) + holePerimeter) * factor;
+    if (holes.length > 0) measurement.cutouts = holes.length;
     if (kind === "volume" && custom?.depth !== undefined) {
       measurement.depth = custom.depth;
       measurement.volume = measurement.area * custom.depth;

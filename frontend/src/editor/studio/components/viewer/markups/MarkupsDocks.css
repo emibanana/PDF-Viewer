@@ -101,3 +101,25 @@
 [data-measure-tool-armed] .pdf-page-pointer-layer [data-no-interaction] * {
   pointer-events: none !important;
 }
+
+.measure-cutout-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.measure-cutout {
+  fill: url(#measure-cutout-hatch);
+  stroke: var(--measure-cutout-stroke, #e53935);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+}
+
+.measure-cutout-hatch {
+  stroke: rgba(120, 120, 120, 0.7);
+  stroke-width: 1.5;
+}
