@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { PdfAnnotationSubtype } from "@embedpdf/models";
+import { PdfAnnotationLineEnding, PdfAnnotationSubtype } from "@embedpdf/models";
 import type { AnnotationTool } from "@embedpdf/plugin-annotation";
 import { MEASURE_TOOL_SPECS } from "../../../services/markups/markupModel";
 import type { PageScale } from "../../../services/markups/pageScaleStore";
@@ -47,10 +47,10 @@ function draw(tool: AnnotationTool): Committed {
   const onCommit = vi.fn();
   const handler = (
     tool.pointerHandler as unknown as {
-      create: (context: unknown) => { onDoubleClick: () => void };
+      create: (context: unknown) => { onDoubleClick: (pos: unknown, evt: unknown, modeId: string) => void };
     }
   ).create({ pageIndex: 0, onCommit, onPreview: vi.fn(), getTool: () => tool });
-  handler.onDoubleClick();
+  handler.onDoubleClick({ x: 0, y: 0 }, {}, tool.id);
   expect(onCommit).toHaveBeenCalledTimes(1);
   return onCommit.mock.calls[0][0] as Committed;
 }
@@ -75,6 +75,17 @@ describe("registerMeasureTools", () => {
     expect(registry.addTool).toHaveBeenCalledTimes(MEASURE_TOOL_SPECS.length);
   });
 
+  it("gives Length arrowheads at both ends and leaves Line plain", () => {
+    const registry = fakeRegistry({});
+    registerMeasureTools(registry, () => null);
+    const defaults = (id: string) => (registry.getTool(id) as unknown as { defaults: { lineEndings?: unknown } }).defaults;
+    expect(defaults("measureLength").lineEndings).toEqual({
+      start: PdfAnnotationLineEnding.ClosedArrow,
+      end: PdfAnnotationLineEnding.ClosedArrow,
+    });
+    expect(defaults("measureLine").lineEndings).toBeUndefined();
+  });
+
   it("wins the match over the plain tools for our markups and for foreign dimension annotations", () => {
     const registry = fakeRegistry({});
     registerMeasureTools(registry, () => null);
@@ -84,6 +95,7 @@ describe("registerMeasureTools", () => {
         .sort((a, b) => b.score - a.score)[0].id;
     const own = (kind: string, type: PdfAnnotationSubtype) => ({ type, custom: { markup: { v: 1, kind } } });
     expect(best(own("length", PdfAnnotationSubtype.LINE))).toBe("measureLength");
+    expect(best(own("line", PdfAnnotationSubtype.LINE))).toBe("measureLine");
     expect(best(own("curve", PdfAnnotationSubtype.POLYLINE))).toBe("measureCurve");
     expect(best(own("wall", PdfAnnotationSubtype.POLYLINE))).toBe("measureWall");
     expect(best(own("volume", PdfAnnotationSubtype.POLYGON))).toBe("measureVolume");
@@ -147,6 +159,6 @@ describe("registerMeasureTools", () => {
     const registry = fakeRegistry({});
     registry.tools.delete("polygon");
     registerMeasureTools(registry, () => null);
-    expect(registry.addTool).toHaveBeenCalledTimes(5);
+    expect(registry.addTool).toHaveBeenCalledTimes(MEASURE_TOOL_SPECS.length - 3);
   });
 });

@@ -2,7 +2,13 @@ import { useSyncExternalStore } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist/types/src/display/api";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import { getMarkupsUiState } from "@editor/services/markups/markupsUiStore";
-import { buildSnapIndex, findSnap, type SnapIndex, type SnapKind, type SnapPoint } from "@editor/services/markups/snapGeometry";
+import {
+  buildSnapIndex,
+  findSnap,
+  type SnapIndex,
+  type SnapKind,
+  type SnapPoint,
+} from "@editor/services/markups/snapGeometry";
 import { segmentsFromOperatorList } from "@editor/services/markups/snapPaths";
 
 /** How far from the pointer, in screen pixels, a snap point still pulls it in. */
@@ -11,10 +17,11 @@ export const SNAP_RADIUS_PX = 12;
 /** The open document is released this long after the last page was read, so it does not hold a pdf.js worker. */
 const IDLE_CLOSE_MS = 20_000;
 
+/** Where the next point will land: `kind` is null when it is the pointer itself, not a snap point. */
 export interface SnapMarker {
   pageIndex: number;
   point: SnapPoint;
-  kind: SnapKind;
+  kind: SnapKind | null;
 }
 
 let source: Blob | null = null;
@@ -89,7 +96,14 @@ async function loadPage(pageIndex: number): Promise<void> {
         paintFormXObjectBegin: OPS.paintFormXObjectBegin,
         paintFormXObjectEnd: OPS.paintFormXObjectEnd,
       },
-      [viewport.transform[0], viewport.transform[1], viewport.transform[2], viewport.transform[3], viewport.transform[4], viewport.transform[5]],
+      [
+        viewport.transform[0],
+        viewport.transform[1],
+        viewport.transform[2],
+        viewport.transform[3],
+        viewport.transform[4],
+        viewport.transform[5],
+      ],
     );
     page.cleanup();
     if (started === generation) indexes.set(pageIndex, buildSnapIndex(segments));
@@ -124,27 +138,27 @@ export function clearSnapMarker(): void {
   setSnapMarker(null);
 }
 
+function freeMarker<T extends SnapPoint>(pageIndex: number, pos: T): T {
+  setSnapMarker({ pageIndex, point: { x: pos.x, y: pos.y }, kind: null });
+  return pos;
+}
+
 /**
  * The position a click or move at `pos` on the page should use: the nearest snap point when
- * snapping is on and one is in reach, else `pos` itself. The marker shows where it landed.
- * A page that is not read yet is read now and snaps from the next event on.
+ * snapping is on and one is in reach, else `pos` itself. The marker follows the pointer and
+ * shows where the point landed. A page that is not read yet is read now and snaps from the
+ * next event on.
  */
 export function snapPosition<T extends SnapPoint>(pageIndex: number, pos: T, bypass = false): T {
   const ui = getMarkupsUiState();
-  if (!ui.snapEnabled || bypass) {
-    setSnapMarker(null);
-    return pos;
-  }
+  if (!ui.snapEnabled || bypass) return freeMarker(pageIndex, pos);
   const index = indexes.get(pageIndex);
   if (!index) {
     void loadPage(pageIndex);
-    return pos;
+    return freeMarker(pageIndex, pos);
   }
   const hit = findSnap(index, pos, SNAP_RADIUS_PX / zoom, ui.snapModes);
-  if (!hit) {
-    setSnapMarker(null);
-    return pos;
-  }
+  if (!hit) return freeMarker(pageIndex, pos);
   setSnapMarker({ pageIndex, point: hit.point, kind: hit.kind });
   return { ...pos, x: hit.point.x, y: hit.point.y };
 }

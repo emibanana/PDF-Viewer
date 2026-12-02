@@ -35,11 +35,12 @@ type LooseAnnotationTool = {
  *
  * Runs over the tools the plugin already holds, so it must run after the
  * viewer's own tools are added. An annotation matching no tool keeps the
- * plugin's bitmap default.
+ * plugin's bitmap default. A tool that sets the flag itself (true: drawn from the file's
+ * appearance stream) keeps its choice.
  */
 function useVectorAppearance(annotationApi: Pick<AnnotationCapability, "getTools" | "addTool">): void {
   for (const tool of annotationApi.getTools()) {
-    if (tool.behavior?.useAppearanceStream === false) continue;
+    if (tool.behavior?.useAppearanceStream !== undefined) continue;
     annotationApi.addTool({
       ...tool,
       behavior: { ...tool.behavior, useAppearanceStream: false },

@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
 import { useDocumentState } from "@embedpdf/core/react";
 import { useCalibration } from "@editor/services/markups/calibrateStore";
 import { isMeasureToolArmed } from "@editor/services/markups/markupController";
@@ -14,19 +13,22 @@ const SHAPES: Record<SnapKind, string> = {
   nearest: "M3 3H13L3 13H13Z",
 };
 
+/** The pointer itself: a small square with a cross, so the point to be placed reads at a glance. */
+const FREE_SHAPE = "M4.5 4.5H11.5V11.5H4.5ZM8 6V10M6 8H10";
+
 /**
- * The snap marker on one page: a shape per kind of snap point (square corner, triangle middle,
- * cross intersection, hourglass nearest) where the next point will land. Also tells the snap
- * store this page's zoom and has it read the page's lines while a tool that snaps is in use.
+ * The drawing cursor on one page while a measurement tool or a calibration is in use: hairlines
+ * across the whole page through the point the next click will place, and a small glyph on it.
+ * The glyph is a shape per kind of snap (square corner, triangle middle, cross intersection,
+ * hourglass nearest) when the point was pulled onto the drawing, else a square with a cross.
+ * Also tells the snap store this page's zoom and has it read the page's lines.
  */
 export function SnapMarkerLayer({ documentId, pageIndex }: { documentId: string; pageIndex: number }) {
-  const { t } = useTranslation();
   const zoom = useDocumentState(documentId)?.scale ?? 1;
   const marker = useSnapMarker();
-  const snapEnabled = useMarkupsUi((state) => state.snapEnabled);
   const toolArmed = useMarkupsUi((state) => isMeasureToolArmed(state.armedToolId));
   const calibrating = useCalibration().active;
-  const active = snapEnabled && (toolArmed || calibrating);
+  const active = toolArmed || calibrating;
 
   useEffect(() => setSnapZoom(zoom), [zoom]);
   useEffect(() => {
@@ -34,25 +36,17 @@ export function SnapMarkerLayer({ documentId, pageIndex }: { documentId: string;
   }, [active, pageIndex]);
 
   if (!marker || marker.pageIndex !== pageIndex || !active) return null;
-  const labels: Record<SnapKind, string> = {
-    endpoint: t("markups.snap.endpoint", "Endpoint"),
-    midpoint: t("markups.snap.midpoint", "Midpoint"),
-    intersection: t("markups.snap.intersection", "Intersection"),
-    nearest: t("markups.snap.nearest", "Nearest"),
-  };
+  const x = marker.point.x * zoom;
+  const y = marker.point.y * zoom;
+  const shape = marker.kind ? SHAPES[marker.kind] : FREE_SHAPE;
   return (
-    <div
-      className="snap-marker"
-      data-testid="snap-marker"
-      data-kind={marker.kind}
-      style={{ left: marker.point.x * zoom, top: marker.point.y * zoom }}
-      aria-hidden
-    >
-      <svg width="16" height="16" viewBox="0 0 16 16">
-        <path d={SHAPES[marker.kind]} className="snap-marker__halo" />
-        <path d={SHAPES[marker.kind]} className="snap-marker__shape" />
+    <div className="snap-crosshair" data-testid="snap-marker" data-kind={marker.kind ?? "free"} aria-hidden>
+      <div className="snap-crosshair__line snap-crosshair__line--h" style={{ top: y }} />
+      <div className="snap-crosshair__line snap-crosshair__line--v" style={{ left: x }} />
+      <svg className="snap-marker" width="16" height="16" viewBox="0 0 16 16" style={{ left: x, top: y }}>
+        <path d={shape} className="snap-marker__halo" />
+        <path d={shape} className={marker.kind ? "snap-marker__shape snap-marker__shape--snapped" : "snap-marker__shape"} />
       </svg>
-      <span className="snap-marker__label">{labels[marker.kind]}</span>
     </div>
   );
 }

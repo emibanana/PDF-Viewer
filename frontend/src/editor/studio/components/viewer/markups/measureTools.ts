@@ -1,6 +1,7 @@
 import type { AnnotationCapability, AnnotationTool, HandlerFactory } from "@embedpdf/plugin-annotation";
 import {
   PdfAnnotationBorderStyle,
+  PdfAnnotationLineEnding,
   PdfAnnotationSubtype,
   type PdfAnnotationObject,
   type PdfPolygonAnnoObject,
@@ -18,6 +19,14 @@ import { polylineBounds } from "@editor/services/markups/curveEditing";
 import { sampleCatmullRom } from "@editor/services/markups/measureMath";
 import { normalizeMarkupAnnotation } from "@editor/services/markups/markupContents";
 import type { PageScale } from "@editor/services/markups/pageScaleStore";
+import {
+  clearMeasureDraft,
+  getMeasureDraft,
+  orthogonalFrom,
+  rectangleCorners,
+  registerDraftCanceller,
+  setMeasureDraft,
+} from "@editor/services/markups/measureDraft";
 import { clearSnapMarker, snapPosition } from "@editor/services/markups/snapStore";
 
 type ToolRegistry = Pick<AnnotationCapability, "getTool" | "addTool">;
@@ -46,16 +55,20 @@ function matchScoreFor(spec: MeasureToolSpec) {
   };
 }
 
+/** A Length is a dimension line: arrowheads at both ends, as Bluebeam and Acrobat draw one. */
+const DIMENSION_ENDINGS = { start: PdfAnnotationLineEnding.ClosedArrow, end: PdfAnnotationLineEnding.ClosedArrow };
+
 function defaultsFor(spec: MeasureToolSpec): Record<string, unknown> {
   const closed = spec.subtype === PdfAnnotationSubtype.POLYGON && spec.kind !== "count";
   return {
+    ...(spec.kind === "length" ? { lineEndings: DIMENSION_ENDINGS } : {}),
     type: spec.subtype,
     intent: spec.intent,
     subject: spec.subject,
     strokeColor: MEASURE_STROKE,
     color: closed ? MEASURE_FILL : MEASURE_STROKE,
     opacity: closed ? 0.6 : 1,
-    strokeWidth: spec.kind === "count" ? 0.5 : 2,
+    strokeWidth: spec.kind === "count" ? 0.5 : spec.kind === "length" ? 1.5 : 2,
     strokeStyle: PdfAnnotationBorderStyle.SOLID,
     custom: { markup: { v: 1, kind: spec.kind } },
   };
@@ -159,7 +172,10 @@ function countHandler(base: Handler): Handler {
           const pad = strokeWidth / 2;
           const left = Math.min(...xs) - pad;
           const top = Math.min(...ys) - pad;
-          const rect = { origin: { x: left, y: top }, size: { width: Math.max(...xs) + pad - left, height: Math.max(...ys) + pad - top } };
+          const rect = {
+            origin: { x: left, y: top },
+            size: { width: Math.max(...xs) + pad - left, height: Math.max(...ys) + pad - top },
+          };
           const annotation = {
             ...defaults,
             type: PdfAnnotationSubtype.POLYGON,
@@ -172,6 +188,175 @@ function countHandler(base: Handler): Handler {
             flags: defaults.flags ?? ["print"],
           } as unknown as PdfPolygonAnnoObject;
           context.onCommit(annotation);
+        },
+      };
+    },
+  };
+}
+
+/** Stand-ins for the arguments of the cancel call that makes a handler drop a half-drawn shape; none of the handlers reads them. */
+const NO_EVENT = {} as Parameters<NonNullable<ReturnType<Handler["create"]>["onPointerCancel"]>>[1];
+const ORIGIN = { x: 0, y: 0 };
+
+/**
+ * Takes over the live preview of a measurement: the plugin would draw its own thick red shape,
+ * which is replaced by the thin indicator the page overlay draws from the draft store. Also
+ * gives Esc a way in: the registered canceller makes the wrapped handler forget its points, so
+ * nothing is left behind as a ghost. Must sit directly on the plugin handler so it sees the
+ * raw points (a curve's control points, not its sampled spline).
+ */
+function draftedHandler(base: Handler, kind: MeasureToolSpec["kind"], toolId: string): Handler {
+  return {
+    annotationType: base.annotationType,
+    create(context) {
+      const publish: typeof context.onPreview = (state) => {
+        if (!state) {
+          clearMeasureDraft(context.pageIndex);
+          context.onPreview(null);
+          return;
+        }
+        const data = state.data as {
+          linePoints?: { start: Position; end: Position };
+          vertices?: Position[];
+          currentVertex?: Position;
+        };
+        let placed: Position[] = [];
+        let cursor: Position | null = null;
+        if (data.linePoints) {
+          placed = [data.linePoints.start];
+          cursor = data.linePoints.end;
+        } else if (data.vertices && data.currentVertex) {
+          placed = base.annotationType === PdfAnnotationSubtype.POLYGON ? data.vertices : data.vertices.slice(0, -1);
+          cursor = data.currentVertex;
+        }
+        if (placed.length === 0) return;
+        const last = placed[placed.length - 1];
+        setMeasureDraft({
+          pageIndex: context.pageIndex,
+          kind,
+          placed: placed.map(({ x, y }) => ({ x, y })),
+          cursor: cursor ? { x: cursor.x, y: cursor.y } : null,
+          rectangle: false,
+          anchor: { x: last.x, y: last.y },
+        });
+      };
+      const inner = base.create({ ...context, onPreview: publish });
+      return {
+        ...inner,
+        onHandlerActiveEnd(modeId) {
+          inner.onPointerCancel?.(ORIGIN, NO_EVENT, toolId);
+          clearMeasureDraft(context.pageIndex);
+          inner.onHandlerActiveEnd?.(modeId);
+        },
+      };
+    },
+  };
+}
+
+/** A press that moves this far on screen starts a rectangle instead of placing a point. */
+const DRAG_START_PX = 5;
+/** A rectangle with a side shorter than this, in page points, is a slip of the hand, not an area. */
+const MIN_RECTANGLE = 2;
+
+/**
+ * Press, drag, release draws an area as a rectangle, as in Bluebeam; Shift makes it a square. A
+ * press that does not move stays an ordinary click. Not while a polygon is half drawn: then the
+ * press belongs to that polygon.
+ */
+function dragRectangleHandler(base: Handler, kind: MeasureToolSpec["kind"]): Handler {
+  return {
+    annotationType: base.annotationType,
+    create(context) {
+      const inner = base.create(context);
+      let down: Position | null = null;
+      let dragging = false;
+      let swallowClick = false;
+      const reset = () => {
+        down = null;
+        dragging = false;
+      };
+      const clampToPage = (pos: Position): Position => ({
+        x: Math.min(Math.max(pos.x, 0), context.pageSize.width),
+        y: Math.min(Math.max(pos.y, 0), context.pageSize.height),
+      });
+      const polygonInProgress = () => {
+        const draft = getMeasureDraft();
+        return !!draft && draft.pageIndex === context.pageIndex && !draft.rectangle && draft.placed.length > 0;
+      };
+      const commit = (vertices: Position[]) => {
+        const tool = context.getTool();
+        if (!tool) return;
+        const defaults = tool.defaults as Record<string, unknown>;
+        const strokeWidth = typeof defaults.strokeWidth === "number" ? defaults.strokeWidth : 2;
+        const xs = vertices.map((v) => v.x);
+        const ys = vertices.map((v) => v.y);
+        const pad = strokeWidth / 2;
+        const left = Math.min(...xs) - pad;
+        const top = Math.min(...ys) - pad;
+        const rect = {
+          origin: { x: left, y: top },
+          size: { width: Math.max(...xs) + pad - left, height: Math.max(...ys) + pad - top },
+        };
+        context.onCommit({
+          ...defaults,
+          type: PdfAnnotationSubtype.POLYGON,
+          id: crypto.randomUUID(),
+          pageIndex: context.pageIndex,
+          created: new Date(),
+          vertices,
+          rect,
+          flags: defaults.flags ?? ["print"],
+        } as unknown as PdfPolygonAnnoObject);
+      };
+      return {
+        ...inner,
+        onPointerDown(pos, evt) {
+          swallowClick = false;
+          if (polygonInProgress()) return;
+          down = clampToPage(pos);
+          dragging = false;
+          evt.setPointerCapture?.();
+        },
+        onPointerMove(pos, evt, modeId) {
+          if (!down) return inner.onPointerMove?.(pos, evt, modeId);
+          if (!dragging && Math.hypot(pos.x - down.x, pos.y - down.y) * context.scale >= DRAG_START_PX) dragging = true;
+          if (!dragging) return inner.onPointerMove?.(pos, evt, modeId);
+          setMeasureDraft({
+            pageIndex: context.pageIndex,
+            kind,
+            placed: rectangleCorners(down, clampToPage(pos), !!evt.shiftKey),
+            cursor: null,
+            rectangle: true,
+            anchor: null,
+          });
+        },
+        onPointerUp(pos, evt) {
+          if (!down) return;
+          const vertices = dragging ? rectangleCorners(down, clampToPage(pos), !!evt.shiftKey) : null;
+          reset();
+          evt.releasePointerCapture?.();
+          if (!vertices) return;
+          swallowClick = true;
+          clearMeasureDraft(context.pageIndex);
+          const width = Math.abs(vertices[2].x - vertices[0].x);
+          const height = Math.abs(vertices[2].y - vertices[0].y);
+          if (width >= MIN_RECTANGLE && height >= MIN_RECTANGLE) commit(vertices);
+        },
+        onClick(pos, evt, modeId) {
+          if (swallowClick) {
+            swallowClick = false;
+            return;
+          }
+          inner.onClick?.(pos, evt, modeId);
+        },
+        onPointerCancel(pos, evt, modeId) {
+          reset();
+          clearMeasureDraft(context.pageIndex);
+          inner.onPointerCancel?.(pos, evt, modeId);
+        },
+        onHandlerActiveEnd(modeId) {
+          reset();
+          inner.onHandlerActiveEnd?.(modeId);
         },
       };
     },
@@ -192,27 +377,38 @@ function measuredHandler(base: Handler, getPageScale: MeasureScaleLookup): Handl
   };
 }
 
-/** Pulls every pointer position onto the page content; holding Alt places the point exactly where the pointer is. */
-function snappedHandler(base: Handler): Handler {
+/**
+ * Puts every pointer position where the next point should land. Holding Shift keeps it
+ * horizontal or vertical from the previous point; otherwise it is pulled onto the page content,
+ * and holding Alt places it exactly where the pointer is.
+ */
+function snappedHandler(base: Handler, toolId: string): Handler {
   return {
     annotationType: base.annotationType,
     create(context) {
       const inner = base.create(context);
+      registerDraftCanceller(`${context.pageIndex}:${toolId}`, () => inner.onPointerCancel?.(ORIGIN, NO_EVENT, toolId));
       type Event = Parameters<NonNullable<typeof inner.onClick>>[1];
       type Listener = (pos: Position, evt: Event, modeId: string) => void;
-      const snapped = (original: Listener | undefined): Listener | undefined =>
-        original && ((pos, evt, modeId) => original.call(inner, snapPosition(context.pageIndex, pos, evt?.altKey), evt, modeId));
-      const onMove: Listener = (pos, evt, modeId) => {
-        const at = snapPosition(context.pageIndex, pos, evt?.altKey);
-        inner.onPointerMove?.(at, evt, modeId);
+      const place = (pos: Position, evt: Event): Position => {
+        const draft = getMeasureDraft();
+        const anchor = draft?.pageIndex === context.pageIndex ? draft.anchor : null;
+        if (evt?.shiftKey && anchor) return snapPosition(context.pageIndex, orthogonalFrom(anchor, pos), true);
+        return snapPosition(context.pageIndex, pos, evt?.altKey);
       };
+      const placed = (original: Listener | undefined): Listener | undefined =>
+        original && ((pos, evt, modeId) => original.call(inner, place(pos, evt), evt, modeId));
       return {
         ...inner,
-        onPointerDown: snapped(inner.onPointerDown),
-        onPointerUp: snapped(inner.onPointerUp),
-        onPointerMove: onMove,
-        onClick: snapped(inner.onClick),
-        onDoubleClick: snapped(inner.onDoubleClick),
+        onPointerDown: placed(inner.onPointerDown),
+        onPointerUp: placed(inner.onPointerUp),
+        onPointerMove: placed(inner.onPointerMove) ?? ((pos, evt) => void place(pos, evt)),
+        onClick: placed(inner.onClick),
+        onDoubleClick: placed(inner.onDoubleClick),
+        onPointerLeave(pos, evt, modeId) {
+          clearSnapMarker();
+          inner.onPointerLeave?.(pos, evt, modeId);
+        },
         onHandlerActiveEnd(modeId) {
           clearSnapMarker();
           inner.onHandlerActiveEnd?.(modeId);
@@ -226,7 +422,10 @@ export type MeasureScaleLookup = (pageIndex: number) => PageScale | null;
 
 function buildTool(spec: MeasureToolSpec, base: AnnotationTool, getPageScale: MeasureScaleLookup): AnnotationTool {
   const baseHandler = base.pointerHandler as Handler;
-  let handler = spec.kind === "length" ? clickToClickLineHandler(baseHandler) : baseHandler;
+  const drafted = spec.kind === "count" ? baseHandler : draftedHandler(baseHandler, spec.kind, spec.id);
+  const isLine = spec.kind === "length" || spec.kind === "line";
+  let handler = isLine ? clickToClickLineHandler(drafted) : drafted;
+  if (spec.kind === "area" || spec.kind === "volume") handler = dragRectangleHandler(handler, spec.kind);
   if (spec.kind === "curve") handler = curveHandler(handler);
   if (spec.kind === "angle") handler = angleHandler(handler);
   if (spec.kind === "count") handler = countHandler(handler);
@@ -237,12 +436,12 @@ function buildTool(spec: MeasureToolSpec, base: AnnotationTool, getPageScale: Me
     labelKey: undefined,
     matchScore: matchScoreFor(spec),
     defaults: defaultsFor(spec),
-    interaction: { ...base.interaction, cursor: "crosshair" },
+    interaction: { ...base.interaction, cursor: "none" },
     // Vector, not the appearance stream: these tools also claim foreign takeoff markups, often
     // hundreds per page, and the plugin re-rasterises every appearance at each zoom step.
     behavior: { deactivateToolAfterCreate: false, selectAfterCreate: true, useAppearanceStream: false },
     clickBehavior: undefined,
-    pointerHandler: snappedHandler(measuredHandler(handler, getPageScale)),
+    pointerHandler: snappedHandler(measuredHandler(handler, getPageScale), spec.id),
   };
 }
 

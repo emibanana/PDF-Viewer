@@ -172,7 +172,7 @@ export function angleAt(a: MarkupPoint, vertex: MarkupPoint, b: MarkupPoint): nu
 }
 
 function geometryOf(annotation: MarkupAnnotation, kind: MarkupKind): MarkupPoint[] {
-  if (kind === "length") {
+  if (kind === "length" || kind === "line") {
     if (annotation.linePoints) return [annotation.linePoints.start, annotation.linePoints.end];
     return annotation.vertices?.slice(0, 2) ?? [];
   }
@@ -218,6 +218,7 @@ export function computeMeasurement(annotation: MarkupAnnotation, scale: MeasureS
 export function primaryValue(measurement: Measurement): { value: number; quantity: Quantity } | null {
   switch (measurement.kind) {
     case "length":
+    case "line":
     case "polylength":
     case "curve":
       return measurement.length === undefined ? null : { value: measurement.length, quantity: "length" };

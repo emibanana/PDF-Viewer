@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { Button } from "@editor/ui/Button";
+import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon, type IconName } from "@editor/ui/Icon";
+import { Tooltip } from "@editor/ui/Tooltip";
 import { CLOUD_TOOL_SPECS, type CloudToolId } from "@editor/services/markups/cloudModel";
 import { MEASURE_TOOL_SPECS, type MarkupKind } from "@editor/services/markups/markupModel";
 import { useCalibration } from "@editor/services/markups/calibrateStore";
@@ -9,20 +10,29 @@ import type { SnapKind } from "@editor/services/markups/snapGeometry";
 import { useMeasureActions } from "@editor/components/viewer/markups/useMeasureActions";
 
 const TOOL_ICONS: Record<MarkupKind, IconName> = {
-  length: "ruler",
+  length: "ruler-dimension-line",
+  line: "slash",
   polylength: "route",
   curve: "spline",
   area: "square-dashed",
-  wall: "layers",
-  volume: "boxes",
-  angle: "triangle",
+  wall: "brick-wall",
+  volume: "cuboid",
+  angle: "triangle-right",
   count: "check",
+};
+
+const CLOUD_ICONS: Record<CloudToolId, IconName> = {
+  cloudRectangle: "cloud",
+  cloudEllipse: "circle-dashed",
+  cloudPolygon: "pentagon",
+  cloudPlus: "sticky-note",
 };
 
 export function useToolLabels(): Record<MarkupKind, string> {
   const { t } = useTranslation();
   return {
     length: t("markups.tools.length", "Length"),
+    line: t("markups.tools.line", "Line"),
     polylength: t("markups.tools.polylength", "Polylength"),
     curve: t("markups.tools.curve", "Curve"),
     area: t("markups.tools.area", "Area"),
@@ -34,6 +44,47 @@ export function useToolLabels(): Record<MarkupKind, string> {
 }
 
 const SNAP_KIND_ORDER: readonly SnapKind[] = ["endpoint", "midpoint", "intersection", "nearest"];
+
+/** The marker's own shapes, so the button says which point it switches. */
+const SNAP_ICONS: Record<SnapKind, IconName> = {
+  endpoint: "square",
+  midpoint: "triangle",
+  intersection: "x",
+  nearest: "hourglass",
+};
+
+/** An icon-only toggle whose name shows on hover and is read out by screen readers. */
+function ToolButton({
+  icon,
+  label,
+  pressed,
+  disabled,
+  onClick,
+  testId,
+}: {
+  icon: IconName;
+  label: string;
+  pressed: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  testId: string;
+}) {
+  return (
+    <Tooltip content={label}>
+      <ActionIcon
+        variant={pressed ? "primary" : "tertiary"}
+        size="sm"
+        aria-label={label}
+        aria-pressed={pressed}
+        disabled={disabled}
+        onClick={onClick}
+        data-testid={testId}
+      >
+        <Icon name={icon} size="1.1rem" />
+      </ActionIcon>
+    </Tooltip>
+  );
+}
 
 /** The snap switch and which kinds of point it pulls to. */
 function SnapControls() {
@@ -47,36 +98,35 @@ function SnapControls() {
     nearest: t("markups.snap.nearest", "Nearest"),
   };
   return (
-    <div className="markups-dock__tools" role="group" aria-label={t("markups.snap.title", "Snap")} data-testid="markups-snap">
-      <Button
-        size="sm"
-        variant={enabled ? "primary" : "secondary"}
-        leftSection={<Icon name="scan" size="1rem" />}
-        aria-pressed={enabled}
-        title={t("markups.snap.hint", "Pull points onto the drawing's lines. Hold Alt to place a point freely.")}
+    <div
+      className="measure-toolbar__group"
+      role="group"
+      aria-label={t("markups.snap.title", "Snap")}
+      data-testid="markups-snap"
+    >
+      <ToolButton
+        icon="magnet"
+        label={t("markups.snap.hint", "Pull points onto the drawing's lines. Hold Alt to place a point freely.")}
+        pressed={enabled}
         onClick={toggleSnap}
-        data-testid="markups-snap-toggle"
-      >
-        {t("markups.snap.title", "Snap")}
-      </Button>
+        testId="markups-snap-toggle"
+      />
       {SNAP_KIND_ORDER.map((kind) => (
-        <Button
+        <ToolButton
           key={kind}
-          size="sm"
-          variant={enabled && modes[kind] ? "primary" : "secondary"}
+          icon={SNAP_ICONS[kind]}
+          label={labels[kind]}
+          pressed={enabled && modes[kind]}
           disabled={!enabled}
-          aria-pressed={modes[kind]}
           onClick={() => toggleSnapMode(kind)}
-          data-testid={`markups-snap-${kind}`}
-        >
-          {labels[kind]}
-        </Button>
+          testId={`markups-snap-${kind}`}
+        />
       ))}
     </div>
   );
 }
 
-/** The measurement tools. A tool stays armed after each markup; Esc stops it. */
+/** The measurement tools. A tool stays armed after each markup; Esc abandons the one being drawn, then stops the tool. */
 export function MeasureToolbar() {
   const { t } = useTranslation();
   const labels = useToolLabels();
@@ -92,39 +142,36 @@ export function MeasureToolbar() {
   const hint = calibrating
     ? t("markups.calibrate.hint", "Click two points a known distance apart. Esc cancels.")
     : armedToolId
-      ? t("markups.props.armedHint", "Click to place points. Double-click or Enter finishes. Esc stops the tool.")
+      ? t(
+          "markups.props.armedHint",
+          "Click to place points, or drag to draw an area as a rectangle. Hold Shift to keep a line horizontal or vertical. Double-click or Enter finishes. Esc cancels the shape, then stops the tool.",
+        )
       : null;
 
   return (
-    <section className="markups-section" data-testid="markups-measure-toolbar">
-      <div className="markups-dock__tools">
+    <section className="markups-section measure-toolbar" data-testid="markups-measure-toolbar">
+      <div className="measure-toolbar__group" role="group" aria-label={t("markups.tools.measure", "Measure")}>
         {MEASURE_TOOL_SPECS.map((spec) => (
-          <Button
+          <ToolButton
             key={spec.id}
-            size="sm"
-            variant={armedToolId === spec.id ? "primary" : "secondary"}
-            leftSection={<Icon name={TOOL_ICONS[spec.kind]} size="1rem" />}
-            aria-pressed={armedToolId === spec.id}
+            icon={TOOL_ICONS[spec.kind]}
+            label={labels[spec.kind]}
+            pressed={armedToolId === spec.id}
             onClick={() => armTool(armedToolId === spec.id ? null : spec.id)}
-            data-testid={`markups-tool-${spec.kind}`}
-          >
-            {labels[spec.kind]}
-          </Button>
+            testId={`markups-tool-${spec.kind}`}
+          />
         ))}
       </div>
-      <div className="markups-dock__tools" role="group" aria-label={t("markups.tools.clouds", "Clouds")}>
+      <div className="measure-toolbar__group" role="group" aria-label={t("markups.tools.clouds", "Clouds")}>
         {CLOUD_TOOL_SPECS.map((spec) => (
-          <Button
+          <ToolButton
             key={spec.id}
-            size="sm"
-            variant={armedToolId === spec.id ? "primary" : "secondary"}
-            leftSection={<Icon name="cloud" size="1rem" />}
-            aria-pressed={armedToolId === spec.id}
+            icon={CLOUD_ICONS[spec.id]}
+            label={cloudLabels[spec.id]}
+            pressed={armedToolId === spec.id}
             onClick={() => armTool(armedToolId === spec.id ? null : spec.id)}
-            data-testid={`markups-tool-${spec.id}`}
-          >
-            {cloudLabels[spec.id]}
-          </Button>
+            testId={`markups-tool-${spec.id}`}
+          />
         ))}
       </div>
       <SnapControls />

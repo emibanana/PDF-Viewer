@@ -8,6 +8,7 @@ import { useMeasureToolInteraction } from "@editor/components/viewer/markups/use
 import { curveHandleCss, curveHandleIndices } from "@editor/services/markups/curveEditing";
 import { labelAnchor, readableTextColor } from "@editor/services/markups/labelPlacement";
 import { markupKindOf, readMarkupCustom } from "@editor/services/markups/markupModel";
+import { draftShape, useMeasureDraft } from "@editor/services/markups/measureDraft";
 import { DEFAULT_PRECISION, computeMeasurement, formatPrimary } from "@editor/services/markups/measureMath";
 import { normalizeTurns } from "@editor/services/markups/pageGeometry";
 import { useActiveFileKey, usePageScale } from "@editor/services/markups/pageScaleStore";
@@ -23,6 +24,47 @@ interface PlacedLabel {
   /** Page pixels at the current zoom, in the page's unrotated space. */
   x: number;
   y: number;
+}
+
+function MeasureDraftOverlay({ pageIndex, zoom, turns }: { pageIndex: number; zoom: number; turns: number }) {
+  const draft = useMeasureDraft();
+  const pageScale = usePageScale(useActiveFileKey(), pageIndex);
+  const shape = useMemo(
+    () =>
+      draft?.pageIndex === pageIndex
+        ? draftShape(draft, pageScale?.scale ?? null, pageScale?.precision ?? DEFAULT_PRECISION)
+        : null,
+    [draft, pageIndex, pageScale],
+  );
+  if (!shape) return null;
+  const px = (point: { x: number; y: number }) => `${point.x * zoom},${point.y * zoom}`;
+  return (
+    <div className="measure-draft" data-testid="measure-draft" aria-hidden>
+      <svg className="measure-draft__svg">
+        <polyline className="measure-draft__line" points={shape.path.map(px).join(" ")} />
+        {shape.closing && (
+          <polyline
+            className="measure-draft__line measure-draft__line--dotted"
+            data-testid="measure-draft-closing"
+            points={shape.closing.map(px).join(" ")}
+          />
+        )}
+      </svg>
+      {shape.text && shape.textAt && (
+        <span
+          className="measure-draft__text"
+          data-testid="measure-draft-text"
+          style={{
+            left: shape.textAt.x * zoom,
+            top: shape.textAt.y * zoom,
+            transform: `translate(-50%, -50%) rotate(${-turns * 90}deg)`,
+          }}
+        >
+          {shape.text}
+        </span>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -104,6 +146,7 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
           ))}
         </div>
       )}
+      <MeasureDraftOverlay pageIndex={pageIndex} zoom={zoom} turns={turns} />
       <CalibrateOverlay documentId={documentId} pageIndex={pageIndex} />
       <SnapMarkerLayer documentId={documentId} pageIndex={pageIndex} />
       <ImageCropOverlay documentId={documentId} pageIndex={pageIndex} />

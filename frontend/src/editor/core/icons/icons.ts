@@ -354,6 +354,13 @@ import X from "lucide-static/icons/x.svg?react";
 import Zap from "lucide-static/icons/zap.svg?react";
 import ZoomIn from "lucide-static/icons/zoom-in.svg?react";
 import ZoomOut from "lucide-static/icons/zoom-out.svg?react";
+import RulerDimensionLine from "lucide-static/icons/ruler-dimension-line.svg?react";
+import Pentagon from "lucide-static/icons/pentagon.svg?react";
+import BrickWall from "lucide-static/icons/brick-wall.svg?react";
+import Cuboid from "lucide-static/icons/cuboid.svg?react";
+import TriangleRight from "lucide-static/icons/triangle-right.svg?react";
+import Magnet from "lucide-static/icons/magnet.svg?react";
+import Hourglass from "lucide-static/icons/hourglass.svg?react";
 
 import AnnotationOff from "@editor/icons/svg/stirling/annotation-off.svg?react";
 import Api from "@editor/icons/svg/stirling/api.svg?react";
@@ -608,6 +615,13 @@ export const ICONS = {
   keyboard: { Component: Keyboard, kind: "lucide" },
   landmark: { Component: Landmark, kind: "lucide" },
   laptop: { Component: Laptop, kind: "lucide" },
+  "ruler-dimension-line": { Component: RulerDimensionLine, kind: "lucide" },
+  pentagon: { Component: Pentagon, kind: "lucide" },
+  "brick-wall": { Component: BrickWall, kind: "lucide" },
+  cuboid: { Component: Cuboid, kind: "lucide" },
+  "triangle-right": { Component: TriangleRight, kind: "lucide" },
+  magnet: { Component: Magnet, kind: "lucide" },
+  hourglass: { Component: Hourglass, kind: "lucide" },
   layers: { Component: Layers, kind: "lucide" },
   "layers-minus": { Component: LayersMinus, kind: "lucide" },
   "layout-dashboard": { Component: LayoutDashboard, kind: "lucide" },

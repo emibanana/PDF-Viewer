@@ -6,6 +6,7 @@ describe("tool specs", () => {
   it("maps the tools to the subtypes and intents of the plan", () => {
     expect(MEASURE_TOOL_SPECS.map(({ id, subtype, intent }) => [id, subtype, intent])).toEqual([
       ["measureLength", PdfAnnotationSubtype.LINE, "LineDimension"],
+      ["measureLine", PdfAnnotationSubtype.LINE, "LineDimension"],
       ["measurePolylength", PdfAnnotationSubtype.POLYLINE, "PolyLineDimension"],
       ["measureCurve", PdfAnnotationSubtype.POLYLINE, "PolyLineDimension"],
       ["measureArea", PdfAnnotationSubtype.POLYGON, "PolygonDimension"],

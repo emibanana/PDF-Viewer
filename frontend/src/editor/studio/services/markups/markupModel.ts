@@ -1,10 +1,11 @@
 import { PdfAnnotationSubtype } from "@embedpdf/models";
 
-export const MARKUP_KINDS = ["length", "polylength", "curve", "area", "wall", "volume", "angle", "count"] as const;
+export const MARKUP_KINDS = ["length", "line", "polylength", "curve", "area", "wall", "volume", "angle", "count"] as const;
 export type MarkupKind = (typeof MARKUP_KINDS)[number];
 
 export type MeasureToolId =
   | "measureLength"
+  | "measureLine"
   | "measurePolylength"
   | "measureCurve"
   | "measureArea"
@@ -30,6 +31,13 @@ export const MEASURE_TOOL_SPECS: readonly MeasureToolSpec[] = [
     subtype: PdfAnnotationSubtype.LINE,
     intent: "LineDimension",
     subject: "Length",
+  },
+  {
+    id: "measureLine",
+    kind: "line",
+    subtype: PdfAnnotationSubtype.LINE,
+    intent: "LineDimension",
+    subject: "Line",
   },
   {
     id: "measurePolylength",

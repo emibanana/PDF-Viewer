@@ -107,13 +107,13 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 
 | Feature | From | Us | Notes |
 | --- | --- | --- | --- |
-| Show the values of measurements made in Revu | Revu | ✅ | Length, polylength, area, angle and count read from `/IT`, `/Measure` and `/VP`, and written back the way Revu writes them |
+| Show the values of measurements made in Revu | Revu | ✅ | Length, polylength, area, angle and count read from `/IT`, `/Measure` and `/VP`, and written back the way Revu writes them. Revu callouts (FreeText with a leader and no `/RD`) are drawn from their appearance stream, so box, fill and text match Revu |
 | Calibrate scale per page, preset scales, viewports with their own scale | Revu (Acrobat basic) | 🟡 | Calibrate on a known length, presets and typed ratios per page or all pages; region viewports are read but not drawn |
-| Length, polylength, perimeter, area | Both | ✅ | Acrobat has distance, perimeter and area only |
+| Length (dimension line with arrowheads), line, polylength, curve, perimeter, area | Both | ✅ | Acrobat has distance, perimeter and area only. Length is Revu's dimension line; Line is the plain line with a value. While drawing, a thin indicator line shows the live value (the closing side of an unenclosed area is dotted) and becomes the markup on completion. Drag with Area or Volume draws a rectangle (Shift: square); Shift keeps other points horizontal or vertical; Esc cancels the shape in progress, a second Esc stops the tool. Open: Revu's leader lines and caption on a Length |
 | Area with cutouts, volume (depth), radius, angle, diameter | Revu | 🟡 | Volume, wall height and angle are in; cutouts, radius and diameter are not |
 | Count tool with symbols | Revu | 🟡 | Checkmark count, totalled per page and subject; other symbols are not |
 | Measurement totals in the Markups List; export quantities | Revu | 🟡 | Totals and CSV export work; angle and count have no column yet |
-| Snap measuring and calibration to PDF content (endpoints, midpoints, intersections, nearest point on a line), with a snap marker and a toggle | Revu | ✅ | Reads the page's vector paths with pdf.js, cached per page; applies to every measure tool and to Calibrate. Snap toggle and per-kind switches in the Measure panel; hold Alt to place a point freely. Scanned pages have no vector lines to snap to |
+| Snap measuring and calibration to PDF content (endpoints, midpoints, intersections, nearest point on a line), with a snap marker and a toggle | Revu | ✅ | Reads the page's vector paths with pdf.js, cached per page; applies to every measure tool and to Calibrate. Snap toggle and per-kind switches in the Measure panel (icon buttons with hover names); hold Alt to place a point freely. The cursor is a Revu-style crosshair across the page with a glyph on the next point. Scanned pages have no vector lines to snap to |
 | Spaces: named regions that group markups (rooms, zones) | Revu | P4 | |
 | Sketch to scale (draw by typed length and angle) | Revu | P4 | |
 | Dynamic Fill (flood-fill an area to measure it) | Revu | P6 | Raster fill in a worker |

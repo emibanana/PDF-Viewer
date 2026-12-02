@@ -3,13 +3,25 @@ import { useAnnotationCapability } from "@embedpdf/plugin-annotation/react";
 import { useScrollCapability } from "@embedpdf/plugin-scroll/react";
 import { useAllFiles } from "@editor/contexts/FileContext";
 import { getFormFillFileId, isStirlingFile } from "@editor/types/fileContext";
+import { registerCalloutAppearanceTool } from "@editor/components/viewer/markups/calloutTool";
 import { registerCloudTools } from "@editor/components/viewer/markups/cloudTools";
 import { registerMeasureTools } from "@editor/components/viewer/markups/measureTools";
 import { bindAnnotationBridge } from "@editor/services/markups/annotationBridge";
-import { copySelectedMarkups, cutSelectedMarkups, hasMarkupClipboard, pasteMarkups } from "@editor/services/markups/markupClipboard";
-import { bindMarkupController, disarmTool, getMarkupSelection, isMeasureToolArmed } from "@editor/services/markups/markupController";
+import {
+  copySelectedMarkups,
+  cutSelectedMarkups,
+  hasMarkupClipboard,
+  pasteMarkups,
+} from "@editor/services/markups/markupClipboard";
+import {
+  bindMarkupController,
+  disarmTool,
+  getMarkupSelection,
+  isMeasureToolArmed,
+} from "@editor/services/markups/markupController";
 import { attachMarkupSync, attachMarkupUiSync } from "@editor/services/markups/markupSync";
 import { getMarkupsUiState } from "@editor/services/markups/markupsUiStore";
+import { cancelMeasureDraft } from "@editor/services/markups/measureDraft";
 import { setSnapSource } from "@editor/services/markups/snapStore";
 import { applyStoredToolDefaults } from "@editor/services/markups/toolDefaults";
 import {
@@ -45,9 +57,10 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 /**
- * Registers the six measurement tools, keeps `/Contents` in step with the geometry and page
+ * Registers the measurement tools, keeps `/Contents` in step with the geometry and page
  * scale, mirrors selection and the armed tool into the markups UI store, and binds the
- * controller the panels use. Esc disarms a measurement tool.
+ * controller the panels use. Esc abandons the measurement being drawn; with none in progress it
+ * disarms the tool.
  */
 export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
   const { provides: annotation } = useAnnotationCapability();
@@ -70,6 +83,7 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
     if (!enabled || !annotation) return undefined;
     registerMeasureTools(annotation, (pageIndex) => getPageScale(getActiveFileKey(), pageIndex));
     registerCloudTools(annotation);
+    registerCalloutAppearanceTool(annotation);
     bindAnnotationBridge(annotation);
     applyStoredToolDefaults();
     const stopSync = attachMarkupSync(annotation);
@@ -78,6 +92,7 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTypingTarget(event.target)) return;
       if (event.key === "Escape") {
+        if (cancelMeasureDraft()) return;
         if (isMeasureToolArmed(getMarkupsUiState().armedToolId)) disarmTool();
         return;
       }

@@ -23,6 +23,6 @@ export function isEnterConsumer(target: EventTarget | null): boolean {
 export function enterFinishesShape(toolId: string | null, event: KeyLike): boolean {
   if (event.key !== "Enter" || event.ctrlKey || event.altKey || event.metaKey) return false;
   const spec = toolId ? measureSpecForToolId(toolId) : undefined;
-  if (!spec || spec.kind === "length") return false;
+  if (!spec || spec.kind === "length" || spec.kind === "line") return false;
   return !isEnterConsumer(event.target);
 }
