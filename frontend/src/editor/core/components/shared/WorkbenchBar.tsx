@@ -22,6 +22,7 @@ import { WorkbenchBarButtonConfig, WorkbenchBarRenderContext, WorkbenchBarSectio
 import WorkbenchBarDesktopActions from "@editor/components/shared/workbenchBar/WorkbenchBarDesktopActions";
 import WorkbenchBarMobileActions from "@editor/components/shared/workbenchBar/WorkbenchBarMobileActions";
 import WorkbenchBarToolbarHandle from "@editor/components/shared/workbenchBar/WorkbenchBarToolbarHandle";
+import OverflowToolbar, { type OverflowItem } from "@editor/components/shared/workbenchBar/OverflowToolbar";
 import { renderWithTooltip } from "@editor/components/shared/workbenchBar/workbenchBarTooltip";
 import { WorkbenchBarActionsProps } from "@editor/components/shared/workbenchBar/types";
 import { useIsMobile, useIsPhone } from "@editor/hooks/useIsMobile";
@@ -32,6 +33,13 @@ import { useSaveButton } from "@editor/components/shared/workbenchBar/useSaveBut
 import { useCloseViewerDocument } from "@editor/components/viewer/useCloseViewerDocument";
 
 const SECTION_ORDER: WorkbenchBarSection[] = ["top", "middle", "bottom"];
+
+/** The narrowest the search may get before the tool icons give way to it. */
+const MIN_SEARCH_SINGLE_ROW = 176;
+/** Room kept for the "…" button that holds the folded tool icons. */
+const OVERFLOW_TRIGGER_RESERVE = 32;
+/** Below this bar width the file actions fold into one menu, like a phone's. */
+const COMPACT_GLOBALS_WIDTH = 520;
 
 interface WorkbenchBarProps {
   currentView: WorkbenchType;
@@ -52,6 +60,7 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   // Below this width the rail, and the bell it carries, is hidden.
   const isPhone = useIsPhone();
   const [mobileToolsExpanded, setMobileToolsExpanded] = useState(false);
+  const [compactGlobals, setCompactGlobals] = useState(false);
 
   const { actions: fileActions } = useFileActions();
   const { files: activeFiles } = useAllFiles();
@@ -215,12 +224,15 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
       const globalsEl = bar.querySelector<HTMLElement>(".workbench-bar-globals");
       const viewsWidth = viewsEl?.offsetWidth ?? 0;
       const globalsWidth = globalsEl?.offsetWidth ?? 0;
-      // The tool icons share the single row, so they take room from the search.
-      const toolsWidth = bar.dataset.singleRow === "true" ? (bar.querySelector<HTMLElement>(".workbench-bar-center")?.offsetWidth ?? 0) : 0;
+      const singleRowBar = bar.dataset.singleRow === "true";
       // clientWidth minus the side clusters, the bar's 16px h-padding and
-      // the column gaps flanking the search.
-      const available = bar.clientWidth - viewsWidth - globalsWidth - toolsWidth - 16 - 16 - (toolsWidth ? 8 : 0);
-      const wrapped = available < MIN_SEARCH_WIDTH;
+      // the column gaps flanking the search. The tool icons share a single row
+      // but fold into their "…" menu, so only that trigger is reserved for them.
+      const reserved = singleRowBar ? OVERFLOW_TRIGGER_RESERVE : 0;
+      const available = bar.clientWidth - viewsWidth - globalsWidth - reserved - 16 - 16;
+      const wrapped = available < (singleRowBar ? MIN_SEARCH_SINGLE_ROW : MIN_SEARCH_WIDTH);
+      const compact = bar.clientWidth < COMPACT_GLOBALS_WIDTH;
+      setCompactGlobals((prev) => (prev === compact ? prev : compact));
       bar.dataset.wrapped = String(wrapped);
       // Centre the search on the bar rather than its slot — clamped to the
       // slot's spare width, because the shift is a transform (no layout) and
@@ -236,10 +248,8 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
     ro.observe(bar);
     const viewsEl = bar.querySelector<HTMLElement>(".workbench-bar-views");
     const globalsEl = bar.querySelector<HTMLElement>(".workbench-bar-globals");
-    const toolsEl = bar.querySelector<HTMLElement>(".workbench-bar-center");
     if (viewsEl) ro.observe(viewsEl);
     if (globalsEl) ro.observe(globalsEl);
-    if (toolsEl) ro.observe(toolsEl);
     measure();
     return () => ro.disconnect();
   }, [strip.enabled, singleRow]);
@@ -296,14 +306,32 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
     </>
   );
 
+  // One flat, ordered list for the single row's overflow menu: the same controls
+  // as the lanes, with the section breaks as dividers.
+  const overflowItems = useMemo<OverflowItem[]>(() => {
+    if (!singleRow) return [];
+    const toItem = (btn: WorkbenchBarButtonConfig): OverflowItem[] => {
+      const node = renderButton(btn);
+      return node ? [{ id: btn.id, node, active: Boolean(btn.active) }] : [];
+    };
+    const out: OverflowItem[] = rowStartButtons.flatMap(toItem);
+    sectionsWithButtons.forEach(({ section, buttons: sectionButtons }) => {
+      out.push({ id: `divider-${section}`, divider: true });
+      out.push(...sectionButtons.flatMap(toItem));
+    });
+    return out;
+  }, [singleRow, renderButton, rowStartButtons, sectionsWithButtons]);
+
   // Tool buttons - second row, only rendered when buttons exist.
-  const toolRow =
-    sectionsWithButtons.length > 0 || rowStartButtons.length > 0 || (rowEndButtons.length > 0 && !singleRow) ? (
-      <div className={`workbench-bar-center${isMobile && mobileToolsExpanded ? " workbench-bar-center--expanded" : ""}`}>
-        {isMobile ? lanes : <div className="workbench-bar-lanes">{lanes}</div>}
-        <WorkbenchBarToolbarHandle isMobile={isMobile} expanded={mobileToolsExpanded} onToggleExpanded={toggleMobileTools} />
-      </div>
-    ) : null;
+  const hasToolButtons = sectionsWithButtons.length > 0 || rowStartButtons.length > 0;
+  const toolRow = singleRow ? (
+    hasToolButtons ? <OverflowToolbar className="workbench-bar-center" items={overflowItems} /> : null
+  ) : sectionsWithButtons.length > 0 || rowStartButtons.length > 0 || rowEndButtons.length > 0 ? (
+    <div className={`workbench-bar-center${isMobile && mobileToolsExpanded ? " workbench-bar-center--expanded" : ""}`}>
+      {isMobile ? lanes : <div className="workbench-bar-lanes">{lanes}</div>}
+      <WorkbenchBarToolbarHandle isMobile={isMobile} expanded={mobileToolsExpanded} onToggleExpanded={toggleMobileTools} />
+    </div>
+  ) : null;
 
   // Right: global buttons - export group left, close anchored right.
   const globalsCluster = (
@@ -322,7 +350,7 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
       {/* Share (viewer only; opens the same modal as My Files "Manage sharing") */}
       {currentView === "viewer" && sharingEnabled && <ViewerShareButton disabled={actionsDisabled} />}
 
-      {isMobile ? (
+      {isMobile || compactGlobals ? (
         <WorkbenchBarMobileActions {...globalActionProps} />
       ) : (
         <WorkbenchBarDesktopActions {...globalActionProps} enforcingProgress={enforcingProgress} />

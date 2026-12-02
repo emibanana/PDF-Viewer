@@ -139,23 +139,30 @@
 }
 
 /* Single row (desktop): the tool icons sit between the search and the file
-   actions instead of on a row of their own. Crowded, they drop back below. */
+   actions instead of on a row of their own. The row is an OverflowToolbar: its
+   flex-basis is the icons' natural width (--overflow-natural) and it shrinks
+   only once the search is at its minimum, folding what does not fit into "...".
+   Too narrow even for that, the tools drop back below on a row of their own. */
+/* A wrapping line would break before the tools got a chance to shrink. */
+.workbench-bar[data-single-row="true"]:not([data-wrapped="true"]) {
+  flex-wrap: nowrap;
+}
+.workbench-bar[data-single-row="true"] .workbench-bar-search {
+  min-width: 11rem;
+}
+.workbench-bar[data-single-row="true"][data-wrapped="true"] .workbench-bar-search {
+  min-width: 0;
+}
 .workbench-bar[data-single-row="true"] .workbench-bar-center {
   order: 3;
-  flex: 0 0 auto;
+  flex: 0 1 var(--overflow-natural, auto);
+  /* Never narrower than the "..." trigger, so folded controls stay reachable. */
+  min-width: 26px;
   max-width: none;
   margin-inline: 0;
   padding: 0;
   border-top: none;
   height: 38px;
-}
-.workbench-bar[data-single-row="true"] .workbench-bar-lanes {
-  display: flex;
-  column-gap: 2px;
-}
-.workbench-bar[data-single-row="true"] .workbench-bar-lanes > .workbench-bar-row-start,
-.workbench-bar[data-single-row="true"] .workbench-bar-lanes > .workbench-bar-center-scroll {
-  display: contents;
 }
 .workbench-bar[data-single-row="true"] .workbench-bar-globals {
   order: 4;
@@ -173,6 +180,41 @@
 .workbench-bar[data-single-row="true"][data-wrapped="true"] .workbench-bar-globals {
   order: 2;
   margin-left: auto;
+}
+
+/* ---- Overflow toolbar ---- */
+.workbench-bar-overflow {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.workbench-bar-overflow-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  /* Holds the row to the width the toolbar measured, so a control that has
+     just been folded away cannot widen it before the next measurement. */
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.workbench-bar-overflow-item,
+.workbench-bar-overflow-more {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Folded controls, laid out as a compact wrapped palette. */
+.workbench-bar-overflow-dropdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 16rem;
+  padding: 6px;
 }
 
 /* Edge groups in equal outer columns keep the lanes centred on the row
