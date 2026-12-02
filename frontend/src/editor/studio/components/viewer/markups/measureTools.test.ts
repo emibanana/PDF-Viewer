@@ -64,11 +64,12 @@ describe("registerMeasureTools", () => {
     for (const spec of MEASURE_TOOL_SPECS) {
       const tool = registry.getTool(spec.id) as unknown as {
         defaults: { type: number; intent: string; subject: string; custom: { markup: { kind: string } } };
-        behavior: { deactivateToolAfterCreate: boolean };
+        behavior: { deactivateToolAfterCreate: boolean; useAppearanceStream: boolean };
       };
       expect(tool.defaults).toMatchObject({ type: spec.subtype, intent: spec.intent, subject: spec.subject });
       expect(tool.defaults.custom.markup.kind).toBe(spec.kind);
       expect(tool.behavior.deactivateToolAfterCreate).toBe(false);
+      expect(tool.behavior.useAppearanceStream).toBe(false);
     }
     registerMeasureTools(registry, () => null);
     expect(registry.addTool).toHaveBeenCalledTimes(MEASURE_TOOL_SPECS.length);

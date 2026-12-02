@@ -1,0 +1,78 @@
+import { useSyncExternalStore } from "react";
+
+export type SplitPane = "main" | "split";
+
+export interface SplitViewState {
+  open: boolean;
+  /** The workbench file shown in the second pane; null picks the first open file that is not the viewer's. */
+  fileId: string | null;
+  /** Scrolling either pane moves the other to the same page and position. */
+  sync: boolean;
+  /** The pane the reader last pointed at: the bar's controls act on it while the panes are not linked. */
+  activePane: SplitPane;
+  /** The second pane's zoom as a multiple of fitting its width. */
+  zoom: number;
+  /** Rotation the second pane adds to its pages, in degrees. */
+  rotation: number;
+  /** What the second pane is showing, for the bar's readouts. `percent` is the drawn width over the page's own. */
+  page: number;
+  pageCount: number;
+  percent: number;
+}
+
+export const MIN_SPLIT_ZOOM = 0.25;
+export const MAX_SPLIT_ZOOM = 8;
+const ZOOM_STEP = 1.2;
+
+const PANE_DEFAULTS = { zoom: 1, rotation: 0, page: 1, pageCount: 0, percent: 100 };
+
+let state: SplitViewState = { open: false, fileId: null, sync: true, activePane: "main", ...PANE_DEFAULTS };
+const listeners = new Set<() => void>();
+
+function update(patch: Partial<SplitViewState>): void {
+  state = { ...state, ...patch };
+  for (const listener of [...listeners]) listener();
+}
+
+const clampZoom = (zoom: number) => Math.min(Math.max(zoom, MIN_SPLIT_ZOOM), MAX_SPLIT_ZOOM);
+
+export function getSplitViewState(): SplitViewState {
+  return state;
+}
+
+export function useSplitView(): SplitViewState {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    getSplitViewState,
+    getSplitViewState,
+  );
+}
+
+export const openSplitView = () => update({ open: true });
+export const closeSplitView = () => update({ open: false, activePane: "main", ...PANE_DEFAULTS });
+export const toggleSplitView = () => (state.open ? closeSplitView() : openSplitView());
+export const setSplitFile = (fileId: string | null) => update({ fileId, page: 1, pageCount: 0 });
+export const setSplitSync = (sync: boolean) => update({ sync });
+export const setSplitActivePane = (activePane: SplitPane) => {
+  if (activePane !== state.activePane) update({ activePane });
+};
+
+export const zoomSplitIn = () => update({ zoom: clampZoom(state.zoom * ZOOM_STEP) });
+export const zoomSplitOut = () => update({ zoom: clampZoom(state.zoom / ZOOM_STEP) });
+export const resetSplitZoom = () => update({ zoom: 1 });
+/** Zoom so the pages are drawn at `percent` of their own width. */
+export const setSplitPercent = (percent: number) => {
+  if (state.percent > 0) update({ zoom: clampZoom((state.zoom * percent) / state.percent) });
+};
+export const rotateSplit = (degrees: number) => update({ rotation: (((state.rotation + degrees) % 360) + 360) % 360 });
+
+/** Published by the second pane as it scrolls and resizes; a no-op when nothing changed. */
+export function setSplitReadout(readout: Pick<SplitViewState, "page" | "pageCount" | "percent">): void {
+  if (readout.page === state.page && readout.pageCount === state.pageCount && readout.percent === state.percent) return;
+  update(readout);
+}

@@ -13,6 +13,7 @@ import { isTauriRuntime, readPathAsFile } from "@editor/services/tauriFiles";
 import { createQuickKey } from "@editor/types/fileContext";
 import { useWorkbenchFileDrop } from "@editor/components/layout/useWorkbenchFileDrop";
 import { MeasurePanel } from "@editor/components/viewer/markups/MeasurePanel";
+import { SearchPanel } from "@editor/components/viewer/search/SearchPanel";
 import { setReaderNavOpen, useReaderNav } from "@editor/utils/readerNavStore";
 import "@editor/components/viewer/readerPanel/ReaderLeftPanel.css";
 
@@ -113,7 +114,8 @@ export function ReaderLeftPanel({ recent }: { recent: ReactNode }) {
 
   // The layers toggle in the viewer bar docks here too, whichever tab is showing.
   const showMeasure = open && tab === "measure";
-  const showDock = !showMeasure && (tab !== "files" || isLayerSidebarVisible);
+  const showSearch = open && tab === "search";
+  const showDock = !showMeasure && !showSearch && (tab !== "files" || isLayerSidebarVisible);
 
   const openPathNow = useCallback(
     async (path: string) => {
@@ -168,10 +170,11 @@ export function ReaderLeftPanel({ recent }: { recent: ReactNode }) {
     comments: t("readerPanel.comments", "Comments"),
     attachments: t("readerPanel.attachments", "Attachments"),
     measure: t("markups.bar.properties", "Measure"),
+    search: t("searchPanel.title", "Search"),
   };
 
   return (
-    <aside className="reader-panel" data-testid="reader-left-panel" hidden={!open} data-wide={tab === "measure" || undefined} {...dropHandlers}>
+    <aside className="reader-panel" data-testid="reader-left-panel" hidden={!open} data-wide={tab === "measure" || tab === "search" || undefined} {...dropHandlers}>
       <div className="reader-panel__header">
         <span className="reader-panel__title">{titles[tab]}</span>
         <ActionIcon
@@ -197,7 +200,13 @@ export function ReaderLeftPanel({ recent }: { recent: ReactNode }) {
         </div>
       )}
 
-      <div className="reader-panel__files" hidden={showDock || showMeasure}>
+      {showSearch && (
+        <div className="reader-panel__search">
+          <SearchPanel />
+        </div>
+      )}
+
+      <div className="reader-panel__files" hidden={showDock || showMeasure || showSearch}>
         <section className="reader-panel__recent">
           <h3 className="reader-panel__heading">{t("readerPanel.recent", "Recent")}</h3>
           <div className="reader-panel__recent-list">{recent}</div>

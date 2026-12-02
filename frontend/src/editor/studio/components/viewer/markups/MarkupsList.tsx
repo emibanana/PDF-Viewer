@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   columnResizingFeature,
@@ -17,20 +17,9 @@ import {
   type Updater,
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useAllFiles } from "@editor/contexts/FileContext";
-import { useViewer } from "@editor/contexts/ViewerContext";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { Dropdown } from "@editor/ui/Dropdown";
-import {
-  deleteMarkups,
-  getMarkupSelection,
-  listAnnotations,
-  selectMarkup,
-  setMarkupSelection,
-  subscribeMarkupAnnotations,
-  toggleMarkupSelection,
-  updateMarkups,
-} from "@editor/services/markups/markupController";
+import type { MarkupsListSource } from "@editor/services/markups/listSource";
 import {
   MARKUP_COLUMNS,
   columnDisplayText,
@@ -54,7 +43,6 @@ import {
   filterByFacets,
   filterByText,
   groupBySubject,
-  withMarkupStatus,
   type MarkupGroup,
   type MarkupRow,
   type MarkupTotals,
@@ -63,9 +51,7 @@ import {
   type RowFacetFilter,
 } from "@editor/services/markups/markupRows";
 import { formatNumber } from "@editor/services/markups/measureMath";
-import { useMarkupsUi } from "@editor/services/markups/markupsUiStore";
-import { showReaderNavTab } from "@editor/utils/readerNavStore";
-import { useMarkupRows, useMarkupTextFormat } from "@editor/services/markups/useMarkupRows";
+import { useMarkupTextFormat } from "@editor/services/markups/useMarkupRows";
 import { MarkupsListToolbar, type FacetOptions } from "@editor/components/viewer/markups/MarkupsListToolbar";
 import "@editor/components/viewer/markups/MarkupsList.css";
 
@@ -199,13 +185,20 @@ function sortGlyph(direction: false | "asc" | "desc"): string {
  * status editing, delete and CSV export. Selection lives in the annotation plugin, so the list
  * and the pages always agree on what is selected.
  */
-export function MarkupsList({ onClose }: { onClose: () => void }) {
+export function MarkupsList({
+  source,
+  onClose,
+  onPopOut,
+}: {
+  source: MarkupsListSource;
+  onClose: () => void;
+  /** Absent where the list already is the pop-out. */
+  onPopOut?: () => void;
+}) {
   const { t } = useTranslation();
   const format = useMarkupTextFormat();
-  const allRows = useMarkupRows();
-  const { activeFileId } = useViewer();
-  const { fileStubs } = useAllFiles();
-  const fileName = fileStubs.find((stub) => stub.id === activeFileId)?.name;
+  const { rows: allRows, selection, focusedId, fileName } = source.snapshot;
+  const { send } = source;
 
   const [layout, setLayout] = useState<MarkupListLayout>(loadMarkupListLayout);
   const [query, setQuery] = useState("");
@@ -224,9 +217,7 @@ export function MarkupsList({ onClose }: { onClose: () => void }) {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const selection = useSyncExternalStore(subscribeMarkupAnnotations, getMarkupSelection);
   const selectedSet = useMemo(() => new Set(selection), [selection]);
-  const focusedId = useMarkupsUi((state) => state.selectedAnnotationId);
 
   const visibleIds = useMemo(() => visibleColumnIds(layout), [layout]);
 
@@ -363,46 +354,27 @@ export function MarkupsList({ onClose }: { onClose: () => void }) {
       const to = dataRows.findIndex((candidate) => candidate.id === row.id);
       if (from >= 0 && to >= 0) {
         const [start, end] = from < to ? [from, to] : [to, from];
-        setMarkupSelection(dataRows.slice(start, end + 1).map((candidate) => candidate.id));
+        send({ type: "setSelection", ids: dataRows.slice(start, end + 1).map((candidate) => candidate.id) });
         return;
       }
     }
     anchorRef.current = row.id;
-    if (event.ctrlKey || event.metaKey) toggleMarkupSelection(row.pageIndex, row.id);
-    else selectMarkup(row.pageIndex, row.id, { scroll: true });
-  };
-
-  const patchRows = (
-    targets: readonly MarkupRow[],
-    patchFor: (annotation: Record<string, unknown>) => Record<string, unknown>,
-  ) => {
-    const byId = new Map(
-      listAnnotations().map((tracked) => [tracked.object.id, tracked.object as unknown as Record<string, unknown>]),
-    );
-    updateMarkups(
-      targets.flatMap((row) => {
-        const annotation = byId.get(row.id);
-        return annotation ? [{ pageIndex: row.pageIndex, id: row.id, patch: patchFor(annotation) }] : [];
-      }),
-    );
+    if (event.ctrlKey || event.metaKey) send({ type: "toggle", pageIndex: row.pageIndex, id: row.id });
+    else send({ type: "select", pageIndex: row.pageIndex, id: row.id });
   };
 
   const changeStatus = (row: MarkupRow, status: string) => {
     const targets = selectedSet.has(row.id) ? selectedRows : [row];
-    patchRows(targets, (annotation) => ({ custom: withMarkupStatus(annotation.custom, status) }));
+    send({ type: "status", ids: targets.map((target) => target.id), status });
   };
 
   const toggleSelectionHidden = () => {
     const hide = !selectionHidden;
-    patchRows(selectedRows, (annotation) => {
-      const flags = ((annotation.flags as string[] | undefined) ?? []).filter(
-        (flag) => flag !== "hidden" && flag !== "noView",
-      );
-      return { flags: hide ? [...flags, "hidden"] : flags };
-    });
+    send({ type: "hidden", ids: selectedRows.map((row) => row.id), hidden: hide });
   };
 
-  const deleteSelection = () => deleteMarkups(selectedRows.map((row) => ({ pageIndex: row.pageIndex, id: row.id })));
+  const deleteSelection = () =>
+    send({ type: "delete", targets: selectedRows.map((row) => ({ pageIndex: row.pageIndex, id: row.id })) });
 
   const exportCsv = async () => {
     const csv = buildMarkupsCsv({
@@ -440,7 +412,7 @@ export function MarkupsList({ onClose }: { onClose: () => void }) {
     const current = dataRows.findIndex((row) => row.id === (focusedId ?? selection[selection.length - 1]));
     const next = dataRows[Math.min(dataRows.length - 1, Math.max(0, current < 0 ? 0 : current + step))];
     anchorRef.current = next.id;
-    selectMarkup(next.pageIndex, next.id, { scroll: true });
+    send({ type: "select", pageIndex: next.pageIndex, id: next.id });
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -450,7 +422,7 @@ export function MarkupsList({ onClose }: { onClose: () => void }) {
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       moveSelection(event.key === "ArrowDown" ? 1 : -1);
     } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
-      setMarkupSelection(dataRows.map((row) => row.id));
+      send({ type: "setSelection", ids: dataRows.map((row) => row.id) });
     } else {
       return;
     }
@@ -520,6 +492,8 @@ export function MarkupsList({ onClose }: { onClose: () => void }) {
         onDelete={deleteSelection}
         onExport={() => void exportCsv()}
         onClose={onClose}
+        onPopOut={onPopOut}
+        title={fileName ?? undefined}
       />
       <div
         ref={scrollerRef}
@@ -622,7 +596,7 @@ export function MarkupsList({ onClose }: { onClose: () => void }) {
                     if (event.shiftKey) event.preventDefault();
                   }}
                   onClick={(event) => selectRow(event, row)}
-                  onDoubleClick={() => showReaderNavTab("measure")}
+                  onDoubleClick={() => send({ type: "showProperties" })}
                 >
                   {visibleIds.map((id) => {
                     const spec = specOf(id);

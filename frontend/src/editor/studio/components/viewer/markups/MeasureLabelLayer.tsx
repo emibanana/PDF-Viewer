@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useDocumentState } from "@embedpdf/core/react";
 import { useAnnotation } from "@embedpdf/plugin-annotation/react";
 import { CalibrateOverlay } from "@editor/components/viewer/markups/CalibrateOverlay";
+import { SnapMarkerLayer } from "@editor/components/viewer/markups/SnapMarkerLayer";
 import { useMeasureToolInteraction } from "@editor/components/viewer/markups/useMeasureToolInteraction";
 import { curveHandleCss, curveHandleIndices } from "@editor/services/markups/curveEditing";
 import { labelAnchor, readableTextColor } from "@editor/services/markups/labelPlacement";
@@ -103,6 +104,7 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
         </div>
       )}
       <CalibrateOverlay documentId={documentId} pageIndex={pageIndex} />
+      <SnapMarkerLayer documentId={documentId} pageIndex={pageIndex} />
     </>
   );
 }

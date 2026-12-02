@@ -49,8 +49,6 @@ export interface ViewerPageTool {
    * prompt. Rejecting keeps the prompt open.
    */
   onSave?: () => Promise<void>;
-  /** Toggles the tool's own find, which the viewer's search button opens in place of its own. */
-  onToggleFind?: () => void;
   /**
    * Room, in rem, the pages give up on their right for something the tool
    * floats there; taken the way a viewer sidebar takes its width, innermost.

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { ALL_SNAP_MODES, type SnapKind, type SnapModes } from "@editor/services/markups/snapGeometry";
 
 export const BOTTOM_DOCK_MIN_HEIGHT = 140;
 export const BOTTOM_DOCK_MAX_HEIGHT = 720;
@@ -14,10 +15,14 @@ export interface MarkupsUiState {
   selectedPageIndex: number | null;
   /** The measurement tool currently drawing, or any other armed annotation tool id. */
   armedToolId: string | null;
+  /** Measuring and calibrating pull points onto the page's own lines. */
+  snapEnabled: boolean;
+  snapModes: SnapModes;
 }
 
 const STORAGE_KEY = "markups.ui";
-const PERSISTED_KEYS = ["bottomDockOpen", "bottomDockHeight", "showMeasureLabels"] as const;
+const PERSISTED_KEYS = ["bottomDockOpen", "bottomDockHeight", "showMeasureLabels", "snapEnabled", "snapModes"] as const;
+const SNAP_KINDS: readonly SnapKind[] = ["endpoint", "intersection", "midpoint", "nearest"];
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -31,6 +36,13 @@ function loadPersisted(): Partial<MarkupsUiState> {
     const result: Partial<MarkupsUiState> = {};
     if (typeof source.bottomDockOpen === "boolean") result.bottomDockOpen = source.bottomDockOpen;
     if (typeof source.showMeasureLabels === "boolean") result.showMeasureLabels = source.showMeasureLabels;
+    if (typeof source.snapEnabled === "boolean") result.snapEnabled = source.snapEnabled;
+    if (typeof source.snapModes === "object" && source.snapModes !== null) {
+      const stored = source.snapModes as Record<string, unknown>;
+      result.snapModes = Object.fromEntries(
+        SNAP_KINDS.map((kind) => [kind, typeof stored[kind] === "boolean" ? stored[kind] : ALL_SNAP_MODES[kind]]),
+      ) as SnapModes;
+    }
     if (typeof source.bottomDockHeight === "number") {
       result.bottomDockHeight = clamp(source.bottomDockHeight, BOTTOM_DOCK_MIN_HEIGHT, BOTTOM_DOCK_MAX_HEIGHT);
     }
@@ -48,6 +60,8 @@ function initialState(): MarkupsUiState {
     selectedAnnotationId: null,
     selectedPageIndex: null,
     armedToolId: null,
+    snapEnabled: true,
+    snapModes: ALL_SNAP_MODES,
     ...loadPersisted(),
   };
 }
@@ -91,6 +105,14 @@ export function toggleMeasureLabels(): void {
   setMarkupsUi({ showMeasureLabels: !state.showMeasureLabels });
 }
 
+export function toggleSnap(): void {
+  setMarkupsUi({ snapEnabled: !state.snapEnabled });
+}
+
+export function toggleSnapMode(kind: SnapKind): void {
+  setMarkupsUi({ snapModes: { ...state.snapModes, [kind]: !state.snapModes[kind] } });
+}
+
 export function toggleBottomDock(): void {
   setMarkupsUi({ bottomDockOpen: !state.bottomDockOpen });
 }
@@ -108,6 +130,8 @@ export function resetMarkupsUiForTests(): void {
     selectedAnnotationId: null,
     selectedPageIndex: null,
     armedToolId: null,
+    snapEnabled: true,
+    snapModes: ALL_SNAP_MODES,
   };
   listeners.clear();
 }

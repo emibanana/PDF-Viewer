@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { finishPendingPageShape } from "@editor/components/viewer/ViewerPointerProviders";
-import { isMeasureToolId } from "@editor/services/markups/markupModel";
+import { isMeasureToolArmed } from "@editor/services/markups/markupController";
 import { getMarkupsUiState, subscribeMarkupsUi } from "@editor/services/markups/markupsUiStore";
 import { enterFinishesShape } from "@editor/services/markups/measureToolKeys";
 
@@ -13,7 +13,7 @@ let uninstall: (() => void) | null = null;
 function install(): () => void {
   const root = document.documentElement;
   const syncAttribute = () => {
-    if (isMeasureToolId(getMarkupsUiState().armedToolId)) root.setAttribute(MEASURE_ARMED_ATTRIBUTE, "");
+    if (isMeasureToolArmed(getMarkupsUiState().armedToolId)) root.setAttribute(MEASURE_ARMED_ATTRIBUTE, "");
     else root.removeAttribute(MEASURE_ARMED_ATTRIBUTE);
   };
   syncAttribute();
@@ -32,7 +32,7 @@ function install(): () => void {
 }
 
 /**
- * While a measurement tool is armed in a mounted viewer: Enter finishes the polyline, curve or
+ * While a measurement or cloud tool is armed in a mounted viewer: Enter finishes the polyline, curve or
  * polygon being drawn, and existing annotations stop catching the pointer so a drag that starts
  * on one draws a new markup, as in Revu. Reference counted: every page layer calls it, the
  * listeners are installed once.

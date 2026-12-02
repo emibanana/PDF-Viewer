@@ -3,6 +3,8 @@ import type { PdfAnnotationObject } from "@embedpdf/models";
 import { Button } from "@editor/ui/Button";
 import { FormField } from "@editor/ui/FormField";
 import { Input } from "@editor/ui/Input";
+import { copySelectedMarkups, cutSelectedMarkups, pasteMarkups, useHasMarkupClipboard } from "@editor/services/markups/markupClipboard";
+import { isImageMarkup } from "@editor/services/markups/imageMarkup";
 import { updateMarkup } from "@editor/services/markups/markupController";
 import { markupKindOf, readMarkupCustom } from "@editor/services/markups/markupModel";
 import { DEFAULT_PRECISION, computeMeasurement } from "@editor/services/markups/measureMath";
@@ -19,6 +21,7 @@ import {
   type PropertyAnnotation,
 } from "@editor/services/markups/propertyPatches";
 import { AppearanceFields } from "@editor/components/viewer/markups/AppearanceFields";
+import { ImageFields } from "@editor/components/viewer/markups/ImageFields";
 import { ExtentField, MeasurementValues } from "@editor/components/viewer/markups/MeasurementValues";
 import { useBufferedValue } from "@editor/components/viewer/markups/useBufferedValue";
 
@@ -79,6 +82,24 @@ function ReadOnlyText({ label, value }: { label: string; value: string }) {
   );
 }
 
+function ClipboardButtons() {
+  const { t } = useTranslation();
+  const canPaste = useHasMarkupClipboard();
+  return (
+    <div className="markups-dock__tools" data-testid="markups-clipboard">
+      <Button size="sm" variant="secondary" onClick={() => void copySelectedMarkups()} data-testid="markups-copy">
+        {t("markups.clipboard.copy", "Copy")}
+      </Button>
+      <Button size="sm" variant="secondary" onClick={() => void cutSelectedMarkups()} data-testid="markups-cut">
+        {t("markups.clipboard.cut", "Cut")}
+      </Button>
+      <Button size="sm" variant="secondary" disabled={!canPaste} onClick={() => pasteMarkups()} data-testid="markups-paste">
+        {t("markups.clipboard.paste", "Paste on this page")}
+      </Button>
+    </div>
+  );
+}
+
 /**
  * Live properties of the selected markup. There is no OK button: every change goes through the
  * annotation plugin as it settles, so it is one undo step and marks the document changed.
@@ -92,7 +113,8 @@ export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObjec
   const custom = readMarkupCustom(markup.custom);
   const kind = markupKindOf(markup);
   const measurement = kind ? computeMeasurement(markup, pageScale?.scale ?? null) : null;
-  const appearance = readAppearance(markup);
+  const imageMarkup = isImageMarkup(markup);
+  const appearance = imageMarkup ? {} : readAppearance(markup);
 
   const apply = (patch: Record<string, unknown> | null) => {
     if (patch && Object.keys(patch).length > 0) updateMarkup(annotation.pageIndex, annotation.id, patch);
@@ -103,6 +125,7 @@ export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObjec
     <div className="markups-properties" data-testid="markups-properties">
       <section className="markups-section">
         <h3 className="markups-section__title">{t("markups.props.markup", "Markup")}</h3>
+        <ClipboardButtons />
         <div className="markups-fields">
           <BufferedText
             label={t("markups.props.subject", "Subject")}
@@ -163,6 +186,12 @@ export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObjec
               onCommit={(depth) => apply(extentPatch(markup, "depth", depth))}
             />
           )}
+        </section>
+      )}
+      {imageMarkup && (
+        <section className="markups-section">
+          <h3 className="markups-section__title">{t("markups.image.title", "Image")}</h3>
+          <ImageFields annotationId={annotation.id} />
         </section>
       )}
       {Object.keys(appearance).length > 0 && (

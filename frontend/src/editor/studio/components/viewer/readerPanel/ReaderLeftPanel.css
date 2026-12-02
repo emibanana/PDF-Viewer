@@ -136,3 +136,10 @@
   padding: 0 0.75rem 0.75rem;
   overflow-y: auto;
 }
+
+.reader-panel__search {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}

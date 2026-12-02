@@ -15,6 +15,11 @@ const PDF_NAMES = {
   bbox: PDFName.of("BBox"),
   custom: PDFName.of("EPDFCustom"),
   intent: PDFName.of("IT"),
+  intentExtension: PDFName.of("ITEx"),
+  groupNesting: PDFName.of("GroupNesting"),
+  inReplyTo: PDFName.of("IRT"),
+  replyType: PDFName.of("RT"),
+  nameKey: PDFName.of("NM"),
   measurementTypes: PDFName.of("MeasurementTypes"),
   bbMeasure: PDFName.of("BBMeasure"),
   countStyle: PDFName.of("CountStyle"),
@@ -46,11 +51,13 @@ function includesBytes(bytes: Uint8Array, needle: Uint8Array): boolean {
 }
 
 const CUSTOM_MARKER = new TextEncoder().encode("EPDFCustom");
+const CLOUD_PLUS_MARKER = new TextEncoder().encode("Cloud+");
 const OBJECT_STREAM_MARKER = new TextEncoder().encode("/ObjStm");
 
 /** Cheap pre-check, so files without our markups are never reparsed. Object streams hide the marker. */
 function mayNeedPass(bytes: Uint8Array, pageScales: ReadonlyMap<number, PageScaleToWrite>): boolean {
-  return pageScales.size > 0 || includesBytes(bytes, CUSTOM_MARKER) || includesBytes(bytes, OBJECT_STREAM_MARKER);
+  return pageScales.size > 0 || includesBytes(bytes, CUSTOM_MARKER) ||
+    includesBytes(bytes, CLOUD_PLUS_MARKER) || includesBytes(bytes, OBJECT_STREAM_MARKER);
 }
 
 /** The scale as the text a viewer shows for it: "1:100" when it is a ratio of paper to real units. */
@@ -200,10 +207,43 @@ function markAnnotation(annot: PDFDict, measure: PDFRef | PDFDict | undefined): 
   return true;
 }
 
+function textOf(value: PDFObject | undefined): string | undefined {
+  return value instanceof PDFString || value instanceof PDFHexString ? value.decodeText() : undefined;
+}
+
+/**
+ * Bluebeam reads a Cloud+ as one object only when both halves carry `/ITEx /PolyText` and
+ * `/GroupNesting [(Cloud+) text cloud]`, which the PDF engine does not write. The cloud is a
+ * polygon whose `/IRT` (reply type `/Group`) names the callout text box; that pair is what gets
+ * the keys. True when it changed anything.
+ */
+function writeCloudPlusGroups(annots: readonly PDFDict[]): boolean {
+  let changed = false;
+  for (const cloud of annots) {
+    if (subtypeName(cloud) !== "Polygon" || subjectOf(cloud) !== "Cloud+") continue;
+    const text = cloud.lookupMaybe(PDF_NAMES.inReplyTo, PDFDict);
+    if (!text || subtypeName(text) !== "FreeText" || subjectOf(text) !== "Cloud+") continue;
+    if (cloud.lookupMaybe(PDF_NAMES.replyType, PDFName)?.decodeText() !== "Group") continue;
+    const cloudName = textOf(cloud.lookup(PDF_NAMES.nameKey));
+    const textName = textOf(text.lookup(PDF_NAMES.nameKey));
+    if (!cloudName || !textName) continue;
+    const polyText = PDFName.of("PolyText");
+    cloud.set(PDF_NAMES.intent, PDFName.of("PolygonCloud"));
+    cloud.set(PDF_NAMES.intentExtension, polyText);
+    text.set(PDF_NAMES.intentExtension, polyText);
+    const nesting = cloud.context.obj([PDFString.of("Cloud+"), PDFName.of(textName), PDFName.of(cloudName)]);
+    cloud.set(PDF_NAMES.groupNesting, nesting);
+    text.set(PDF_NAMES.groupNesting, nesting);
+    changed = true;
+  }
+  return changed;
+}
+
 /**
  * Writes what other viewers need to read our measurements as measurements: `/IT` and a
  * `/Measure` dictionary on each of our markups (found by their `/EPDFCustom` JSON), and a
- * whole-page `/VP` viewport on every page whose scale was set in the app. Pages the user did
+ * whole-page `/VP` viewport on every page whose scale was set in the app, plus the keys that make
+ * a Cloud+'s two halves one object in Bluebeam. Pages the user did
  * not touch keep the `/VP` they came with, and their markups point at its `/Measure`.
  *
  * Returns the same bytes when there is nothing to write. Never throws: a file this cannot read
@@ -229,13 +269,16 @@ export async function ensureMeasureDictionaries(
       }
       const annots = page.node.lookupMaybe(PDF_NAMES.annots, PDFArray);
       const counts: PDFDict[] = [];
+      const onPage: PDFDict[] = [];
       for (let i = 0; annots && i < annots.size(); i++) {
         const annot = annots.lookup(i);
+        if (annot instanceof PDFDict) onPage.push(annot);
         if (!(annot instanceof PDFDict) || !markAnnotation(annot, measure)) continue;
         changed = true;
         if (annot.lookupMaybe(PDF_NAMES.intent, PDFName)?.decodeText() === "PolygonCount") counts.push(annot);
       }
       writeCountTotals(counts);
+      if (writeCloudPlusGroups(onPage)) changed = true;
     });
     return changed ? await doc.save() : bytes;
   } catch (error) {

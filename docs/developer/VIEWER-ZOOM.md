@@ -43,4 +43,23 @@ If the pointer is over a gap between pages there is no anchor and the plugin's o
 
 ## Annotations must stay vector
 
-Annotations draw as SVG from their own geometry. `registerAnnotationTools` (`annotationTools.ts`) sets `useAppearanceStream: false` on every tool; without it the plugin rasterises each annotation's appearance stream with PDFium at every zoom scale, which burns CPU during a zoom glide and leaves markup blurry until the last render lands. Stamps are the exception: `SettledStampRenderer.tsx` re-rasterises only once the zoom has held still for 200 ms. A new tool registered later must not turn `useAppearanceStream` back on, and an annotation that matches no tool still falls back to the plugin's bitmap default.
+Annotations draw as SVG from their own geometry. `registerAnnotationTools` (`annotationTools.ts`) sets `useAppearanceStream: false` on every tool; without it the plugin rasterises each annotation's appearance stream with PDFium at every zoom scale, which burns CPU during a zoom glide and leaves markup blurry until the last render lands. Stamps are the exception: `SettledStampRenderer.tsx` re-rasterises only once the zoom has held still for 200 ms. An annotation that matches no tool still falls back to the plugin's bitmap default.
+
+A tool registered after `registerAnnotationTools` must set `useAppearanceStream: false` itself. The studio measurement and cloud tools (`studio/components/viewer/markups/measureTools.ts`, `cloudTools.ts`) do; they once replaced `behavior` without it, and because they also claim foreign takeoff markups (Bluebeam `PolyLineDimension`, `PolygonDimension`, `PolygonCount`), a 277-markup A1 sheet went back to bitmaps: blurry markup and 2.7 to 4 s before the page was sharp after a zoom.
+
+Independently of the tools, the plugin's page layer asks for every annotation's appearance bitmap on each scale change (`getPageAppearances`), whether or not it will draw them. `annotationAppearanceGate.ts`, installed in `LocalEmbedPDF`'s `handleInitialized`, answers that with nothing for a page whose annotations all draw as vectors, and otherwise only once the zoom has held still. Its `annotationNeedsAppearance` mirrors the plugin's own choice; keep them in step after a plugin upgrade.
+
+Performance test: `npx vitest run --project studio src/editor/studio/components/viewer/markups/takeoffZoomPerf.test.ts` drives real PDFium over a synthetic takeoff sheet and fails if a zoom glide rasterises any markup appearance. `VIEWER_PERF_PDF=<path> VITEST_CONSOLE=1` runs the same measurement on a real file and prints per-page numbers.
+
+## Keeping zoom frames cheap
+
+Every glide frame is a synchronous React commit (`flushSync`) plus a forced layout (the re-pin reads the page rect), so anything that re-renders or re-lays out per scale step costs once per frame per mounted page. A page with a few hundred markups holds about 2,200 annotation nodes. What keeps that page at 60 fps:
+
+- **The annotation layer is laid out at the settled zoom.** `ZoomSettledLayer.tsx` passes the plugin's `AnnotationLayer` the scale the zoom last held for 150 ms and stretches it with a CSS transform in between. React still renders the layer each frame (the plugin subscribes to the document state), but nothing in it changes, so there is no DOM write and no relayout. Do not add `will-change` to it: a composited layer would scale a bitmap and blur the vectors mid-glide.
+- **Unselected annotations mount no selection menu.** The plugin calls `selectionMenu` for every annotation; `AnnotationSelectionMenu` returns nothing unless the annotation is selected.
+- **The store hands out one state snapshot per change.** `storeStateCache.ts` (installed in `handleInitialized`) stops `getState()` copying the whole state on every call; the plugin calls it per listener per dispatch and several times per annotation per render.
+- **The appearance gate caches its per-page scan** until the page's annotations or the tool list change.
+
+Any new per-page overlay that draws per-annotation geometry should render inside a `ZoomSettledLayer` too.
+
+To measure, build for production and run `node frontend/scripts/perf/zoom-frames.mjs <preview url> <file.pdf> [pageIndex]`. It reports frame-time percentiles, long tasks and the main thread's top self-time functions for a 12-notch glide in and out. On the 277-markup A1 sheet, p90 went from 67 ms with 35 long tasks per glide to 16.7 ms with none.

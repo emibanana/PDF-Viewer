@@ -46,11 +46,10 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Thumbnails, bookmarks, attachments, comments panels | Both | ✅ | Docked in the left panel |
 | Find text in the document | Both | ✅ | Find and replace panel |
 | Open many files: window per file | Both | 🟡 | Window per file works; switcher and Ctrl+Tab are P1 |
-| Search panel: all open files or a folder, regex, wildcards, boolean, results tree | Revu | P1 | Design in IMPLEMENTATION-PLAN "Search panel" |
-| Bulk markup from search hits (highlight, strike, redact) | Revu | P1 | Same panel |
+| Search panel: all open files or a folder, regex, wildcards, boolean, results tree | Revu | 🟡 | Search tab on the left rail: this file, all open files or the file's folder; text, wildcards, regex and AND/OR/NOT; results by file and page. Hits are not flashed in the page yet, and saved folder or recent files are not indexed |
+| Bulk markup from search hits (highlight, strike, redact) | Revu | 🟡 | Tick hits, then highlight, underline, strike out or redact (pending until committed). Applies to the open file only; hits in other files must be opened first |
 | Print | Both | 🟡 | Uses WebView2 print; verify and harden in P1 |
-| Split view and synced scroll between two documents | Revu | P3 | For sheet-to-sheet review |
-| Snapshot a region to clipboard or as an image markup | Both | P3 | |
+| Split view and synced scroll between two documents | Revu | 🟡 | For sheet-to-sheet review. A second, read-only pane beside the viewer (rail button) follows the viewer page for page and back; the pane cannot mark up, so swap the document into the viewer to edit it. The panes have no header: one floating bar spans both (paging, rotate, zoom, link scrolling, and a menu for the second document), and a PDF dropped on either pane opens in that pane. No overlay compare. The Markups List always describes the viewer's document and shows its file name |
 | Page labels (A-101, S-201) shown and editable | Both | P5 | |
 | Visual Search (find every instance of a symbol) | Revu | P6 | Image matching in a worker |
 
@@ -68,15 +67,15 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Stamps and image markups | Both | ✅ | |
 | Signatures: draw, type or image | Both | ✅ | Certificate signing is P6 |
 | Single-key tool shortcuts and tool lock | Revu | P1 | |
-| Markup model with subject, label, status, layer, custom fields | Revu | P2 | Foundation for Revu compatibility and every Revu-like tool (M0) |
-| Properties panel with live editing | Revu | P2 | M0 |
+| Markup model with subject, label, status, layer, custom fields | Revu | 🟡 | Subject, label and status are in (Properties panel, Markups List, CSV). Layer and custom fields are not |
+| Properties panel with live editing | Revu | ✅ | Edits apply live; undo and redo keep the measurement text in step |
 | Tool Chest: saved tool presets and tool sets, import and export | Revu | P3 | Builds on the P2 markup model |
-| Rich-text box, typewriter, callout with movable leader | Both | P3 | M1, hardest piece: our own appearance streams. Revu text markups already display through their stored appearance |
+| Rich-text box, typewriter, callout with movable leader | Both | 🟡 | M1. Callouts ship as part of Cloud+ (box, bent leader, plain text); rich text and a standalone callout tool are open. Hardest piece: our own appearance streams. Revu text markups already display through their stored appearance |
 | Line endings, dimension line, arc, curve | Revu | P3 | M2 |
-| Clouds (rectangle, polygon, ellipse) and Cloud+ | Revu | P3 | M3. Acrobat has a basic cloud only |
-| Image markup with border, opacity, crop, replace | Revu | P3 | M4 |
+| Clouds (rectangle, polygon, ellipse) and Cloud+ | Revu | 🟡 | M3. Rectangle, ellipse, polygon and Cloud+ ship in the Measure panel; scallop size is Off, Small or Large in Appearance. Cloud+ is written the way Revu writes it (a four-corner cloud polygon and a callout text box, linked by `/IRT` with `/RT /Group`, `/GroupNesting` and `/ITEx /PolyText`), and is drawn the same way: drag the cloud, move to pull the leader, click to place the box and type. A saved Cloud+ reopens in the app as one grouped pair; opening it in Revu is still to be checked. A Tool Chest home is open. Acrobat has a basic cloud only |
+| Image markup with border, opacity, crop, replace | Revu | 🟡 | M4. Select an image markup: Properties has border width and colour, opacity, crop per side (in %) and Replace image. Each change redraws the picture and swaps in a new markup, so it shows in every viewer; the original is kept for the session only, so after a save and reopen the baked picture is the new starting point. Cropping by dragging handles on the page is open |
 | Custom and dynamic stamps (date, user, status fields) | Both | P3 | |
-| Copy and paste markups across pages and files; apply to many pages | Revu | P3 | |
+| Copy and paste markups across pages and files | Revu | ✅ | Ctrl+C, Ctrl+X, Ctrl+V or the Copy, Cut and Paste buttons in Properties. Pastes onto the page in view, in the same place (offset on the page it came from); a Cloud+ stays one grouped pair, stamps keep their picture. Works between files, also between app windows |
 | Align, distribute, group, lock, flatten one markup | Revu | P3 | M6 |
 | Layers (assign markups, show/hide, export) | Revu | P3 | Optional content groups |
 | Legends (auto-built from the markups on a page) | Revu | P3 | |
@@ -94,16 +93,15 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Feature | From | Us | Notes |
 | --- | --- | --- | --- |
 | Comments list | Both | 🟡 | Panel lists comments; the full grid is P2 |
-| Markups List grid: group, sort, filter, show/hide columns, saved views | Revu | P2 | |
-| Status, replies, check marks, review history | Both | P2 | |
+| Markups List grid: group, sort, filter, show/hide columns, saved views | Revu | 🟡 | Grouping, sorting, filtering and columns work; saved views are open. The list can pop out into its own window (maximised, closes with the main window) that stays live with the viewer's document and drives it; desktop window behaviour is to be checked in `npx tauri dev` |
+| Status, replies, check marks, review history | Both | 🟡 | Status is in (Markups List and Properties); replies, check marks and history are open |
 | Custom columns (text, number, date, choice, yes/no, formula) | Revu | P2 | |
-| Subtotals and totals | Revu | P2 | Needed by measurement in P4 |
-| Export summary: CSV, XLSX, PDF | Both | P2 | Option to match Revu's Markup Summary layout |
+| Subtotals and totals | Revu | 🟡 | Totals per subject and in total are in; custom subtotals are open |
+| Export summary: CSV, XLSX, PDF | Both | 🟡 | CSV works; XLSX and PDF are open. Option to match Revu's Markup Summary layout |
 | Read and write Bluebeam's own markup data | Revu | P2 | Tested on a private corpus of real Revu files. The headline P2 feature |
 | Import and export comments (XFDF, FDF) | Both | P2 | How a local-only app shares a review |
 | Compare documents | Both | ✅ | |
 | Overlay pages (old in red, new in blue) | Revu | P3 | |
-| Real-time cloud sessions (Studio Sessions, Acrobat shared review) | Both | ➖ | Needs a server and accounts. Shared-folder review with XFDF merge is the local answer (P2) |
 
 ### Measurement and takeoff
 
@@ -115,7 +113,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Area with cutouts, volume (depth), radius, angle, diameter | Revu | 🟡 | Volume, wall height and angle are in; cutouts, radius and diameter are not |
 | Count tool with symbols | Revu | 🟡 | Checkmark count, totalled per page and subject; other symbols are not |
 | Measurement totals in the Markups List; export quantities | Revu | 🟡 | Totals and CSV export work; angle and count have no column yet |
-| Snap measuring and calibration to PDF content (endpoints, midpoints, intersections, nearest point on a line), with a snap marker and a toggle | Revu | P4 | Reads vector paths from PDFium, cached per page; applies to every measure tool and to Calibrate |
+| Snap measuring and calibration to PDF content (endpoints, midpoints, intersections, nearest point on a line), with a snap marker and a toggle | Revu | ✅ | Reads the page's vector paths with pdf.js, cached per page; applies to every measure tool and to Calibrate. Snap toggle and per-kind switches in the Measure panel; hold Alt to place a point freely. Scanned pages have no vector lines to snap to |
 | Spaces: named regions that group markups (rooms, zones) | Revu | P4 | |
 | Sketch to scale (draw by typed length and angle) | Revu | P4 | |
 | Dynamic Fill (flood-fill an area to measure it) | Revu | P6 | Raster fill in a worker |
@@ -152,7 +150,6 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Validate signatures | Both | P6 | |
 | PDF/A conversion and validation | Acrobat | P6 | |
 | Accessibility check and tagging | Acrobat | P6 | |
-| Request e-signatures from others (Acrobat Sign) | Acrobat | ➖ | A hosted service, out of scope for a local app |
 
 ### Productivity and platform
 
@@ -170,7 +167,6 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Slip sheets (replace revised sheets, carry markups over) | Revu | P6 | |
 | AI assistant | Acrobat | ➖ | Not without a local model; revisit later |
 | macOS, web, iPad | Both | ➖ | Windows first; Tauri keeps macOS possible later |
-| 3D PDF | Both | ➖ | Niche, heavy |
 
 ---
 
@@ -182,8 +178,8 @@ Each phase ends with a usable release. Phases overlap where work is independent,
 | --- | --- | --- | --- |
 | **P1** | Snappy desktop core | Font embedding (`@pdf-lib/fontkit`, any Windows font, non-Latin text); Bluebeam-style search panel with bulk markup and search redaction; single-key tool shortcuts and tool lock; open-file switcher (Ctrl+Tab); reliable print; reload on external change; Save in the close prompt; file association and taskbar integration; profiling on large drawing sets | Use it as your everyday PDF reader and quick-markup tool on Windows |
 | **P2** | Revu-compatible review | Markup model and Properties panel (M0); read and write Bluebeam's markup data (subject, status, layer, custom columns); Markups List grid with grouping, filters, status, replies, custom columns and totals; show the values of Revu measurements; CSV/XLSX/PDF summaries; XFDF import/export and shared-folder review | Open a Revu-marked drawing set without a Revu licence, see every markup with its status and columns, reply, change status and send it back |
-| **P3** | Markup Studio | Tool Chest; rich text and callouts (M1); line ends, dimensions, arcs (M2); clouds and Cloud+ (M3); image markups (M4); custom stamps; copy/paste markups; snapshot; workspace profiles; layers; legends; overlay compare; split view; align/group/lock (M6) | Create markups the way you do in Revu |
-| **P4** | Measurement and takeoff | Calibration and viewports; length, area, perimeter, volume, count, angle, radius; cutouts; snapping to PDF geometry; Spaces; sketch to scale; quantity export | Do quantity takeoffs without a Revu licence |
+| **P3** | Markup Studio | Tool Chest; rich text and callouts (M1); line ends, dimensions, arcs (M2); clouds and Cloud+ (M3); image markups (M4); custom stamps; workspace profiles; layers; legends; overlay compare; split view; align/group/lock (M6) | Create markups the way you do in Revu |
+| **P4** | Measurement and takeoff | Calibration and viewports; length, area, perimeter, volume, count, angle, radius; cutouts; Spaces; sketch to scale; quantity export | Do quantity takeoffs without a Revu licence |
 | **P5** | Acrobat-class editing | Inline text and image editing; Organize Pages grid; header/footer and Bates; page labels; hyperlinks and auto-linking; form field authoring; attachments; compress; OCR (Windows OCR); image and Office conversion | Replace Acrobat Pro for everyday document work |
 | **P6** | Trust and scale | Certificate signing, timestamps, validation; PDF/A; accessibility check; document sets and slip sheets; Visual Search; Dynamic Fill | Use it for regulated and large-project work |
 

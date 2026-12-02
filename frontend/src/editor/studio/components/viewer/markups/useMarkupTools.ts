@@ -3,11 +3,14 @@ import { useAnnotationCapability } from "@embedpdf/plugin-annotation/react";
 import { useScrollCapability } from "@embedpdf/plugin-scroll/react";
 import { useAllFiles } from "@editor/contexts/FileContext";
 import { getFormFillFileId, isStirlingFile } from "@editor/types/fileContext";
+import { registerCloudTools } from "@editor/components/viewer/markups/cloudTools";
 import { registerMeasureTools } from "@editor/components/viewer/markups/measureTools";
 import { bindAnnotationBridge } from "@editor/services/markups/annotationBridge";
-import { bindMarkupController, disarmTool, isMeasureToolArmed } from "@editor/services/markups/markupController";
+import { copySelectedMarkups, cutSelectedMarkups, hasMarkupClipboard, pasteMarkups } from "@editor/services/markups/markupClipboard";
+import { bindMarkupController, disarmTool, getMarkupSelection, isMeasureToolArmed } from "@editor/services/markups/markupController";
 import { attachMarkupSync, attachMarkupUiSync } from "@editor/services/markups/markupSync";
 import { getMarkupsUiState } from "@editor/services/markups/markupsUiStore";
+import { setSnapSource } from "@editor/services/markups/snapStore";
 import { applyStoredToolDefaults } from "@editor/services/markups/toolDefaults";
 import {
   aliasFileKey,
@@ -56,20 +59,37 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
     setActiveFileKey(fileKey);
     if (file && isStirlingFile(file)) aliasFileKey(file.fileId, fileKey);
     if (file) void seedPageScalesFromFile(fileKey, file);
-    return () => setActiveFileKey(null);
+    setSnapSource(file ?? null);
+    return () => {
+      setActiveFileKey(null);
+      setSnapSource(null);
+    };
   }, [enabled, fileKey, file]);
 
   useEffect(() => {
     if (!enabled || !annotation) return undefined;
     registerMeasureTools(annotation, (pageIndex) => getPageScale(getActiveFileKey(), pageIndex));
+    registerCloudTools(annotation);
     bindAnnotationBridge(annotation);
     applyStoredToolDefaults();
     const stopSync = attachMarkupSync(annotation);
     const stopUiSync = attachMarkupUiSync(annotation);
     bindMarkupController({ annotation, scroll: scroll ?? null });
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || isTypingTarget(event.target)) return;
-      if (isMeasureToolArmed(getMarkupsUiState().armedToolId)) disarmTool();
+      if (isTypingTarget(event.target)) return;
+      if (event.key === "Escape") {
+        if (isMeasureToolArmed(getMarkupsUiState().armedToolId)) disarmTool();
+        return;
+      }
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if ((key === "c" || key === "x") && getMarkupSelection().length > 0) {
+        event.preventDefault();
+        void (key === "c" ? copySelectedMarkups() : cutSelectedMarkups());
+      } else if (key === "v" && hasMarkupClipboard()) {
+        event.preventDefault();
+        pasteMarkups();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {

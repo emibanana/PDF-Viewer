@@ -189,3 +189,51 @@ describe("ensureMeasureDictionaries", () => {
     expect(num(await annotOf(saved, 0, 4), "MeasurementTypes")).toBe(129);
   });
 });
+
+describe("Cloud+ pairs", () => {
+  async function makeCloudPlus(replyType: string | null): Promise<Uint8Array> {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([300, 400]);
+    const textRef = doc.context.register(
+      doc.context.obj({
+        Type: "Annot",
+        Subtype: "FreeText",
+        Subj: PDFString.of("Cloud+"),
+        NM: PDFString.of("TEXTID"),
+        Rect: [100, 100, 200, 130],
+      }),
+    );
+    const cloudRef = doc.context.register(
+      doc.context.obj({
+        Type: "Annot",
+        Subtype: "Polygon",
+        Subj: PDFString.of("Cloud+"),
+        NM: PDFString.of("CLOUDID"),
+        Rect: [10, 10, 100, 100],
+        IRT: textRef,
+        ...(replyType ? { RT: replyType } : {}),
+      }),
+    );
+    page.node.set(PDFName.of("Annots"), doc.context.obj([cloudRef, textRef]));
+    return doc.save({ useObjectStreams: false });
+  }
+
+  it("marks both halves as one Cloud+ the way Bluebeam does", async () => {
+    const saved = await ensureMeasureDictionaries(await makeCloudPlus("Group"), new Map());
+    const cloud = await annotOf(saved, 0, 0);
+    const box = await annotOf(saved, 0, 1);
+    expect(cloud.lookup(PDFName.of("IT"))).toBe(PDFName.of("PolygonCloud"));
+    for (const annot of [cloud, box]) {
+      expect(annot.lookup(PDFName.of("ITEx"))).toBe(PDFName.of("PolyText"));
+      const nesting = annot.lookup(PDFName.of("GroupNesting"), PDFArray);
+      expect((nesting.lookup(0) as PDFString).decodeText()).toBe("Cloud+");
+      expect(nesting.lookup(1)).toBe(PDFName.of("TEXTID"));
+      expect(nesting.lookup(2)).toBe(PDFName.of("CLOUDID"));
+    }
+  });
+
+  it("leaves a cloud alone when its reply is not a group", async () => {
+    const bytes = await makeCloudPlus("R");
+    expect(await ensureMeasureDictionaries(bytes, new Map())).toBe(bytes);
+  });
+});

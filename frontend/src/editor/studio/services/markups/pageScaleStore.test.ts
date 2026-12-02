@@ -8,6 +8,7 @@ import {
   getUserPageScales,
   resetPageScalesForTests,
   resolveFileKey,
+  restoreFileScales,
   seedPageScales,
   setPagePrecision,
   setPageScale,
@@ -77,6 +78,18 @@ describe("pageScaleStore", () => {
     expect(getPageScale("a", 0)?.source).toBe("file");
     expect(getMeasureScale("a", 1)).toEqual(centimetres);
     expect([...getUserPageScales("a").keys()]).toEqual([1]);
+  });
+
+  it("restores the file's scales in one emit, dropping what the user set", () => {
+    setPageScale("a", 0, centimetres);
+    setPageScale("a", 2, centimetres);
+    const listener = vi.fn();
+    subscribePageScales(listener);
+    restoreFileScales("a", new Map([[0, { pageHeight: 100, viewports: [{ bbox: null, scale: metres }] }]]));
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(getMeasureScale("a", 0)).toEqual(metres);
+    expect(getMeasureScale("a", 2)).toBeNull();
+    expect(getUserPageScales("a").size).toBe(0);
   });
 
   it("resolves a workspace file id to the key its scales are kept under", () => {

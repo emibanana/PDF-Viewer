@@ -405,11 +405,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     riskAnswerRef.current = null;
   }, []);
 
-  const toggleFind = useCallback(
-    () => store.setFindOpen(!store.getState().findOpen),
-    [store],
-  );
-
   useReviewStart({ store, startAt, sourceFileId, setActiveFileId });
   useReviewLanguageBridge(store, state, sourceFileId, reviewing);
 
@@ -425,7 +420,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
           isMobile && state.hasDocument ? ViewerEditActionBar : undefined,
         onDiscard: discardEdits,
         onSave: saveBeforeLeaving,
-        onToggleFind: reviewing ? undefined : toggleFind,
         rightInsetRem: reviewing && !isMobile ? REVIEW_COLUMN_REM : undefined,
         hidesFormNotice: reviewing,
       }),
@@ -436,7 +430,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         sourceFileId,
         discardEdits,
         saveBeforeLeaving,
-        toggleFind,
       ],
     ),
   );

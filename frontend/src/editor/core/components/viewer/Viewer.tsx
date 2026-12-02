@@ -6,6 +6,7 @@ import {
   type ViewerProps,
 } from "@editor/components/viewer/NonPdfViewer";
 import { AttachmentSidebar } from "@editor/components/viewer/AttachmentSidebar";
+import { ViewerSplitHost } from "@editor/components/viewer/ViewerSplitHost";
 import { usePortfolioSession } from "@editor/components/viewer/hooks/usePortfolioSession";
 import { useAllFiles } from "@editor/contexts/FileContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
@@ -68,28 +69,30 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
       <EmbedPdfViewer {...props} portfolioPinned={portfolio !== null} />
     );
 
-  if (!portfolio) return viewer;
+  if (!portfolio) return <ViewerSplitHost>{viewer}</ViewerSplitHost>;
 
   // The panel is fixed-positioned against its nearest contained ancestor, which
   // inside the PDF viewer is that viewer's own root. Above both viewers it needs
   // an equivalent, or it anchors to the window and covers the tool rail.
   return (
-    <div
-      style={{
-        position: "relative",
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-        contain: "content",
-      }}
-    >
-      {viewer}
-      <AttachmentSidebar
-        visible={isAttachmentSidebarVisible}
-        portfolio={portfolio}
-      />
-    </div>
+    <ViewerSplitHost>
+      <div
+        style={{
+          position: "relative",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+          contain: "content",
+        }}
+      >
+        {viewer}
+        <AttachmentSidebar
+          visible={isAttachmentSidebarVisible}
+          portfolio={portfolio}
+        />
+      </div>
+    </ViewerSplitHost>
   );
 };
 

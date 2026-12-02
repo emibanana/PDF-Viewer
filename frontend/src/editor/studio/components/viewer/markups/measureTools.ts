@@ -18,6 +18,7 @@ import { polylineBounds } from "@editor/services/markups/curveEditing";
 import { sampleCatmullRom } from "@editor/services/markups/measureMath";
 import { normalizeMarkupAnnotation } from "@editor/services/markups/markupContents";
 import type { PageScale } from "@editor/services/markups/pageScaleStore";
+import { clearSnapMarker, snapPosition } from "@editor/services/markups/snapStore";
 
 type ToolRegistry = Pick<AnnotationCapability, "getTool" | "addTool">;
 type Handler = HandlerFactory<PdfAnnotationObject, string>;
@@ -191,6 +192,36 @@ function measuredHandler(base: Handler, getPageScale: MeasureScaleLookup): Handl
   };
 }
 
+/** Pulls every pointer position onto the page content; holding Alt places the point exactly where the pointer is. */
+function snappedHandler(base: Handler): Handler {
+  return {
+    annotationType: base.annotationType,
+    create(context) {
+      const inner = base.create(context);
+      type Event = Parameters<NonNullable<typeof inner.onClick>>[1];
+      type Listener = (pos: Position, evt: Event, modeId: string) => void;
+      const snapped = (original: Listener | undefined): Listener | undefined =>
+        original && ((pos, evt, modeId) => original.call(inner, snapPosition(context.pageIndex, pos, evt?.altKey), evt, modeId));
+      const onMove: Listener = (pos, evt, modeId) => {
+        const at = snapPosition(context.pageIndex, pos, evt?.altKey);
+        inner.onPointerMove?.(at, evt, modeId);
+      };
+      return {
+        ...inner,
+        onPointerDown: snapped(inner.onPointerDown),
+        onPointerUp: snapped(inner.onPointerUp),
+        onPointerMove: onMove,
+        onClick: snapped(inner.onClick),
+        onDoubleClick: snapped(inner.onDoubleClick),
+        onHandlerActiveEnd(modeId) {
+          clearSnapMarker();
+          inner.onHandlerActiveEnd?.(modeId);
+        },
+      };
+    },
+  };
+}
+
 export type MeasureScaleLookup = (pageIndex: number) => PageScale | null;
 
 function buildTool(spec: MeasureToolSpec, base: AnnotationTool, getPageScale: MeasureScaleLookup): AnnotationTool {
@@ -207,9 +238,11 @@ function buildTool(spec: MeasureToolSpec, base: AnnotationTool, getPageScale: Me
     matchScore: matchScoreFor(spec),
     defaults: defaultsFor(spec),
     interaction: { ...base.interaction, cursor: "crosshair" },
-    behavior: { deactivateToolAfterCreate: false, selectAfterCreate: true },
+    // Vector, not the appearance stream: these tools also claim foreign takeoff markups, often
+    // hundreds per page, and the plugin re-rasterises every appearance at each zoom step.
+    behavior: { deactivateToolAfterCreate: false, selectAfterCreate: true, useAppearanceStream: false },
     clickBehavior: undefined,
-    pointerHandler: measuredHandler(handler, getPageScale),
+    pointerHandler: snappedHandler(measuredHandler(handler, getPageScale)),
   };
 }
 

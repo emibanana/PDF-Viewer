@@ -1,42 +1,28 @@
 # PDF Viewer
 
-**A fast, free and open-source PDF markup and editing studio for Windows.**
+<div align="center">
 
-Read, mark up, organise and protect PDFs in one lightweight desktop app. No account, no subscription, no cloud: your files never leave your machine.
+**A fast, lightweight, simple, free and open-source PDF markup and editing app.**
+
+<img src="docs/brand/replaces.svg" alt="Adobe Acrobat Pro and Bluebeam Revu crossed out: PDF Viewer is free and open source" width="640">
+
+### PDF tools shall be free for everyone.
+
+The goal is to fully replace **Adobe Acrobat Pro** and **Bluebeam Revu** with 1:1 feature parity: no subscription, no licence, no account.
+
+<sub>Adobe, Acrobat, Bluebeam and Revu are trademarks of their respective owners, shown only to say what this app replaces. This project is not affiliated with or endorsed by either company.</sub>
+
+</div>
 
 ![PDF Viewer showing an architectural floor plan at 218% zoom, with recent files and the other drawings in the same folder in the left panel](docs/screenshots/viewer.png)
 
 ![Measuring a drawing: length, area, count and angle markups with value labels, the Measure panel with the page scale, and the Markups List with totals](docs/screenshots/measure-markups.png)
 
-> **Early but usable.** Version 0.1. The viewer, markup and page tools work today; the professional markup, measurement and editing features below are on the [roadmap](docs/ROADMAP.md).
+### This app is made purposely with no name
 
-## Why PDF Viewer
+Fully open source, no brand, no login required
 
-Professionals who work with drawings and documents usually pay for two tools: **Bluebeam Revu** to mark up and measure, and **Adobe Acrobat Pro** to edit and manage PDFs. PDF Viewer is building towards both in a single free app, with the quick, keyboard-first feel of a professional markup tool.
-
-The first big goal is **Revu-compatible review for everyone without a Revu licence**. Bluebeam no longer offers a free viewer, so subcontractors, clients and consultants who receive marked-up drawing sets cannot see Revu's statuses, custom columns or measurements, or answer them. PDF Viewer will.
-
-PDF Viewer starts from the [Stirling-PDF](https://github.com/Stirling-Tools/Stirling-PDF) editor UI (MIT) and reshapes it into a desktop app: the Java backend, Docker setup and server-only tools are gone, and the tools that needed a server are being re-written to run inside the app.
-
-## Where PDF Viewer is different
-
-- **Free and open source.** No subscription, no feature tiers, no trial, no watermark. Anyone can read the code, fork it or extend it.
-- **No account, nothing online.** No sign-in, no licence check, no telemetry, no cloud or AI service. Your files never leave your PC, which suits confidential drawings and air-gapped networks.
-- **Installs without admin rights.** The installer is per-user, so it works on locked-down company laptops where IT has to install Revu or Acrobat for you.
-- **Page orders the others don't do.** Booklet and side-stitch order, interleaving separately scanned front and back pages, odd/even splits and other page-reordering modes, built in.
-- **Light and quick.** One small native app with no Java and no server: a document is on screen in about half a second, zoom never flashes, and Ctrl+S saves straight back to the file.
-- **Revu markups without Revu.** Bluebeam measurements open as measurements; status, custom columns and replies are next ([roadmap P2](docs/ROADMAP.md#phases)).
-
-## What you can do today
-
-- **Read**: smooth zoom and scroll, thumbnails, bookmarks, attachments and comments panels, find and replace text.
-- **Measure** like Bluebeam: set the page scale by drawing a known length, then measure length, polylength, curve, area, wall, volume, angle and count. Values are written the way Revu writes them, so Revu and this app read each other's measurements. The Measure panel and the Markups List (with totals and CSV export) open from the left rail.
-- **Mark up**: highlight, underline, strikeout, squiggly, pen and highlighter, text boxes, sticky notes, insert and replace text, rectangles, ellipses, lines, arrows, polylines, polygons, stamps, images and signatures.
-- **Organise pages**: drag-and-drop page editor, merge, split, rotate, extract, delete, reorganise, crop.
-- **Edit and annotate documents**: edit text, fill forms, watermark, page numbers, metadata, adjust colours, compare two documents.
-- **Protect**: passwords and permissions, manual redaction, sanitise (scripts, embedded files, metadata), flatten.
-
-## How it compares
+## Feature comparisons
 
 | Feature | PDF Viewer | Bluebeam Revu | Acrobat Pro |
 | --- | :---: | :---: | :---: |
@@ -51,13 +37,13 @@ PDF Viewer starts from the [Stirling-PDF](https://github.com/Stirling-Tools/Stir
 | Review Revu markups (status, columns, measurements) without a Revu licence | 🟡 | ❌ | 🟡 |
 | _Viewing_ | | | |
 | Fast viewer, thumbnails, bookmarks, text search | ✅ | ✅ | ✅ |
-| Search across files with bulk markup from results | 🗺️ | ✅ | 🟡 |
+| Search across files with bulk markup from results | 🟡 | ✅ | 🟡 |
 | Visual (symbol) search | 🗺️ | ✅ | ❌ |
 | _Markup_ | | | |
 | Text markup, pen, notes, shapes, stamps, signatures | ✅ | ✅ | ✅ |
 | Text boxes and proofreading marks | ✅ | ✅ | ✅ |
 | Line type, line endings and colour presets for pen, lines and shapes | ✅ | ✅ | ✅ |
-| Callouts, clouds and Cloud+ | 🗺️ | ✅ | 🟡 |
+| Callouts, clouds and Cloud+ | 🟡 | ✅ | 🟡 |
 | Tool Chest of reusable markup tools | 🗺️ | ✅ | ❌ |
 | Live properties panel and single-key tool shortcuts | 🗺️ | ✅ | 🟡 |
 | Layers and legends | 🗺️ | ✅ | 🟡 |
@@ -100,7 +86,7 @@ Competitor columns reflect Bluebeam Revu 21 (Complete) and Adobe Acrobat Pro as 
 | **P5** | Acrobat-class editing | Inline text and image editing, Organize Pages, headers and Bates, forms, OCR, compress, Office conversion |
 | **P6** | Trust and scale | Certificate signing, PDF/A, accessibility, document sets, Visual Search |
 
-The full feature-by-feature map is in [docs/ROADMAP.md](docs/ROADMAP.md); day-to-day status is in [docs/IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md).
+The full feature-by-feature map is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Install
 

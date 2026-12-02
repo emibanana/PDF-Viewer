@@ -56,7 +56,6 @@ vi.mock("@editor/contexts/file/fileHooks", () => ({
 }));
 vi.mock("@editor/contexts/ViewerContext", () => ({
   useViewer: () => ({
-    searchInterfaceActions: {},
     setActiveFileIndex: vi.fn(),
   }),
 }));

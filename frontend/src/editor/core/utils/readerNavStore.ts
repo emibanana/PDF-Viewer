@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /** What the reader's left panel is showing, picked from the quick-nav rail. */
-export type ReaderNavTab = "files" | "bookmarks" | "pages" | "comments" | "attachments" | "measure";
+export type ReaderNavTab = "files" | "bookmarks" | "pages" | "comments" | "attachments" | "measure" | "search";
 
 interface ReaderNavState {
   open: boolean;
@@ -35,6 +35,18 @@ export function selectReaderNavTab(tab: ReaderNavTab) {
 /** Opens `tab` in the panel and leaves it open if it is already showing. */
 export function showReaderNavTab(tab: ReaderNavTab) {
   set({ open: true, tab });
+}
+
+/** Dispatched on `window` to move focus into the search panel's input when it is already showing. */
+export const REFOCUS_SEARCH_EVENT = "refocus-search-input";
+
+/** Find in document: opens the Search tab, or refocuses its input when it is already showing. */
+export function openReaderSearch() {
+  if (state.open && state.tab === "search") {
+    window.dispatchEvent(new CustomEvent(REFOCUS_SEARCH_EVENT));
+  } else {
+    set({ open: true, tab: "search" });
+  }
 }
 
 export function setReaderNavOpen(open: boolean) {

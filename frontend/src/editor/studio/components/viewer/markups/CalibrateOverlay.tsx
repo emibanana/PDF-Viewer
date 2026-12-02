@@ -7,6 +7,7 @@ import {
   type CalibrationPoint,
 } from "@editor/services/markups/calibrateStore";
 import { clientToPagePixels, normalizeTurns } from "@editor/services/markups/pageGeometry";
+import { clearSnapMarker, snapPosition } from "@editor/services/markups/snapStore";
 
 const SWALLOWED_EVENTS = [
   "pointerdown",
@@ -49,7 +50,7 @@ export function CalibrateOverlay({ documentId, pageIndex }: { documentId: string
         { width: width * z, height: height * z },
         quarter,
       );
-      return { pageIndex, x: pixels.x / z, y: pixels.y / z };
+      return snapPosition(pageIndex, { pageIndex, x: pixels.x / z, y: pixels.y / z }, event.altKey);
     };
     const swallow = (event: Event) => event.stopPropagation();
     const onClick = (event: MouseEvent) => {
@@ -57,7 +58,10 @@ export function CalibrateOverlay({ documentId, pageIndex }: { documentId: string
       if (event.button === 0) placeCalibrationPoint(toPagePoint(event));
     };
     const onMove = (event: MouseEvent) => setHover(toPagePoint(event));
-    const onLeave = () => setHover(null);
+    const onLeave = () => {
+      setHover(null);
+      clearSnapMarker();
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") cancelCalibration();
     };
@@ -73,6 +77,7 @@ export function CalibrateOverlay({ documentId, pageIndex }: { documentId: string
       target.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("keydown", onKeyDown);
       setHover(null);
+      clearSnapMarker();
     };
   }, [active, pageIndex]);
 

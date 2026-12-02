@@ -69,6 +69,14 @@ import {
 } from "@embedpdf/models";
 import type { PdfAnnotationObject, Rect } from "@embedpdf/models";
 import { registerAnnotationTools } from "@editor/components/viewer/annotationTools";
+import {
+  installAppearanceGate,
+  type AppearanceHost,
+} from "@editor/components/viewer/annotationAppearanceGate";
+import {
+  installStoreStateCache,
+  type CacheableStore,
+} from "@editor/components/viewer/storeStateCache";
 import { prepareViewerBytes } from "@editor/services/viewerBytes";
 import "@editor/components/viewer/AnnotationDrawArmed.css";
 import { MeasureLabelLayer } from "@editor/components/viewer/markups/MeasureLabelLayer";
@@ -81,8 +89,10 @@ import { CustomSearchLayer } from "@editor/components/viewer/CustomSearchLayer";
 import { useActiveUrlSource } from "@editor/components/viewer/useActiveUrlSource";
 import { ZoomAPIBridge } from "@editor/components/viewer/ZoomAPIBridge";
 import { ViewerTilingLayer } from "@editor/components/viewer/ViewerTilingLayer";
+import { ZoomSettledLayer } from "@editor/components/viewer/ZoomSettledLayer";
 import { SETTLED_STAMP_RENDERER } from "@editor/components/viewer/SettledStampRenderer";
 import { VIEWER_VIEWPORT_ATTR } from "@editor/components/viewer/usePagesPastInset";
+import { useMiddleButtonPan } from "@editor/components/viewer/useMiddleButtonPan";
 import { Center, Loader, Stack, Text } from "@mantine/core";
 import { ScrollAPIBridge } from "@editor/components/viewer/ScrollAPIBridge";
 import { RenderFormsBridge } from "@editor/components/viewer/RenderFormsBridge";
@@ -671,31 +681,31 @@ function AnnotationEditingLayers({
   if (!enableAnnotations && !enableRedaction) return null;
   return (
     <>
-      <div
-        data-annotation-layer=""
-        style={{ display: "contents" }}
-      >
-        <AnnotationLayer
-          documentId={documentId}
-          pageIndex={pageIndex}
-          annotationRenderers={ANNOTATION_RENDERERS}
-          {...selectionHandleUI}
-          selectionMenu={(props) => (
-            <AnnotationSelectionMenu
-              {...props}
-              onAnchor={onAnnotationMenuAnchor}
-            />
-          )}
-          style={
-            !showBakedAnnotations
-              ? {
-                  opacity: 0,
-                  pointerEvents: "none",
-                }
-              : undefined
-          }
-        />
-      </div>
+      <ZoomSettledLayer documentId={documentId} data-annotation-layer="">
+        {(scale) => (
+          <AnnotationLayer
+            documentId={documentId}
+            pageIndex={pageIndex}
+            scale={scale}
+            annotationRenderers={ANNOTATION_RENDERERS}
+            {...selectionHandleUI}
+            selectionMenu={(props) => (
+              <AnnotationSelectionMenu
+                {...props}
+                onAnchor={onAnnotationMenuAnchor}
+              />
+            )}
+            style={
+              !showBakedAnnotations
+                ? {
+                    opacity: 0,
+                    pointerEvents: "none",
+                  }
+                : undefined
+            }
+          />
+        )}
+      </ZoomSettledLayer>
       {enableRedaction && (
         <RedactionLayer
           documentId={documentId}
@@ -905,6 +915,7 @@ function DocumentViewport({
   onScrollbarWidthChange,
 }: DocumentViewportProps) {
   const drawArmed = useDrawToolArmed();
+  useMiddleButtonPan();
   return (
     <ViewerGlobalPointerProvider documentId={documentId}>
       <Viewport
@@ -1746,6 +1757,7 @@ export function LocalEmbedPDF({
   }
 
   const handleInitialized = async (registry: PluginRegistry) => {
+    installStoreStateCache(registry.getStore() as unknown as CacheableStore);
     // v2.0: Use registry.getPlugin() to access plugin APIs
     const annotationPlugin = registry.getPlugin("annotation");
     if (!annotationPlugin || !annotationPlugin.provides) return;
@@ -1754,6 +1766,11 @@ export function LocalEmbedPDF({
     if (!annotationApi) return;
 
     registerAnnotationTools(annotationApi);
+    // The registry and its plugin are dropped with this viewer, so the gate needs no teardown.
+    installAppearanceGate(
+      annotationPlugin as unknown as AppearanceHost,
+      annotationApi,
+    );
 
     annotationApi.onAnnotationEvent((event: AnnotationEvent) => {
       if (event.type === "create" && event.committed) {

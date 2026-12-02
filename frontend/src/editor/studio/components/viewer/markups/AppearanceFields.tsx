@@ -4,7 +4,7 @@ import { FormField } from "@editor/ui/FormField";
 import { NumberInput } from "@editor/ui/NumberInput";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { Slider } from "@editor/ui/Slider";
-import { MIN_OPACITY, type AppearanceValues, type LineStyle } from "@editor/services/markups/propertyPatches";
+import { MIN_OPACITY, type AppearanceValues, type CloudIntensity, type LineStyle } from "@editor/services/markups/propertyPatches";
 import { useBufferedValue } from "@editor/components/viewer/markups/useBufferedValue";
 
 // The picker reports every keystroke, including half-typed colours such as "#12".
@@ -18,7 +18,7 @@ interface AppearanceFieldsProps {
   onChange: (change: AppearanceValues) => void;
 }
 
-function BufferedColor({ label, value, onCommit }: { label: string; value: string; onCommit: (value: string) => void }) {
+export function BufferedColor({ label, value, onCommit }: { label: string; value: string; onCommit: (value: string) => void }) {
   const [shown, change, flush] = useBufferedValue(value, (next) => {
     if (COMPLETE_HEX.test(next)) onCommit(next);
   });
@@ -62,7 +62,7 @@ function BufferedWidth({ value, onCommit }: { value: number; onCommit: (value: n
   );
 }
 
-function BufferedOpacity({ value, onCommit }: { value: number; onCommit: (value: number) => void }) {
+export function BufferedOpacity({ value, onCommit }: { value: number; onCommit: (value: number) => void }) {
   const { t } = useTranslation();
   const [shown, change] = useBufferedValue<number>(value, onCommit);
   return (
@@ -120,6 +120,22 @@ export function AppearanceFields({ values, onChange }: AppearanceFieldsProps) {
             options={[
               { value: "solid", label: t("markups.props.solid", "Solid") },
               { value: "dashed", label: t("markups.props.dashed", "Dashed") },
+            ]}
+          />
+        </FormField>
+      )}
+      {values.cloudIntensity !== undefined && (
+        <FormField label={t("markups.props.cloud", "Cloud")}>
+          <SegmentedControl<string>
+            size="sm"
+            fullWidth
+            ariaLabel={t("markups.props.cloud", "Cloud")}
+            value={String(values.cloudIntensity)}
+            onChange={(next) => onChange({ cloudIntensity: Number(next) as CloudIntensity })}
+            options={[
+              { value: "0", label: t("markups.props.cloudOff", "Off") },
+              { value: "1", label: t("markups.props.cloudSmall", "Small") },
+              { value: "2", label: t("markups.props.cloudLarge", "Large") },
             ]}
           />
         </FormField>

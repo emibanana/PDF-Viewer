@@ -28,6 +28,19 @@
   color: var(--c-text-subtle);
 }
 
+.markups-list__file {
+  display: inline-block;
+  max-width: 18rem;
+  margin-left: 0.5rem;
+  padding: 0 0.4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  font-weight: 500;
+  border-radius: 4px;
+  background: var(--c-primary-subtle);
+}
+
 .markups-list__search {
   width: 14rem;
 }
