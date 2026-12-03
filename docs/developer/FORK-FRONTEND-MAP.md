@@ -91,3 +91,9 @@ The one prerequisite is Python on PATH, needed only for the first MSVC install.
 - Files, workbench and the library sidebar: `docs/developer/WORKBENCH-AND-FILE-SIDEBAR.md`
 - Adding a tool: `docs/developer/ADDING_TOOLS.md`
 - Comment rules: `docs/developer/CODE_COMMENTS.md`
+
+## Startup
+
+- Windows are built hidden (`commands/window.rs`) so the window-state plugin restores the saved position, size and maximised state before the first show. A visible build appears at the OS default spot and then jumps.
+- `studio/hooks/usePdfEngineWarmUp.ts` shadows upstream's hook: the PDFium WASM compile and the viewer chunk start when the app mounts, not when a document is added.
+- Measured in headless Edge on the production build (`vite build --mode studio`, served with `vite preview`): about 0.3 s of main-thread JS to the first screen, so the open of a file is dominated by the WASM and worker, not by app code. Profile with Playwright's CDP `Profiler` before optimising anything else.
