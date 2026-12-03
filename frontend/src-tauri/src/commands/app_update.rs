@@ -199,6 +199,16 @@ pub async fn download_update(
     .inspect_err(|err| add_log(format!("Update download failed: {}", err)))
 }
 
+/// `canonicalize` returns `\\?\C:\...` on Windows, which msiexec cannot open ("This installation
+/// package could not be opened"), so the path handed to it must be the plain drive form. UNC
+/// verbatim paths (`\\?\UNC\...`) are left alone: they have no drive form.
+fn without_verbatim_prefix(path: &Path) -> PathBuf {
+    match path.to_str().and_then(|s| s.strip_prefix(r"\\?\")) {
+        Some(rest) if !rest.starts_with("UNC\\") => PathBuf::from(rest),
+        _ => path.to_path_buf(),
+    }
+}
+
 /// Starts the downloaded installer, then asks every window to close through the normal close
 /// path, so a window with unsaved changes still asks before it goes. `path` must be a `.msi` that
 /// `download_update` left in the update folder.
@@ -218,7 +228,7 @@ pub fn install_update(app: AppHandle, path: String) -> Result<(), String> {
     let mut command = Command::new("msiexec.exe");
     command
         .arg("/i")
-        .arg(&installer)
+        .arg(without_verbatim_prefix(&installer))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -262,6 +272,22 @@ mod tests {
         ] {
             assert!(installer_file_name(url).is_err(), "{url}");
         }
+    }
+
+    #[test]
+    fn strips_the_verbatim_prefix_msiexec_cannot_open() {
+        assert_eq!(
+            without_verbatim_prefix(Path::new(r"\\?\C:\Temp\a.msi")),
+            PathBuf::from(r"C:\Temp\a.msi")
+        );
+        assert_eq!(
+            without_verbatim_prefix(Path::new(r"C:\Temp\a.msi")),
+            PathBuf::from(r"C:\Temp\a.msi")
+        );
+        assert_eq!(
+            without_verbatim_prefix(Path::new(r"\\?\UNC\host\share\a.msi")),
+            PathBuf::from(r"\\?\UNC\host\share\a.msi")
+        );
     }
 
     #[test]
