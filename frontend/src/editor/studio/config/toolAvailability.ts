@@ -4,9 +4,9 @@
  * list, so the Tools menu, search and deep links all skip them.
  *
  * Tools that need the Java backend are not here: their code was deleted and they
- * are listed under "Deferred" in docs/IMPLEMENTATION-PLAN.md.
+ * are tracked in docs/ROADMAP.md.
  *
- * To finish a port, delete the id from here and mark it done in the plan.
+ * To finish a port, delete the id from here and mark it done in the roadmap.
  */
 
 export const PORT_PLANNED_TOOL_IDS: readonly string[] = ["showJS", "editTableOfContents", "addAttachments"];

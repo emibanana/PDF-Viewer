@@ -33,12 +33,18 @@ export async function checkDiskFile(path: string, read = readDiskState): Promise
 
 /**
  * Starts the next poll of `path` from whatever is on disk then. Call it after the app writes the
- * file (so its own save is not reported as someone else's) and after the user answers a change.
+ * file, so its own save is not reported as someone else's.
  */
 export function rebaselineDiskFile(path: string): void {
   const key = keyOf(path);
   detectors.delete(key);
   epochs.set(key, (epochs.get(key) ?? 0) + 1);
+}
+
+/** Forgets the paths that are no longer open, so a file closed and reopened is judged afresh. */
+export function pruneDiskWatch(openPaths: ReadonlySet<string>): void {
+  const keep = new Set([...openPaths].map(keyOf));
+  for (const key of [...detectors.keys()]) if (!keep.has(key)) detectors.delete(key);
 }
 
 /** Forgets every path; for tests. */

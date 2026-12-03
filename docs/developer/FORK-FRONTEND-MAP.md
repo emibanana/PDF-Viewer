@@ -1,6 +1,6 @@
 # Frontend map for this fork
 
-Read this before touching `frontend/`. This fork is a local-only Windows desktop viewer with no backend. Product status lives in `docs/IMPLEMENTATION-PLAN.md`; edits to upstream code are listed in `docs/core-patches.md`.
+Read this before touching `frontend/`. This fork is a local-only Windows desktop viewer with no backend. Product status lives in `docs/ROADMAP.md`; edits to upstream code are listed in `docs/core-patches.md`.
 
 ## Layers and the licence boundary
 
@@ -51,6 +51,10 @@ Everything the app remembers about the user lives in one file: `%APPDATA%\app.pd
 - Saved signatures: `studio/services/signatureStorageService.ts` shadows core's, which probed a backend URL the Tauri webview answers with `index.html` and so never saved. It writes localStorage, which lands in the file.
 - Opened PDFs and the library are not here: they stay in the webview's IndexedDB (`%LOCALAPPDATA%\app.pdfviewer.desktop\EBWebView`).
 - `index.html`'s first-paint script reads the theme and language from the webview's own localStorage, which holds last session's mirror.
+
+## Open files that change on disk
+
+`studio/hooks/useDiskChangeWatch.ts` (mounted from `useAppInitialization`, which sits **above** the viewer, so it must not call `useViewer`) polls the Rust command `file_disk_state` every 2 s and on window focus for every open file with a `localFilePath`. `studio/services/diskWatch.ts` holds one change detector per path (a change must hold for two polls, so a half-written file is not read) and is reset by `writeBlobToPath`, so the app's own save is never reported. A changed clean file is reloaded in place through core's `reconcileOpenFiles` seam, which `studio/contexts/file/storedFileReconciler.ts` shadows (it re-exports core's no-ops and overrides `reconcileOpenFiles`); one with unsaved edits asks first (`DiskChangeDialog`, hosted by `UnsavedPromptHost`). Limit: a change made between opening a file and the first poll is not seen, and a change while the app was closed shows last session's stored copy.
 
 ## Updates (download and install)
 

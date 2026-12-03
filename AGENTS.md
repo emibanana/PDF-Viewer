@@ -6,7 +6,6 @@ Read on demand, only for the area you are touching:
 
 - Layers, alias resolution, which checks to run (and which not to), i18n rules, removed features, Windows gotchas: `docs/developer/FORK-FRONTEND-MAP.md`
 - Open files (workbench), views, and the file/library sidebar: `docs/developer/WORKBENCH-AND-FILE-SIDEBAR.md`
-- Product status: `docs/IMPLEMENTATION-PLAN.md`
 - Product direction (Bluebeam + Acrobat feature map and phases): `docs/ROADMAP.md`. Keep its marks and the README comparison table in step when a feature ships
 - Ctrl+wheel / pinch zoom must keep the point under the pointer pinned; it has broken before. Read before touching zoom, scroll, the viewport element, page layout or tiling: `docs/developer/VIEWER-ZOOM.md`
 - Build tools and dependencies a PC may lack are installed per user under `%USERPROFILE%\tools\<name>` by a `scripts/windows/` installer and wired in through `dev-env.ps1`, which every build script dot-sources. Never ask for admin or persist PATH. Details: `docs/developer/FORK-FRONTEND-MAP.md`

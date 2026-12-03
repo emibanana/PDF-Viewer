@@ -1,4 +1,4 @@
-/** What `file_disk_state` reports about the scratch file. */
+/** What `file_disk_state` reports about a file on disk: the scratch image of an external edit, or an open document. */
 export type ScratchState =
   | { availability: "present"; size: number; modifiedMs: number }
   | { availability: "gone" | "unavailable" };

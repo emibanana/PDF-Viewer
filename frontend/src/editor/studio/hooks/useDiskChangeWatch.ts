@@ -2,10 +2,9 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { alert } from "@editor/components/toast";
 import { useAllFiles, useFileActions } from "@editor/contexts/FileContext";
-import { useViewer } from "@editor/contexts/ViewerContext";
-import { discardEditsAt } from "@editor/contexts/file/storedFileReconciler";
+import { discardEditsAt, takeReloadedNames } from "@editor/contexts/file/storedFileReconciler";
 import { askDiskChange } from "@editor/services/diskChangePrompt";
-import { checkDiskFile } from "@editor/services/diskWatch";
+import { checkDiskFile, pruneDiskWatch } from "@editor/services/diskWatch";
 import { isTauriRuntime } from "@editor/services/tauriFiles";
 import { hasUnsavedWork } from "@editor/services/unsavedWork";
 
@@ -21,9 +20,8 @@ export function useDiskChangeWatch(): void {
   const { t } = useTranslation();
   const { fileStubs } = useAllFiles();
   const { actions } = useFileActions();
-  const { activeFileId } = useViewer();
-  const latest = useRef({ fileStubs, actions, activeFileId, t });
-  latest.current = { fileStubs, actions, activeFileId, t };
+  const latest = useRef({ fileStubs, actions, t });
+  latest.current = { fileStubs, actions, t };
 
   useEffect(() => {
     if (!isTauriRuntime()) return undefined;
@@ -31,18 +29,24 @@ export function useDiskChangeWatch(): void {
     let stopped = false;
 
     const handle = async (path: string) => {
-      const { fileStubs: stubs, actions: fileActions, activeFileId: active, t: translate } = latest.current;
+      const { fileStubs: stubs, actions: fileActions, t: translate } = latest.current;
       const owners = stubs.filter((stub) => stub.localFilePath?.toLowerCase() === path.toLowerCase());
       if (owners.length === 0) return;
-      const unsaved = owners.some((stub) => stub.isDirty || (stub.id === active && hasUnsavedWork()));
+      // This hook mounts above the viewer, so it cannot tell which file the viewer's unsaved edits
+      // belong to: any unsaved edit makes a changed file ask first.
+      const unsaved = owners.some((stub) => stub.isDirty) || hasUnsavedWork();
       if (unsaved && (await askDiskChange(owners[0].name)) === "keep") return;
       if (unsaved) discardEditsAt([path]);
+      takeReloadedNames();
       await fileActions.reconcileOpenFiles([path]);
-      alert({
-        alertType: "neutral",
-        title: translate("diskChange.reloaded", "Reloaded {{name}} from disk", { name: owners[0].name }),
-        expandable: false,
-      });
+      const [name] = takeReloadedNames();
+      if (name) {
+        alert({
+          alertType: "neutral",
+          title: translate("diskChange.reloaded", "Reloaded {{name}} from disk", { name }),
+          expandable: false,
+        });
+      }
     };
 
     const poll = async () => {
@@ -51,6 +55,7 @@ export function useDiskChangeWatch(): void {
       try {
         const paths = new Set<string>();
         for (const stub of latest.current.fileStubs) if (stub.localFilePath) paths.add(stub.localFilePath);
+        pruneDiskWatch(paths);
         for (const path of paths) {
           if ((await checkDiskFile(path)) === "changed") await handle(path);
         }

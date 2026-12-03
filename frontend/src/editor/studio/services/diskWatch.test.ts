@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ScratchState } from "@editor/services/externalEditWatch";
-import { checkDiskFile, rebaselineDiskFile, resetDiskWatch } from "./diskWatch";
+import { checkDiskFile, pruneDiskWatch, rebaselineDiskFile, resetDiskWatch } from "./diskWatch";
 
 const present = (modifiedMs: number, size = 10): ScratchState => ({ availability: "present", size, modifiedMs });
 const reader = (state: () => ScratchState) => async () => state();
@@ -55,6 +55,27 @@ describe("checkDiskFile", () => {
     expect(await checkDiskFile("C:/a.pdf", slow)).toBe("idle");
     state = present(2);
     expect(await checkDiskFile("C:/a.pdf", reader(() => state))).toBe("idle");
+  });
+
+  it("judges a reopened file afresh once it was pruned", async () => {
+    let state = present(1);
+    const read = reader(() => state);
+    await checkDiskFile("C:/a.pdf", read);
+    pruneDiskWatch(new Set());
+    state = present(2);
+    expect(await checkDiskFile("C:/a.pdf", read)).toBe("idle");
+    expect(await checkDiskFile("C:/a.pdf", read)).toBe("idle");
+    expect(await checkDiskFile("C:/a.pdf", read)).toBe("idle");
+  });
+
+  it("keeps the baseline of paths that stay open", async () => {
+    let state = present(1);
+    const read = reader(() => state);
+    await checkDiskFile("C:/a.pdf", read);
+    pruneDiskWatch(new Set(["c:/A.pdf"]));
+    state = present(2);
+    await checkDiskFile("C:/a.pdf", read);
+    expect(await checkDiskFile("C:/a.pdf", read)).toBe("changed");
   });
 
   it("ignores a file that is gone or unreadable", async () => {

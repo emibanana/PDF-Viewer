@@ -5,7 +5,7 @@ PDF Viewer aims to be one free, open-source Windows app that covers the two paid
 - **Bluebeam Revu** for markup, measurement and drawing review (architecture, engineering, construction).
 - **Adobe Acrobat Pro** for editing, organising, converting and securing PDFs.
 
-This document maps their best-known features onto our app, says what we already have, and groups the rest into phases. Day-to-day status of individual items lives in [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md); this file is the direction.
+This document maps their best-known features onto our app, says what we already have, and groups the rest into phases. The marks in the tables below are the day-to-day status of each item.
 
 | Mark | Meaning                                               |
 | ---- | ----------------------------------------------------- |
@@ -158,7 +158,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | No account, no sign-in, works offline | — | ✅ | Both competitors require a vendor account |
 | Save in place, atomic write | Both | ✅ | A bottom-right toast with a spinner while saving; a failed save opens a dialog that says why (file open in another program, read-only, disk full, moved) with Try again and Save a copy. Ctrl+S works from any panel or dialog, and a press during a save runs one more save after it. Ctrl+Z / Ctrl+Y undo and redo every markup edit wherever the pointer last was |
 | Unsaved-changes guard on close | Both | ✅ | Closing the viewer's file or the window with unsaved changes asks Save, Discard or Keep Working; Save closes only once the file is saved, so a cancelled Save As keeps it open |
-| Reload when the file changes on disk | Revu | P1 | |
+| Reload when the file changes on disk | Revu | ✅ | Open files from disk are checked every 2 s and when the window regains focus. An unchanged file reloads in place with a toast; one with unsaved changes asks Keep my changes or Reload from disk. The app's own saves are not reported. A change made while the app was closed is not noticed |
 | Update notice: checks GitHub for a newer release at startup and on demand | Both | ✅ | Downloads the per-user MSI in the app, then installs on the user's confirmation; "Do not remind me" opts out. Not silent: the installers are unsigned |
 | File association, Jump List, taskbar buttons | Both | P1 | Per-user, no admin |
 | Explorer thumbnails for PDFs on the Desktop and in any folder | Both | ✅ | A small COM thumbnail provider (`IThumbnailProvider`, `Windows.Data.Pdf`) registered by the MSI under `HKCU` in the per-user installer, so no UAC prompt. Without it only OneDrive folders show previews. Folders Explorer has already cached may need reopening |

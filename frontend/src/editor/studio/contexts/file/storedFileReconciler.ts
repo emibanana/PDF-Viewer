@@ -1,4 +1,4 @@
-import { createStirlingFile, type StirlingFileStub } from "@editor/types/fileContext";
+import { createQuickKey, type StirlingFileStub } from "@editor/types/fileContext";
 import { fileStorage } from "@editor/services/fileStorage";
 import { readPathAsFile } from "@editor/services/tauriFiles";
 import type { ReconcilePort } from "@editor-core/contexts/file/storedFileReconciler";
@@ -15,20 +15,44 @@ export function discardEditsAt(paths: string[]): void {
   for (const path of paths) discarding.add(lower(path));
 }
 
-async function reload(stub: StirlingFileStub, path: string, port: ReconcilePort): Promise<void> {
+/** Names of the files reloaded since the last {@link takeReloadedNames}, so the caller can tell what a call did. */
+let reloaded: string[] = [];
+
+/** The names of the files `reconcileOpenFiles` has reloaded since this was last called. */
+export function takeReloadedNames(): string[] {
+  const names = reloaded;
+  reloaded = [];
+  return names;
+}
+
+async function reload(stub: StirlingFileStub, path: string, port: ReconcilePort, force: boolean): Promise<void> {
   const file = await readPathAsFile(path);
+  // The read takes a moment: the file may have been closed, or edited, meanwhile.
+  const current = port.getStub(stub.id);
+  if (!current || (current.isDirty && !force)) return;
   port.putFile(stub.id, file);
   const updates: Partial<StirlingFileStub> = {
     size: file.size,
     lastModified: file.lastModified,
+    quickKey: createQuickKey(file),
     isDirty: false,
     diskConflictAt: undefined,
     diskReloadedAt: Date.now(),
+    // Both describe the old bytes; reprocessing below derives them again.
+    thumbnailUrl: undefined,
+    processedFile: undefined,
   };
   port.updateStub(stub.id, updates);
   port.reprocessFile(stub.id);
+  reloaded.push(stub.name);
   // The stored copy is what the next session restores, so it must not keep the old bytes.
-  await fileStorage.storeStirlingFile(createStirlingFile(file, stub.id), { ...stub, ...updates });
+  await fileStorage.updateFileMetadata(stub.id, {
+    data: file,
+    size: file.size,
+    lastModified: file.lastModified,
+    quickKey: updates.quickKey,
+    thumbnail: undefined,
+  });
 }
 
 /**
@@ -41,9 +65,10 @@ export async function reconcileOpenFiles(locations: string[], port: ReconcilePor
   for (const stub of port.listStubs()) {
     const path = stub.localFilePath;
     if (!path || !wanted.has(lower(path))) continue;
-    if (stub.isDirty && !discarding.has(lower(path))) continue;
+    const force = discarding.has(lower(path));
+    if (stub.isDirty && !force) continue;
     try {
-      await reload(stub, path, port);
+      await reload(stub, path, port, force);
     } catch (error) {
       console.error("Could not reload", path, error);
     }
