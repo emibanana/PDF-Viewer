@@ -1,4 +1,4 @@
-import type { MarkupAnnotation, MarkupKind, MarkupPoint } from "@editor/services/markups/markupModel";
+import { isOwnMarkup, type MarkupAnnotation, type MarkupKind, type MarkupPoint } from "@editor/services/markups/markupModel";
 import { distance, polygonArea } from "@editor/services/markups/measureMath";
 
 /** The point `fraction` of the way along an open path, by length. */
@@ -63,4 +63,17 @@ export function readableTextColor(background: string | undefined): string {
   };
   const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
   return luminance > 0.4 ? "#111" : "#fff";
+}
+
+const METRIC_TEXT = /^\d[\d.,]*\s*(?:mm|cm|km|m)(?:[²³]|\^?[23])?$/i;
+
+/**
+ * The figure another program (Bluebeam writes one) stored in a measurement's `/Contents`, such as
+ * "7.22 m"; null for our own markups, whose value is always recomputed, and for any text that is
+ * not a metric quantity (imperial text is not shown, and a comment is not a figure).
+ */
+export function storedMeasureText(annotation: MarkupAnnotation): string | null {
+  if (isOwnMarkup(annotation)) return null;
+  const text = annotation.contents?.trim();
+  return text && METRIC_TEXT.test(text) ? text : null;
 }

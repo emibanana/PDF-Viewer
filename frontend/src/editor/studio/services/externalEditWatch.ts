@@ -3,10 +3,10 @@ export type ScratchState =
   | { availability: "present"; size: number; modifiedMs: number }
   | { availability: "gone" | "unavailable" };
 
-export type WatchVerdict = "idle" | "read" | "lost";
+type WatchVerdict = "idle" | "read" | "lost";
 
 /** Editors write in several steps, so a change is read only once it held for two polls. */
-export const POLLS_TO_SETTLE = 2;
+const POLLS_TO_SETTLE = 2;
 
 /** A save that deletes and renames the file is "gone" for a moment; this many polls in a row is for good. */
 export const POLLS_BEFORE_LOST = 5;

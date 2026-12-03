@@ -7,7 +7,7 @@ import { SnapMarkerLayer } from "@editor/components/viewer/markups/SnapMarkerLay
 import { useMeasureToolInteraction } from "@editor/components/viewer/markups/useMeasureToolInteraction";
 import { curveHandleCss, curveHandleIndices } from "@editor/services/markups/curveEditing";
 import { dimensionStyleOf } from "@editor/services/markups/dimensionLayout";
-import { labelAnchor, readableTextColor } from "@editor/services/markups/labelPlacement";
+import { labelAnchor, readableTextColor, storedMeasureText } from "@editor/services/markups/labelPlacement";
 import { cutoutPolygons, markupKindOf, readMarkupCustom, type MarkupPoint } from "@editor/services/markups/markupModel";
 import { draftShape, useMeasureDraft } from "@editor/services/markups/measureDraft";
 import { DEFAULT_PRECISION, computeMeasurement, formatPrimary } from "@editor/services/markups/measureMath";
@@ -123,7 +123,7 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
   const zoom = documentState?.scale ?? 1;
   const turns = normalizeTurns((documentState?.document?.pages?.[pageIndex]?.rotation ?? 0) + (documentState?.rotation ?? 0));
   const pageScale = usePageScale(useActiveFileKey(), pageIndex);
-  const showLabels = useMarkupsUi((uiState) => uiState.showMeasureLabels);
+  const showLabels = useMarkupsUi((uiState) => uiState.measureLabels);
 
   // Keyed on the maps, not `state`: selecting a markup or arming a tool replaces `state` but leaves
   // them alone, and every mounted page would otherwise re-measure all of its markups.
@@ -140,7 +140,9 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
       const kind = markupKindOf(annotation);
       if (kind === "length" && dimensionStyleOf(annotation).caption !== "none") continue;
       const measurement = kind ? computeMeasurement(annotation, pageScale?.scale ?? null) : null;
-      const text = measurement ? formatPrimary(measurement, pageScale?.precision ?? DEFAULT_PRECISION) : null;
+      const computed = measurement ? formatPrimary(measurement, pageScale?.precision ?? DEFAULT_PRECISION) : null;
+      // Without a scale for the page, the figure the file carries is better than one in page points.
+      const text = measurement?.scaled ? computed : (storedMeasureText(annotation) ?? computed);
       const anchor = kind ? labelAnchor(annotation, kind) : null;
       if (!text || !anchor) continue;
       const background = "strokeColor" in annotation ? annotation.strokeColor : undefined;

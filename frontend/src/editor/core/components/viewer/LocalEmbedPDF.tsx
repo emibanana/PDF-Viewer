@@ -93,6 +93,7 @@ import { ZoomSettledLayer } from "@editor/components/viewer/ZoomSettledLayer";
 import { SETTLED_STAMP_RENDERER } from "@editor/components/viewer/SettledStampRenderer";
 import { STUDIO_ANNOTATION_RENDERERS } from "@editor/components/viewer/studioAnnotationRenderers";
 import { VIEWER_VIEWPORT_ATTR } from "@editor/components/viewer/usePagesPastInset";
+import { SinglePageView } from "@editor/components/viewer/SinglePageView";
 import { useMiddleButtonPan } from "@editor/components/viewer/useMiddleButtonPan";
 import { Center, Loader, Stack, Text } from "@mantine/core";
 import { ScrollAPIBridge } from "@editor/components/viewer/ScrollAPIBridge";
@@ -941,6 +942,7 @@ function DocumentViewport({
         {onScrollbarWidthChange && (
           <ScrollbarWidthReporter onChange={onScrollbarWidthChange} />
         )}
+        <SinglePageView />
         <Scroller
           documentId={documentId}
           renderPage={({ width, height, pageIndex }) => (

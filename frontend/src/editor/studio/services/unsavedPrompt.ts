@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createPendingStore } from "@editor/services/pendingStore";
 
 export type UnsavedDecision = "save" | "discard" | "cancel";
 
@@ -6,13 +6,7 @@ interface Pending {
   resolve: (decision: UnsavedDecision) => void;
 }
 
-let pending: Pending | null = null;
-const listeners = new Set<() => void>();
-
-function setPending(next: Pending | null): void {
-  pending = next;
-  for (const listener of [...listeners]) listener();
-}
+const store = createPendingStore<Pending>();
 
 /**
  * Asks whether to save, discard or keep working on what is unsaved. Resolves after the host has
@@ -20,26 +14,18 @@ function setPending(next: Pending | null): void {
  * two closes in a row never stack dialogs.
  */
 export function askUnsaved(): Promise<UnsavedDecision> {
-  if (pending) return Promise.resolve("cancel");
-  return new Promise((resolve) => setPending({ resolve }));
+  if (store.get()) return Promise.resolve("cancel");
+  return new Promise((resolve) => store.set({ resolve }));
 }
 
 export function answerUnsaved(decision: UnsavedDecision): void {
-  const current = pending;
-  setPending(null);
+  const current = store.get();
+  store.set(null);
   current?.resolve(decision);
 }
 
 export function useUnsavedPromptOpen(): boolean {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => pending !== null,
-  );
+  return store.use((pending) => pending !== null);
 }
 
 const POLL_MS = 50;

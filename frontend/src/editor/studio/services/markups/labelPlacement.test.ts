@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PdfAnnotationSubtype } from "@embedpdf/models";
-import { labelAnchor, pointAlongPath, polygonCentroid, readableTextColor } from "./labelPlacement";
+import { labelAnchor, pointAlongPath, polygonCentroid, readableTextColor, storedMeasureText } from "./labelPlacement";
 
 describe("pointAlongPath", () => {
   it("finds the middle of a bent path by length", () => {
@@ -86,5 +86,25 @@ describe("readableTextColor", () => {
   it("defaults to white for something it cannot read", () => {
     expect(readableTextColor(undefined)).toBe("#fff");
     expect(readableTextColor("red")).toBe("#fff");
+  });
+});
+
+describe("storedMeasureText", () => {
+  const line = (contents: string | undefined, custom?: unknown) =>
+    ({ type: PdfAnnotationSubtype.LINE, intent: "LineDimension", contents, custom }) as unknown as Parameters<typeof storedMeasureText>[0];
+
+  it("returns the metric figure another program wrote", () => {
+    expect(storedMeasureText(line("7.22 m"))).toBe("7.22 m");
+    expect(storedMeasureText(line(" 12,5 m² "))).toBe("12,5 m²");
+  });
+
+  it("ignores comments, imperial text and empty contents", () => {
+    expect(storedMeasureText(line("check this wall"))).toBeNull();
+    expect(storedMeasureText(line("12' 3\""))).toBeNull();
+    expect(storedMeasureText(line(undefined))).toBeNull();
+  });
+
+  it("leaves our own markups to be recomputed", () => {
+    expect(storedMeasureText(line("7.22 m", { markup: { v: 1, kind: "length" } }))).toBeNull();
   });
 });

@@ -24,8 +24,17 @@ fn build_window(app: &AppHandle, label: &str) -> Result<WebviewWindow, String> {
         .min_inner_size(1030.0, 600.0)
         .resizable(true)
         .disable_drag_drop_handler()
+        // Built hidden: the window-state plugin restores the saved position, size and maximised
+        // state while the window is created, and showing it first makes it appear at the default
+        // spot and then jump.
+        .visible(false)
         .build()
         .map_err(|e| e.to_string())?;
+    // The plugin shows the window itself when it has a saved state to apply; a first launch, or
+    // a state saved while hidden, leaves it hidden.
+    if !window.is_visible().unwrap_or(true) {
+        window.show().map_err(|e| e.to_string())?;
+    }
     #[cfg(windows)]
     crate::commands::dropped_paths::install(&window);
     Ok(window)

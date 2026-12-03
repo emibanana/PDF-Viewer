@@ -7,8 +7,14 @@ export const BOTTOM_DOCK_MAX_HEIGHT = 720;
 
 export interface MarkupsUiState {
   bottomDockOpen: boolean;
-  /** Value pills drawn on measurement markups; off unless the user turns them on. */
-  showMeasureLabels: boolean;
+  /**
+   * Value pills drawn on measurement markups; on unless the user turns them off. Persisted as
+   * `measureLabels`: the earlier `showMeasureLabels` stored the old default (off), which would
+   * keep hiding them.
+   */
+  measureLabels: boolean;
+  /** Reading shows one page at a time instead of all of them in a scrolling column. */
+  singlePage: boolean;
   /** Pixels; applies while the bottom dock is open. */
   bottomDockHeight: number;
   /** The annotation id the viewer has selected, with the page it is on. */
@@ -29,7 +35,8 @@ const STORAGE_KEY = "markups.ui";
 const PERSISTED_KEYS = [
   "bottomDockOpen",
   "bottomDockHeight",
-  "showMeasureLabels",
+  "measureLabels",
+  "singlePage",
   "snapEnabled",
   "snapModes",
   "toolLock",
@@ -48,7 +55,8 @@ function loadPersisted(): Partial<MarkupsUiState> {
     const source = parsed as Record<string, unknown>;
     const result: Partial<MarkupsUiState> = {};
     if (typeof source.bottomDockOpen === "boolean") result.bottomDockOpen = source.bottomDockOpen;
-    if (typeof source.showMeasureLabels === "boolean") result.showMeasureLabels = source.showMeasureLabels;
+    if (typeof source.measureLabels === "boolean") result.measureLabels = source.measureLabels;
+    if (typeof source.singlePage === "boolean") result.singlePage = source.singlePage;
     if (typeof source.snapEnabled === "boolean") result.snapEnabled = source.snapEnabled;
     if (typeof source.toolLock === "boolean") result.toolLock = source.toolLock;
     if (isCountSymbol(source.countSymbol)) result.countSymbol = source.countSymbol;
@@ -70,7 +78,8 @@ function loadPersisted(): Partial<MarkupsUiState> {
 function initialState(): MarkupsUiState {
   return {
     bottomDockOpen: false,
-    showMeasureLabels: false,
+    measureLabels: true,
+    singlePage: false,
     bottomDockHeight: 260,
     selectedAnnotationId: null,
     selectedPageIndex: null,
@@ -119,7 +128,11 @@ export function setMarkupsUi(patch: Partial<MarkupsUiState>): void {
 }
 
 export function toggleMeasureLabels(): void {
-  setMarkupsUi({ showMeasureLabels: !state.showMeasureLabels });
+  setMarkupsUi({ measureLabels: !state.measureLabels });
+}
+
+export function toggleSinglePage(): void {
+  setMarkupsUi({ singlePage: !state.singlePage });
 }
 
 export function toggleSnap(): void {
@@ -146,7 +159,8 @@ export function useMarkupsUi<T>(select: (state: MarkupsUiState) => T): T {
 export function resetMarkupsUiForTests(): void {
   state = {
     bottomDockOpen: false,
-    showMeasureLabels: false,
+    measureLabels: true,
+    singlePage: false,
     bottomDockHeight: 260,
     selectedAnnotationId: null,
     selectedPageIndex: null,

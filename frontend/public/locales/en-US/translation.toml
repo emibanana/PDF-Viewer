@@ -5522,6 +5522,7 @@ title = "Markdown To PDF"
 labels = "Measurement labels"
 list = "Markups List"
 properties = "Measure"
+scrollingPages = "Scrolling pages"
 
 [markups.calibrate]
 hint = "Click two points a known distance apart. Esc cancels."

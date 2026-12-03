@@ -1,0 +1,3 @@
+[data-single-page] [data-page-index]:not([data-current-page]) {
+  visibility: hidden;
+}
