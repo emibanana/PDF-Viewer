@@ -296,7 +296,7 @@ describe("styled text boxes", () => {
   it("drops the styling when the plain text is typed over, and keeps it when unchanged", () => {
     const changed = commentPatch(textBox, "Something else", null);
     expect(changed.contents).toBe("Something else");
-    expect(changed.custom).toEqual({});
+    expect(changed.custom).toEqual({ richText: { v: 1, paragraphs: [] } });
     expect(commentPatch(textBox, "Hi there", null)).toEqual({ contents: "Hi there" });
   });
 });

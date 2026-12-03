@@ -14,6 +14,7 @@ import {
   StandardFonts,
 } from "@cantoo/pdf-lib";
 import {
+  currentRichText,
   isStyled,
   parseRichHtml,
   plainOf,
@@ -30,13 +31,16 @@ import { layoutRich, LINE_HEIGHT, type FontFor, type Line } from "@editor/servic
  * shows nothing, and viewers that fall back to the DA string pick their own font. This adds a
  * real appearance with the box's own font, size, colour and wrapped text.
  *
- * Only boxes whose appearance has no text are touched; other programs' boxes are left alone.
- * Standard fonts only (WinAnsi): characters outside it are written as "?".
+ * Boxes whose appearance has text are left alone, except ones with styled runs of our own (see
+ * below). Standard fonts only (WinAnsi): characters outside it are drawn as "?", while `/Contents`
+ * and `/RC` keep the real text.
  *
  * A box with styled runs (bold, italic, underline, strike, size, colour per run) gets them in
- * its appearance. The runs come from our own `/EPDFCustom` JSON, which always wins and also
- * writes `/RC` for other programs, or from an `/RC` another program wrote on a box with no
- * appearance text.
+ * its appearance. The runs come from our own `/EPDFCustom` JSON, which outranks an appearance the
+ * engine left behind and also writes `/RC` for other programs, or from an `/RC` another program
+ * wrote on a box with no appearance text. Our runs only count while their plain text still equals
+ * `/Contents`: text edited since (in the page, or by another program) wins and the stale runs and
+ * `/RC` are dropped.
  */
 
 const PAD = 2;
@@ -126,13 +130,24 @@ function appearanceHasText(annot: PDFDict): boolean {
   }
 }
 
-/** Whether the box carries styled runs we saved ourselves, which outrank an appearance the engine left behind. */
-function ownsRichText(annot: PDFDict): boolean {
+interface OwnRich {
+  /** The runs we saved, when they still match `/Contents`. */
+  current: RichParagraph[] | null;
+  /** Runs we saved that `/Contents` no longer matches. */
+  stale: boolean;
+}
+
+function readOwnRich(annot: PDFDict): OwnRich {
+  const none: OwnRich = { current: null, stale: false };
+  const raw = readText(annot, "EPDFCustom");
+  if (!raw) return none;
   try {
-    const own = readRichText(JSON.parse(readText(annot, "EPDFCustom") || "null"));
-    return own !== null && isStyled(own);
+    const custom: unknown = JSON.parse(raw);
+    const current = currentRichText(custom, readText(annot, "Contents"));
+    const saved = readRichText(custom);
+    return { current, stale: current === null && saved !== null && isStyled(saved) };
   } catch {
-    return false;
+    return none;
   }
 }
 
@@ -170,7 +185,7 @@ function familyOf(fontName: string): keyof typeof FAMILY_NAMES {
   return "helvetica";
 }
 
-const toHex = (rgb: [number, number, number]) => `#${rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("")}`;
+const rgbToHex = (rgb: [number, number, number]) => `#${rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("")}`;
 
 function hexToRgb(hex: string): [number, number, number] {
   const value = parseInt(hex.slice(1), 16);
@@ -178,17 +193,10 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 /** The styled text of a box: our own saved runs first, else an `/RC` another program wrote. */
-function readRichParagraphs(annot: PDFDict, base: RichBase): { paragraphs: RichParagraph[]; own: boolean } | null {
-  const custom = readText(annot, "EPDFCustom");
-  if (custom) {
-    try {
-      const own = readRichText(JSON.parse(custom));
-      if (own && isStyled(own)) return { paragraphs: own, own: true };
-    } catch {
-      // Not JSON: not ours.
-    }
-  }
-  const rc = readText(annot, "RC");
+function readRichParagraphs(annot: PDFDict, base: RichBase, own: OwnRich): { paragraphs: RichParagraph[]; own: boolean } | null {
+  if (own.current) return { paragraphs: own.current, own: true };
+  // An `/RC` beside stale runs of ours is the one we wrote from them.
+  const rc = own.stale ? "" : readText(annot, "RC");
   if (!rc) return null;
   const paragraphs = parseRichHtml(rc, base);
   return isStyled(paragraphs) ? { paragraphs, own: false } : null;
@@ -242,6 +250,9 @@ function paintRich(lines: Line[], fonts: Map<string, PDFFont>, box: BoxMetrics):
   return { ops, fonts };
 }
 
+/** A PDF literal string; `text` must be ASCII, which `richToXhtml` guarantees by writing other characters as entities. */
+const asciiLiteral = (text: string) => PDFString.of(text.replace(/[\\()]/g, "\\$&"));
+
 async function embedCached(doc: PDFDocument, spec: FontSpec, cache: Map<string, PDFFont>): Promise<PDFFont> {
   let font = cache.get(spec.key);
   if (!font) {
@@ -272,12 +283,11 @@ async function rebuildAppearance(doc: PDFDocument, annot: PDFDict, fonts: Map<st
   const da = parseDefaultAppearance(readText(annot, "DA"));
   const spec = standardFontFor(da.fontName);
   const font = await embedCached(doc, spec, fonts);
-  const rich = readRichParagraphs(annot, {
-    size: da.size,
-    colour: toHex(da.rgb),
-    family: FAMILY_NAMES[familyOf(da.fontName)],
-  });
+  const base: RichBase = { size: da.size, colour: rgbToHex(da.rgb), family: FAMILY_NAMES[familyOf(da.fontName)] };
+  const own = readOwnRich(annot);
+  const rich = readRichParagraphs(annot, base, own);
   if (!contents.trim() && !rich) return false;
+  if (own.stale) annot.delete(PDFName.of("RC"));
 
   const width = Math.abs(rect[2] - rect[0]);
   const height = Math.abs(rect[3] - rect[1]);
@@ -303,11 +313,11 @@ async function rebuildAppearance(doc: PDFDocument, annot: PDFDict, fonts: Map<st
       };
     };
     const clean = rich.paragraphs.map((paragraph) => paragraph.map((run) => ({ ...run, text: toWinAnsi(run.text, font) })));
-    const lines = layoutRich(clean, { size: da.size, colour: toHex(da.rgb) }, maxWidth, fontFor);
+    const lines = layoutRich(clean, { size: da.size, colour: base.colour }, maxWidth, fontFor);
     painted = paintRich(lines, new Map([...variants.values()].map(({ key, font: variant }) => [key, variant])), box);
     if (rich.own) {
-      annot.set(PDFName.of("RC"), PDFHexString.fromText(richToXhtml(clean, { size: da.size, colour: toHex(da.rgb), family: FAMILY_NAMES[familyOf(da.fontName)] })));
-      annot.set(PDFName.of("Contents"), PDFHexString.fromText(plainOf(clean)));
+      annot.set(PDFName.of("RC"), asciiLiteral(richToXhtml(rich.paragraphs, base)));
+      annot.set(PDFName.of("Contents"), PDFHexString.fromText(plainOf(rich.paragraphs)));
     }
   } else {
     painted = paintPlain(wrap(toWinAnsi(contents, font), font, da.size, maxWidth), font, spec, da, box);
@@ -404,7 +414,7 @@ export async function ensureFreeTextAppearances(bytes: Uint8Array): Promise<Uint
         const annot = annots.lookup(i);
         if (!(annot instanceof PDFDict)) continue;
         if (annot.lookup(PDFName.of("Subtype")) !== FREE_TEXT) continue;
-        if (appearanceHasText(annot) && !ownsRichText(annot)) continue;
+        if (appearanceHasText(annot) && !readOwnRich(annot).current) continue;
         if (await rebuildAppearance(doc, annot, fonts)) changed = true;
       }
     }

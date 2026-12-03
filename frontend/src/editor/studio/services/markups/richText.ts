@@ -4,7 +4,7 @@
  * subset Acrobat and Revu write) and the HTML of the Properties editor, and writes `/RC` back.
  * A style left undefined means "as the box's default", so a box with no styling stays plain.
  */
-export interface RichRun {
+interface RichRun {
   text: string;
   bold?: boolean;
   italic?: boolean;
@@ -27,7 +27,9 @@ export interface RichBase {
 }
 
 const KEY = "richText";
-const MAX_PARAGRAPHS = 500;
+const MAX_PARAGRAPHS = 2000;
+/** A longer `/RC` than any real text box is cut off before it is scanned. */
+const MAX_HTML = 500_000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -73,7 +75,18 @@ function decodeEntities(text: string): string {
   });
 }
 
-const escapeXml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/**
+ * Escapes text for XML and HTML. Everything outside printable ASCII becomes a numeric entity, so a
+ * PDF literal string can hold the result (`/RC` as hex UTF-16 is not readable by pdf.js).
+ */
+export const escapeXml = (text: string) =>
+  Array.from(text, (ch) => {
+    const code = ch.codePointAt(0) as number;
+    if (ch === "&") return "&amp;";
+    if (ch === "<") return "&lt;";
+    if (ch === ">") return "&gt;";
+    return code < 32 || code > 126 ? `&#${code};` : ch;
+  }).join("");
 
 function toHex(channel: number): string {
   return Math.max(0, Math.min(255, Math.round(channel))).toString(16).padStart(2, "0");
@@ -124,8 +137,33 @@ function applyDeclarations(style: Style, css: string, base: RichBase | undefined
 }
 
 const BLOCK_TAGS = new Set(["p", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6"]);
-const TAG = /<(\/?)([a-z][a-z0-9:]*)((?:\s+[^<>]*?)?)\s*(\/?)>/gi;
-const IGNORED_BLOCK = /<(script|style|head)[\s\S]*?<\/\1\s*>/gi;
+// No whitespace group after the attributes: `<a` followed by many spaces and no `>` would
+// otherwise backtrack cubically.
+const TAG = /<(\/?)([a-z][a-z0-9:]*)(\s[^<>]*?)?(\/?)>/gi;
+const SKIPPED_OPEN = /<(?:\?|script\b|style\b|head\b)/gi;
+
+/**
+ * Removes processing instructions and `script`, `style` and `head` blocks. An unterminated one
+ * drops the rest of the input; each search moves forward only, so hostile input stays linear.
+ */
+function stripSkippedBlocks(source: string): string {
+  const lower = source.toLowerCase();
+  let out = "";
+  let cursor = 0;
+  SKIPPED_OPEN.lastIndex = 0;
+  for (let open = SKIPPED_OPEN.exec(source); open !== null; open = SKIPPED_OPEN.exec(source)) {
+    out += source.slice(cursor, open.index);
+    const name = open[0].slice(1);
+    const closing = name === "?" ? "?>" : `</${name.toLowerCase()}`;
+    const closeAt = lower.indexOf(closing, open.index + open[0].length);
+    if (closeAt < 0) return out;
+    const end = name === "?" ? closeAt + 2 : lower.indexOf(">", closeAt) + 1;
+    if (end === 0) return out;
+    cursor = end;
+    SKIPPED_OPEN.lastIndex = cursor;
+  }
+  return out + source.slice(cursor);
+}
 
 /**
  * Reads the XHTML/HTML subset of rich contents: paragraphs (`p`, `div`, `br`) and the styles
@@ -134,7 +172,7 @@ const IGNORED_BLOCK = /<(script|style|head)[\s\S]*?<\/\1\s*>/gi;
  * repeats it is not recorded. Never throws.
  */
 export function parseRichHtml(html: string, base?: RichBase): RichParagraph[] {
-  const source = html.replace(/<\?[\s\S]*?\?>/g, "").replace(IGNORED_BLOCK, "");
+  const source = stripSkippedBlocks(html.length > MAX_HTML ? html.slice(0, MAX_HTML) : html);
   const paragraphs: RichParagraph[] = [[]];
   const stack: { tag: string; style: Style }[] = [{ tag: "", style: {} }];
   const current = () => stack[stack.length - 1].style;
@@ -189,7 +227,8 @@ export function parseRichHtml(html: string, base?: RichBase): RichParagraph[] {
   return paragraphs.map(tidy);
 }
 
-const styleOf = (run: RichRun, base: RichBase): string => {
+/** The CSS declarations that make `run` differ from the box default `base`, in a fixed order. */
+export const richRunStyle = (run: RichRun, base: RichBase): string => {
   const parts: string[] = [];
   if (run.bold) parts.push("font-weight:bold");
   if (run.italic) parts.push("font-style:italic");
@@ -209,7 +248,7 @@ export function richToXhtml(paragraphs: readonly RichParagraph[], base: RichBase
     .map((paragraph) => {
       const spans = paragraph
         .map((run) => {
-          const style = styleOf(run, base);
+          const style = richRunStyle(run, base);
           const text = escapeXml(run.text);
           return style ? `<span style="${style}">${text}</span>` : `<span>${text}</span>`;
         })
@@ -247,6 +286,19 @@ export function readRichText(custom: unknown): RichParagraph[] | null {
 export function mergeRichText(custom: unknown, paragraphs: readonly RichParagraph[] | null): Record<string, unknown> {
   const next = isRecord(custom) ? { ...custom } : {};
   if (paragraphs && isStyled(paragraphs)) next[KEY] = { v: 1, paragraphs };
-  else delete next[KEY];
+  // The engine ignores an empty `custom`, so a removed styling is overwritten with an empty one.
+  else if (KEY in next) next[KEY] = { v: 1, paragraphs: [] };
   return next;
+}
+
+/** The styled runs of a box, or null when its plain `contents` no longer match them (edited since, here or elsewhere). */
+export function currentRichText(custom: unknown, contents: string | undefined): RichParagraph[] | null {
+  const rich = readRichText(custom);
+  return rich && isStyled(rich) && plainOf(rich) === (contents ?? "").replace(/\r\n?/g, "\n") ? rich : null;
+}
+
+/** Whether two sets of paragraphs would be stored as the same text, whatever order their styles were written in. */
+export function sameRichText(a: readonly RichParagraph[], b: readonly RichParagraph[]): boolean {
+  const base: RichBase = { size: 0, colour: "#000000", family: "Helvetica" };
+  return richToXhtml(a, base) === richToXhtml(b, base);
 }

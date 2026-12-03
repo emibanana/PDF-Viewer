@@ -47,3 +47,10 @@ describe("layoutRich", () => {
     expect(line.pieces[0]).toMatchObject({ underline: true, strike: true, colour: "#ff0000" });
   });
 });
+
+describe("words that change style", () => {
+  it("wrap whole instead of breaking where the style changes", () => {
+    const paragraph: RichParagraph = [{ text: "aa unbelie" }, { text: "vable", bold: true }];
+    expect(text(layoutRich([paragraph], DEFAULTS, 40, fontFor))).toEqual(["aa", "unbelievable"]);
+  });
+});

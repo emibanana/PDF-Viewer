@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFString, decodePDFRawStream, PDFRawStream } from "@cantoo/pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFString, decodePDFRawStream, PDFRawStream } from "@cantoo/pdf-lib";
 import { ensureFreeTextAppearances, standardFontFor } from "./freeTextAppearance";
 
 async function pdfWithTextBox(opts: {
@@ -7,7 +7,7 @@ async function pdfWithTextBox(opts: {
   da: string;
   color?: number[];
   apContent?: string;
-  extra?: Record<string, PDFString>;
+  extra?: Record<string, PDFString | PDFHexString>;
 }): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const page = doc.addPage([300, 300]);
@@ -180,6 +180,37 @@ describe("ensureFreeTextAppearances", () => {
         extra: { RC: PDFString.of('<body><p><b>Hi</b></p></body>') },
       });
       expect(await ensureFreeTextAppearances(input)).toBe(input);
+    });
+
+    it("drops our stale runs and /RC when /Contents was edited since", async () => {
+      const input = await pdfWithTextBox({
+        contents: "Edited since",
+        da: "0 0 0 rg /Helv 12 Tf",
+        extra: {
+          ...own([[{ text: "Old styled", bold: true }]]),
+          RC: PDFString.of('<body><p><span style="font-weight:bold">Old styled</span></p></body>'),
+        },
+      });
+      const annot = await firstAnnot(await ensureFreeTextAppearances(input));
+      expect(annot.has(PDFName.of("RC"))).toBe(false);
+      expect(streamText(annot)).not.toContain("/HeBo");
+      expect((annot.lookup(PDFName.of("Contents")) as PDFString).decodeText()).toBe("Edited since");
+    });
+
+    it("keeps the real text in /Contents and writes /RC as a literal string pdf.js can read", async () => {
+      const input = await pdfWithTextBox({
+        contents: "",
+        da: "0 0 0 rg /Helv 12 Tf",
+        extra: {
+          EPDFCustom: PDFHexString.fromText(JSON.stringify({ richText: { v: 1, paragraphs: [[{ text: "日本 (bold)", bold: true }]] } })),
+          Contents: PDFHexString.fromText("日本 (bold)"),
+        },
+      });
+      const annot = await firstAnnot(await ensureFreeTextAppearances(input));
+      expect((annot.lookup(PDFName.of("Contents")) as { decodeText(): string }).decodeText()).toBe("日本 (bold)");
+      const rc = annot.lookup(PDFName.of("RC"));
+      expect(rc).toBeInstanceOf(PDFString);
+      expect((rc as PDFString).decodeText()).toContain("&#26085;&#26412; (bold)");
     });
   });
 });

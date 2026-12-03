@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  currentRichText,
   isStyled,
   mergeRichText,
   normaliseColour,
@@ -7,6 +8,7 @@ import {
   plainOf,
   readRichText,
   richToXhtml,
+  sameRichText,
   type RichBase,
   type RichParagraph,
 } from "./richText";
@@ -93,5 +95,47 @@ describe("helpers", () => {
   it("knows whether text is styled", () => {
     expect(isStyled([[{ text: "a" }]])).toBe(false);
     expect(isStyled([[{ text: "a", size: 9 }]])).toBe(true);
+  });
+});
+
+describe("text that is edited elsewhere", () => {
+  const rich: RichParagraph[] = [[{ text: "Hello ", bold: true }, { text: "world" }]];
+
+  it("uses the runs only while they still match the plain text", () => {
+    const custom = mergeRichText({}, rich);
+    expect(currentRichText(custom, "Hello world")).toEqual(rich);
+    expect(currentRichText(custom, "Replaced")).toBeNull();
+  });
+
+  it("overwrites removed runs instead of deleting the key, because the engine ignores an empty custom", () => {
+    const cleared = mergeRichText(mergeRichText({}, rich), null);
+    expect(cleared).toEqual({ richText: { v: 1, paragraphs: [] } });
+    expect(currentRichText(cleared, "Hello world")).toBeNull();
+  });
+
+  it("compares paragraphs by what they store, not by key order", () => {
+    expect(sameRichText([[{ text: "a", italic: true, bold: true }]], [[{ text: "a", bold: true, italic: true }]])).toBe(true);
+    expect(sameRichText([[{ text: "a" }]], [[{ text: "b" }]])).toBe(false);
+  });
+});
+
+describe("hostile input", () => {
+  it("scans an unterminated tag followed by many spaces in linear time", () => {
+    const started = performance.now();
+    parseRichHtml(`<a${" ".repeat(20_000)}x`);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  it("scans many unclosed style blocks in linear time", () => {
+    const started = performance.now();
+    parseRichHtml("<style>".repeat(50_000));
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  it("writes non-ASCII text as entities so the XHTML is plain ASCII", () => {
+    const xhtml = richToXhtml([[{ text: "日本 é" }]], { size: 12, colour: "#000000", family: "Helvetica" });
+    expect(xhtml).toContain("&#26085;&#26412; &#233;");
+    expect(/^[\x20-\x7e]*$/.test(xhtml)).toBe(true);
+    expect(plainOf(parseRichHtml(xhtml))).toBe("日本 é");
   });
 });

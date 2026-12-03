@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { PdfAnnotationSubtype, PdfStandardFont, type PdfAnnotationObject, type PdfFreeTextAnnoObject } from "@embedpdf/models";
 import { ActionIcon } from "@editor/ui/ActionIcon";
@@ -7,11 +7,14 @@ import { Icon, type IconName } from "@editor/ui/Icon";
 import { Tooltip } from "@editor/ui/Tooltip";
 import { richTextPatch } from "@editor/services/markups/propertyPatches";
 import {
+  currentRichText,
+  escapeXml,
   isStyled,
   normaliseColour,
   parseRichHtml,
   plainOf,
-  readRichText,
+  richRunStyle,
+  sameRichText,
   type RichBase,
   type RichParagraph,
 } from "@editor/services/markups/richText";
@@ -21,27 +24,25 @@ const COMMIT_DELAY_MS = 400;
 /** The size the browser maps `fontSize` 7 to; every run of it is rewritten to the point size picked. */
 const MARKER_SIZE = "xxx-large";
 
-const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-function toHtml(paragraphs: readonly RichParagraph[]): string {
+function toHtml(paragraphs: readonly RichParagraph[], base: RichBase): string {
   return paragraphs
     .map((paragraph) => {
       const spans = paragraph
         .map((run) => {
-          const css = [
-            run.bold && "font-weight:bold",
-            run.italic && "font-style:italic",
-            (run.underline || run.strike) && `text-decoration:${[run.underline && "underline", run.strike && "line-through"].filter(Boolean).join(" ")}`,
-            run.size !== undefined && `font-size:${run.size}pt`,
-            run.colour && `color:${run.colour}`,
-          ].filter(Boolean);
-          return css.length > 0 ? `<span style="${css.join(";")}">${escapeHtml(run.text)}</span>` : escapeHtml(run.text);
+          const css = richRunStyle(run, base);
+          return css ? `<span style="${css}">${escapeXml(run.text)}</span>` : escapeXml(run.text);
         })
         .join("");
       return `<div>${spans || "<br>"}</div>`;
     })
     .join("");
 }
+
+const plainParagraphs = (text: string): RichParagraph[] =>
+  text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => (line ? [{ text: line }] : []));
 
 function familyOf(font: PdfStandardFont | undefined): string {
   if (font !== undefined && font >= PdfStandardFont.Courier && font <= PdfStandardFont.Courier_Oblique) return "Courier";
@@ -85,6 +86,10 @@ export function RichTextField({
   const { t } = useTranslation();
   const bodyRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The editor's HTML as last typed: React detaches `bodyRef` before an unmount cleanup runs, so that flush reads this. */
+  const draft = useRef<string | null>(null);
+  /** The size last picked, for text typed after a size change with nothing selected. */
+  const pickedSize = useRef<number | null>(null);
   const base: RichBase = {
     size: annotation.fontSize ?? 12,
     colour: normaliseColour(annotation.fontColor ?? "") ?? "#000000",
@@ -96,14 +101,22 @@ export function RichTextField({
   const commit = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    const body = bodyRef.current;
-    if (!body) return;
+    const html = bodyRef.current?.innerHTML ?? draft.current;
+    draft.current = null;
+    if (html === null) return;
     const { annotation: current, onPatch: patch, base: defaults } = latest.current;
-    const paragraphs = parseRichHtml(body.innerHTML, defaults);
-    const stored = readRichText(current.custom);
-    const same = JSON.stringify(stored ?? [[{ text: current.contents ?? "" }]]) === JSON.stringify(paragraphs);
-    if (!same && (isStyled(paragraphs) || stored)) patch(richTextPatch(current, paragraphs));
-    else if (!same) patch({ contents: plainOf(paragraphs) });
+    const paragraphs = parseRichHtml(html, defaults);
+    const stored = currentRichText(current.custom, current.contents);
+    if (sameRichText(stored ?? plainParagraphs(current.contents ?? ""), paragraphs)) return;
+    if (isStyled(paragraphs) || stored) patch(richTextPatch(current, paragraphs));
+    else patch({ contents: plainOf(paragraphs) });
+  };
+
+  const onInput = (event: FormEvent<HTMLDivElement>) => {
+    const body = event.currentTarget;
+    if (pickedSize.current !== null) applySize(body, pickedSize.current);
+    draft.current = body.innerHTML;
+    schedule();
   };
 
   const schedule = () => {
@@ -112,8 +125,8 @@ export function RichTextField({
   };
 
   // The editor shows the committed text; an undo or another panel's edit replaces it, but never while the user is typing.
-  const shown = readRichText(annotation.custom) ?? (annotation.contents ?? "").split("\n").map((text) => (text ? [{ text }] : []));
-  const html = toHtml(shown);
+  const shown = currentRichText(annotation.custom, annotation.contents) ?? plainParagraphs(annotation.contents ?? "");
+  const html = toHtml(shown, base);
   useEffect(() => {
     const body = bodyRef.current;
     if (body && document.activeElement !== body && body.innerHTML !== html) body.innerHTML = html;
@@ -136,7 +149,7 @@ export function RichTextField({
 
   return (
     <FormField label={t("markups.rich.title", "Text formatting")}>
-      <div className="markups-rich" data-testid="markups-rich">
+      <div data-testid="markups-rich">
         <div className="markups-rich__bar">
           {COMMANDS.map(({ command, icon, label, fallback }) => (
             <Tooltip key={command} content={t(label, fallback)}>
@@ -164,6 +177,7 @@ export function RichTextField({
             onChange={(event) => {
               const points = Number(event.target.value);
               if (!points) return;
+              pickedSize.current = points;
               run("fontSize", "7");
               if (bodyRef.current) applySize(bodyRef.current, points);
               schedule();
@@ -197,7 +211,7 @@ export function RichTextField({
           role="textbox"
           aria-multiline="true"
           aria-label={t("markups.rich.title", "Text formatting")}
-          onInput={schedule}
+          onInput={onInput}
           onBlur={commit}
           data-testid="markups-rich-body"
         />

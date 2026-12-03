@@ -1,19 +1,19 @@
 import type { RichParagraph } from "@editor/services/markups/richText";
 
 /** The metrics layout needs from a font; a pdf-lib `PDFFont` satisfies it. */
-export interface MeasuringFont {
+interface MeasuringFont {
   widthOfTextAtSize(text: string, size: number): number;
   /** Ascender height with no descender, as pdf-lib's `heightAtSize(size, { descender: false })`. */
   ascentAtSize(size: number): number;
 }
 
-export interface LayoutDefaults {
+interface LayoutDefaults {
   size: number;
   /** `#rrggbb`. */
   colour: string;
 }
 
-export interface Piece {
+interface Piece {
   text: string;
   /** Which of the font variants the caller resolved this piece to. */
   fontKey: string;
@@ -69,6 +69,27 @@ function tokenise(paragraph: RichParagraph, defaults: LayoutDefaults, fontFor: F
   return tokens;
 }
 
+interface Group {
+  tokens: Token[];
+  space: boolean;
+  width: number;
+}
+
+/** A word that changes style part way (a bold ending) is one group, so it wraps whole. */
+function groupWords(tokens: Token[]): Group[] {
+  const groups: Group[] = [];
+  for (const token of tokens) {
+    const last = groups[groups.length - 1];
+    if (last && !token.space && !last.space) {
+      last.tokens.push(token);
+      last.width += token.piece.width;
+    } else {
+      groups.push({ tokens: [token], space: token.space, width: token.piece.width });
+    }
+  }
+  return groups;
+}
+
 function finish(tokens: Token[], fallbackSize: number, fallbackAscent: number): Line {
   const trimmed = [...tokens];
   while (trimmed.length > 0 && trimmed[trimmed.length - 1].space) trimmed.pop();
@@ -99,18 +120,18 @@ export function layoutRich(
     let line: Token[] = [];
     let width = 0;
     let wrapped = false;
-    for (const token of tokens) {
-      if (!token.space && line.length > 0 && width + token.piece.width > maxWidth) {
+    for (const group of groupWords(tokens)) {
+      if (!group.space && line.length > 0 && width + group.width > maxWidth) {
         lines.push(finish(line, defaults.size, fallbackAscent));
         line = [];
         width = 0;
         wrapped = true;
       }
       // The spaces a wrap breaks at do not start the next line.
-      if (token.space && wrapped && line.length === 0) continue;
+      if (group.space && wrapped && line.length === 0) continue;
       wrapped = false;
-      line.push(token);
-      width += token.piece.width;
+      line.push(...group.tokens);
+      width += group.width;
     }
     lines.push(finish(line, defaults.size, fallbackAscent));
   }

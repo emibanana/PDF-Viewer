@@ -131,7 +131,7 @@ export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObjec
   const onAppearance = (change: AppearanceValues) => apply(appearancePatch(markup, change));
 
   return (
-    <div className="markups-properties" data-testid="markups-properties">
+    <div className="markups-properties" data-testid="markups-properties" data-no-interaction>
       <section className="markups-section">
         <h3 className="markups-section__title">{t("markups.props.markup", "Markup")}</h3>
         <ClipboardButtons />
