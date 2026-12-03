@@ -87,3 +87,23 @@ describe("attachSinglePageView", () => {
     expect(scrollTop()).toBe(0);
   });
 });
+
+describe("when several pages fit the box", () => {
+  it("marks the topmost of equally visible pages", () => {
+    const viewport = document.createElement("div");
+    const rect = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 0, width: 0 }) as DOMRect;
+    viewport.getBoundingClientRect = () => rect(0, 300);
+    const pages = [0, 1, 2].map((index) => {
+      const page = document.createElement("div");
+      page.dataset.pageIndex = String(index);
+      page.getBoundingClientRect = () => rect(index * 100 + (index === 2 ? 0.4 : 0), 100);
+      viewport.append(page);
+      return page;
+    });
+    document.body.append(viewport);
+    const detach = attachSinglePageView(viewport);
+    expect(pages.map((page) => page.hasAttribute(CURRENT_PAGE_ATTR))).toEqual([true, false, false]);
+    detach();
+    document.body.innerHTML = "";
+  });
+});

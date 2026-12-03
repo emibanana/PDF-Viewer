@@ -108,3 +108,11 @@ describe("storedMeasureText", () => {
     expect(storedMeasureText(line("7.22 m", { markup: { v: 1, kind: "length" } }))).toBeNull();
   });
 });
+
+describe("readableTextColor on six-digit colours", () => {
+  it("reads all six digits, not the first three", () => {
+    expect(readableTextColor("#ff0000")).toBe("#fff");
+    expect(readableTextColor("#00ff00")).toBe("#111");
+    expect(readableTextColor("#8b0000")).toBe("#fff");
+  });
+});

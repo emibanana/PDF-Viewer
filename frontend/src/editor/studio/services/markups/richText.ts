@@ -181,7 +181,12 @@ export function parseRichHtml(html: string, base?: RichBase): RichParagraph[] {
   };
   const lastIsEmpty = () => paragraphs[paragraphs.length - 1].length === 0;
   const addText = (raw: string) => {
-    const text = decodeEntities(raw.replace(/\r\n?/g, "\n").replace(/\s*\n\s*/g, " "));
+    // A line break inside the markup is a space; the whitespace around it goes. Trimmed per line
+    // rather than with `\s*\n\s*`, which backtracks quadratically on a long run of spaces.
+    const lines = raw.replace(/\r\n?/g, "\n").split("\n");
+    const text = decodeEntities(
+      lines.map((line, index) => (index > 0 ? line.trimStart() : line)).map((line, index) => (index < lines.length - 1 ? line.trimEnd() : line)).join(" "),
+    );
     if (text !== "") paragraphs[paragraphs.length - 1].push({ text, ...current() });
   };
 

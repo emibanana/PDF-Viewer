@@ -6,7 +6,7 @@ import {
 } from "@editor/services/markups/dimensionGeometry";
 import { dimensionExtrasFor } from "@editor/services/markups/dimensionExtras";
 import { readMarkupCustom, type MarkupAnnotation, type MarkupPoint } from "@editor/services/markups/markupModel";
-import { DEFAULT_PRECISION, computeMeasurement, formatPrimary } from "@editor/services/markups/measureMath";
+import { measuredFigure } from "@editor/services/markups/labelPlacement";
 import type { PageScale } from "@editor/services/markups/pageScaleStore";
 
 /** What a Length is drawn from: the annotation's points, its stroke width, and where its style is kept. */
@@ -33,8 +33,7 @@ export function dimensionStyleOf(annotation: DimensionSource): DimensionStyle {
 
 /** The measured value of a Length on the page's scale, as its caption shows it. Empty when there is no geometry to measure. */
 export function dimensionText(annotation: DimensionSource, pageScale: PageScale | null): string {
-  const measurement = computeMeasurement(annotation, pageScale?.scale ?? null);
-  return (measurement && formatPrimary(measurement, pageScale?.precision ?? DEFAULT_PRECISION)) || "";
+  return measuredFigure(annotation, pageScale) ?? "";
 }
 
 export interface DimensionLayout {

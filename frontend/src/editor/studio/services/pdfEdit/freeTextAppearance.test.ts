@@ -197,6 +197,33 @@ describe("ensureFreeTextAppearances", () => {
       expect((annot.lookup(PDFName.of("Contents")) as PDFString).decodeText()).toBe("Edited since");
     });
 
+    it("drops the stale /RC even when the engine already drew the new text", async () => {
+      const input = await pdfWithTextBox({
+        contents: "Brand new text",
+        da: "0 0 0 rg /Helv 12 Tf",
+        apContent: "BT /F1 12 Tf (Brand new text) Tj ET",
+        extra: {
+          EPDFCustom: PDFString.of(JSON.stringify({ richText: { v: 1, paragraphs: [] } })),
+          RC: PDFString.of('<body><p><span style="font-weight:bold">Hello bold</span></p></body>'),
+        },
+      });
+      const annot = await firstAnnot(await ensureFreeTextAppearances(input));
+      expect(annot.has(PDFName.of("RC"))).toBe(false);
+    });
+
+    it("keeps an /RC that still matches /Contents when our runs went stale", async () => {
+      const input = await pdfWithTextBox({
+        contents: "Edited elsewhere",
+        da: "0 0 0 rg /Helv 12 Tf",
+        extra: {
+          ...own([[{ text: "Old styled", bold: true }]]),
+          RC: PDFString.of('<body><p><span style="font-style:italic">Edited elsewhere</span></p></body>'),
+        },
+      });
+      const out = await ensureFreeTextAppearances(input);
+      expect(streamText(await firstAnnot(out))).toContain("/HeOb");
+    });
+
     it("keeps the real text in /Contents and writes /RC as a literal string pdf.js can read", async () => {
       const input = await pdfWithTextBox({
         contents: "",

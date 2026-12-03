@@ -32,7 +32,9 @@ export function attachSinglePageView(viewport: HTMLElement): () => void {
     let bestOverlap = -1;
     for (const page of pages()) {
       const shown = overlap(page.getBoundingClientRect(), box);
-      if (shown > bestOverlap) {
+      // Pages in DOM order are top to bottom, so of several equally visible ones the topmost wins:
+      // the page the scroll plugin just brought to the top, whose number the page bar shows.
+      if (shown > bestOverlap + 1) {
         best = page;
         bestOverlap = shown;
       }

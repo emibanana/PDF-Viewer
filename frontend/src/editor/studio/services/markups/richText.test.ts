@@ -139,3 +139,12 @@ describe("hostile input", () => {
     expect(plainOf(parseRichHtml(xhtml))).toBe("日本 é");
   });
 });
+
+describe("whitespace in markup", () => {
+  it("turns a line break into one space and scans a long run of spaces in linear time", () => {
+    expect(plainOf(parseRichHtml("<p>a   \n   b</p>"))).toBe("a b");
+    const started = performance.now();
+    parseRichHtml(`<p>${" ".repeat(400_000)}x</p>`);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+});

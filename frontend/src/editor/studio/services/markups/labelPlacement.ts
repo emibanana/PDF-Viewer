@@ -1,5 +1,6 @@
 import { isOwnMarkup, type MarkupAnnotation, type MarkupKind, type MarkupPoint } from "@editor/services/markups/markupModel";
-import { distance, polygonArea } from "@editor/services/markups/measureMath";
+import { DEFAULT_PRECISION, computeMeasurement, distance, formatPrimary, polygonArea } from "@editor/services/markups/measureMath";
+import type { PageScale } from "@editor/services/markups/pageScaleStore";
 
 /** The point `fraction` of the way along an open path, by length. */
 export function pointAlongPath(points: readonly MarkupPoint[], fraction: number): MarkupPoint | null {
@@ -54,7 +55,7 @@ export function labelAnchor(annotation: MarkupAnnotation, kind: MarkupKind): Mar
 
 /** Black or white, whichever reads on `background`; white for a colour that cannot be parsed. */
 export function readableTextColor(background: string | undefined): string {
-  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})/i.exec(background?.trim() ?? "");
+  const match = /^#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-f])/i.exec(background?.trim() ?? "");
   if (!match) return "#fff";
   const hex = match[1].length === 3 ? [...match[1]].map((c) => c + c).join("") : match[1];
   const channel = (offset: number) => {
@@ -76,4 +77,16 @@ export function storedMeasureText(annotation: MarkupAnnotation): string | null {
   if (isOwnMarkup(annotation)) return null;
   const text = annotation.contents?.trim();
   return text && METRIC_TEXT.test(text) ? text : null;
+}
+
+/**
+ * The figure a measurement shows: its value on the page's scale, or, for another program's markup
+ * on a page with no scale (where the value would be in page points), the figure it stored.
+ * Null when the annotation is not a measurement.
+ */
+export function measuredFigure(annotation: MarkupAnnotation, pageScale: PageScale | null): string | null {
+  const measurement = computeMeasurement(annotation, pageScale?.scale ?? null);
+  if (!measurement) return null;
+  const computed = formatPrimary(measurement, pageScale?.precision ?? DEFAULT_PRECISION);
+  return measurement.scaled ? computed : (storedMeasureText(annotation) ?? computed);
 }

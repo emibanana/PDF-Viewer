@@ -75,7 +75,7 @@ function loadPersisted(): Partial<MarkupsUiState> {
   }
 }
 
-function initialState(): MarkupsUiState {
+function defaultState(): MarkupsUiState {
   return {
     bottomDockOpen: false,
     measureLabels: true,
@@ -88,8 +88,11 @@ function initialState(): MarkupsUiState {
     snapModes: ALL_SNAP_MODES,
     toolLock: false,
     countSymbol: "check",
-    ...loadPersisted(),
   };
+}
+
+function initialState(): MarkupsUiState {
+  return { ...defaultState(), ...loadPersisted() };
 }
 
 let state: MarkupsUiState = initialState();
@@ -157,18 +160,6 @@ export function useMarkupsUi<T>(select: (state: MarkupsUiState) => T): T {
 }
 
 export function resetMarkupsUiForTests(): void {
-  state = {
-    bottomDockOpen: false,
-    measureLabels: true,
-    singlePage: false,
-    bottomDockHeight: 260,
-    selectedAnnotationId: null,
-    selectedPageIndex: null,
-    armedToolId: null,
-    snapEnabled: true,
-    snapModes: ALL_SNAP_MODES,
-    toolLock: false,
-    countSymbol: "check",
-  };
+  state = defaultState();
   listeners.clear();
 }

@@ -1,3 +1,4 @@
+/* The attribute names are SINGLE_PAGE_ATTR and CURRENT_PAGE_ATTR in services/singlePageView.ts. */
 [data-single-page] [data-page-index]:not([data-current-page]) {
   visibility: hidden;
 }

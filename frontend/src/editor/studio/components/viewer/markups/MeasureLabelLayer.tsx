@@ -7,10 +7,10 @@ import { SnapMarkerLayer } from "@editor/components/viewer/markups/SnapMarkerLay
 import { useMeasureToolInteraction } from "@editor/components/viewer/markups/useMeasureToolInteraction";
 import { curveHandleCss, curveHandleIndices } from "@editor/services/markups/curveEditing";
 import { dimensionStyleOf } from "@editor/services/markups/dimensionLayout";
-import { labelAnchor, readableTextColor, storedMeasureText } from "@editor/services/markups/labelPlacement";
+import { labelAnchor, measuredFigure, readableTextColor } from "@editor/services/markups/labelPlacement";
 import { cutoutPolygons, markupKindOf, readMarkupCustom, type MarkupPoint } from "@editor/services/markups/markupModel";
 import { draftShape, useMeasureDraft } from "@editor/services/markups/measureDraft";
-import { DEFAULT_PRECISION, computeMeasurement, formatPrimary } from "@editor/services/markups/measureMath";
+import { DEFAULT_PRECISION } from "@editor/services/markups/measureMath";
 import { normalizeTurns } from "@editor/services/markups/pageGeometry";
 import { useActiveFileKey, usePageScale } from "@editor/services/markups/pageScaleStore";
 import { useMarkupsUi } from "@editor/services/markups/markupsUiStore";
@@ -139,10 +139,7 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
       if (isHiddenAnnotation(annotation)) continue;
       const kind = markupKindOf(annotation);
       if (kind === "length" && dimensionStyleOf(annotation).caption !== "none") continue;
-      const measurement = kind ? computeMeasurement(annotation, pageScale?.scale ?? null) : null;
-      const computed = measurement ? formatPrimary(measurement, pageScale?.precision ?? DEFAULT_PRECISION) : null;
-      // Without a scale for the page, the figure the file carries is better than one in page points.
-      const text = measurement?.scaled ? computed : (storedMeasureText(annotation) ?? computed);
+      const text = kind ? measuredFigure(annotation, pageScale) : null;
       const anchor = kind ? labelAnchor(annotation, kind) : null;
       if (!text || !anchor) continue;
       const background = "strokeColor" in annotation ? annotation.strokeColor : undefined;

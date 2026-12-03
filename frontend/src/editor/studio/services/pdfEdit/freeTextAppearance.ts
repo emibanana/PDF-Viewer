@@ -18,7 +18,6 @@ import {
   isStyled,
   parseRichHtml,
   plainOf,
-  readRichText,
   richToXhtml,
   type RichBase,
   type RichParagraph,
@@ -133,7 +132,7 @@ function appearanceHasText(annot: PDFDict): boolean {
 interface OwnRich {
   /** The runs we saved, when they still match `/Contents`. */
   current: RichParagraph[] | null;
-  /** Runs we saved that `/Contents` no longer matches. */
+  /** We saved runs (or cleared them) and `/Contents` no longer matches: it was edited since. */
   stale: boolean;
 }
 
@@ -144,8 +143,8 @@ function readOwnRich(annot: PDFDict): OwnRich {
   try {
     const custom: unknown = JSON.parse(raw);
     const current = currentRichText(custom, readText(annot, "Contents"));
-    const saved = readRichText(custom);
-    return { current, stale: current === null && saved !== null && isStyled(saved) };
+    const hadRuns = typeof custom === "object" && custom !== null && "richText" in custom;
+    return { current, stale: current === null && hadRuns };
   } catch {
     return none;
   }
@@ -192,11 +191,23 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 }
 
+const squash = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/**
+ * Removes an `/RC` whose text is no longer the box's `/Contents`: after our runs went stale, it is
+ * the copy we wrote from them. Returns whether it removed one.
+ */
+function dropStaleRc(annot: PDFDict): boolean {
+  const rc = readText(annot, "RC");
+  if (!rc || squash(plainOf(parseRichHtml(rc))) === squash(readText(annot, "Contents"))) return false;
+  annot.delete(PDFName.of("RC"));
+  return true;
+}
+
 /** The styled text of a box: our own saved runs first, else an `/RC` another program wrote. */
 function readRichParagraphs(annot: PDFDict, base: RichBase, own: OwnRich): { paragraphs: RichParagraph[]; own: boolean } | null {
   if (own.current) return { paragraphs: own.current, own: true };
-  // An `/RC` beside stale runs of ours is the one we wrote from them.
-  const rc = own.stale ? "" : readText(annot, "RC");
+  const rc = readText(annot, "RC");
   if (!rc) return null;
   const paragraphs = parseRichHtml(rc, base);
   return isStyled(paragraphs) ? { paragraphs, own: false } : null;
@@ -275,7 +286,7 @@ async function embedVariants(doc: PDFDocument, fontName: string, cache: Map<stri
   return variants;
 }
 
-async function rebuildAppearance(doc: PDFDocument, annot: PDFDict, fonts: Map<string, PDFFont>): Promise<boolean> {
+async function rebuildAppearance(doc: PDFDocument, annot: PDFDict, fonts: Map<string, PDFFont>, own: OwnRich): Promise<boolean> {
   const contents = readText(annot, "Contents");
   const rect = readNumbers(annot, "Rect");
   if (rect.length < 4) return false;
@@ -284,10 +295,8 @@ async function rebuildAppearance(doc: PDFDocument, annot: PDFDict, fonts: Map<st
   const spec = standardFontFor(da.fontName);
   const font = await embedCached(doc, spec, fonts);
   const base: RichBase = { size: da.size, colour: rgbToHex(da.rgb), family: FAMILY_NAMES[familyOf(da.fontName)] };
-  const own = readOwnRich(annot);
   const rich = readRichParagraphs(annot, base, own);
   if (!contents.trim() && !rich) return false;
-  if (own.stale) annot.delete(PDFName.of("RC"));
 
   const width = Math.abs(rect[2] - rect[0]);
   const height = Math.abs(rect[3] - rect[1]);
@@ -414,8 +423,10 @@ export async function ensureFreeTextAppearances(bytes: Uint8Array): Promise<Uint
         const annot = annots.lookup(i);
         if (!(annot instanceof PDFDict)) continue;
         if (annot.lookup(PDFName.of("Subtype")) !== FREE_TEXT) continue;
-        if (appearanceHasText(annot) && !readOwnRich(annot).current) continue;
-        if (await rebuildAppearance(doc, annot, fonts)) changed = true;
+        const own = readOwnRich(annot);
+        if (own.stale && dropStaleRc(annot)) changed = true;
+        if (appearanceHasText(annot) && !own.current) continue;
+        if (await rebuildAppearance(doc, annot, fonts, own)) changed = true;
       }
     }
     if (!changed) return bytes;
