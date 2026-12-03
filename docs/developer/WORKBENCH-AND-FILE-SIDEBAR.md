@@ -20,7 +20,7 @@ It is the "PDF Library": every stored file, newest first, with a per-row menu (v
 
 ## Merge
 
-`tools/Merge.tsx` needs two or more open files and merges every open file, in the order the Sort Files step leaves them. Files are added through drag and drop, Open from computer, or the sidebar's Add from recent files.
+`tools/Merge.tsx` needs two or more open files and merges every open file, in the order the Sort Files step leaves them. Files are added through drag and drop, the sidebar's menu, or its Add from recent files.
 
 ## Save, not Download
 

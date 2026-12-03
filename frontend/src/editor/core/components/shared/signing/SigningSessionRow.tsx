@@ -16,7 +16,7 @@ interface SigningSessionRowProps {
 }
 
 function rowIcon(item: SigningMenuItem): IconName {
-  if (needsSignature(item)) return "pen-tool";
+  if (needsSignature(item)) return "sign";
   return item.kind === "session" ? "users" : "file-text";
 }
 

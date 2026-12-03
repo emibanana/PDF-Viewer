@@ -355,7 +355,7 @@ export function OverlayBar() {
             onCommit={setOverlayPercent}
           />
           {iconButton("zoom-in", t("viewer.zoomIn", "Zoom in"), zoomOverlayIn)}
-          {iconButton("arrow-left-right", t("viewer.resetZoomFitWidth", "Reset zoom: fit to width"), resetOverlayZoom)}
+          {iconButton("fit-width", t("viewer.resetZoomFitWidth", "Reset zoom: fit to width"), resetOverlayZoom)}
 
           <div className="pdf-viewer-toolbar__divider" />
           {iconButton("x", t("overlay.close", "Close overlay"), closeOverlay, false, "overlay-close")}

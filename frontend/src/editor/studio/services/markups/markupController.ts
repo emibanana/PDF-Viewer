@@ -206,6 +206,7 @@ export function scrollToMarkup(pageIndex: number, annotationId: string): void {
       pageCoordinates: rect ? { x: rect.origin.x + rect.size.width / 2, y: rect.origin.y + rect.size.height / 2 } : undefined,
       alignX: 50,
       alignY: 50,
+      behavior: "instant",
     });
   } catch {
     // The layout is not ready (no document yet); there is nothing to scroll.
@@ -368,6 +369,7 @@ export function scrollToPageRect(pageIndex: number, rect: { x: number; y: number
       pageCoordinates: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 },
       alignX: 50,
       alignY: 50,
+      behavior: "instant",
     });
     return true;
   } catch {

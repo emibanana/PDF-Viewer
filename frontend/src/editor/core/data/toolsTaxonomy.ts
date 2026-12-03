@@ -120,7 +120,7 @@ export const getSubcategoryIcon = (
 ): React.ReactNode => {
   switch (subcategory) {
     case SubcategoryId.SIGNING:
-      return React.createElement(Icon, { name: "pen-tool" });
+      return React.createElement(Icon, { name: "sign" });
     // Siblings in the same picker list, so they must not share a glyph:
     // security is the bare shield, verification the one with the tick.
     case SubcategoryId.DOCUMENT_SECURITY:

@@ -95,7 +95,7 @@ export const ReviewSessionStep: React.FC<ReviewSessionStepProps> = ({
       {/* Signature Settings */}
       <div>
         <Group gap="xs" mb="xs">
-          <Icon name="pen-tool" size={18} />
+          <Icon name="sign" size={18} />
           <Text size="sm" fw={600}>
             {t(
               "groupSigning.steps.review.signatureSettings",

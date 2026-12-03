@@ -354,19 +354,19 @@ export const LinkLayer: React.FC<LinkLayerProps> = ({
       if (annotationLink.target.type === "destination" && scroll) {
         scroll.scrollToPage({
           pageNumber: annotationLink.target.destination.pageIndex + 1,
-          behavior: "smooth",
+          behavior: "instant",
         });
       } else if (annotationLink.target.type === "action") {
         const action = annotationLink.target.action;
         if (action.type === PdfActionType.Goto && scroll) {
           scroll.scrollToPage({
             pageNumber: action.destination.pageIndex + 1,
-            behavior: "smooth",
+            behavior: "instant",
           });
         } else if (action.type === PdfActionType.RemoteGoto && scroll) {
           scroll.scrollToPage({
             pageNumber: action.destination.pageIndex + 1,
-            behavior: "smooth",
+            behavior: "instant",
           });
         } else if (action.type === PdfActionType.URI) {
           const href = getExternalHref(action.uri);

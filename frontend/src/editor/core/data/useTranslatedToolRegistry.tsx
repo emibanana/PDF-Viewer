@@ -114,7 +114,7 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
       },
       // Signing
       sign: {
-        icon: <Icon name="signature" size="1.5rem" />,
+        icon: <Icon name="sign" size="1.5rem" />,
         name: t("home.sign.title", "Sign"),
         component: lazy(() => import("@editor/tools/Sign")),
         description: t(

@@ -1,5 +1,6 @@
-import { useEffect, type RefObject } from "react";
+import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { getPageBoxes } from "@editor/services/markups/markupController";
+import { isSplitPaneZoomEcho } from "@editor/services/splitView/splitViewStore";
 import { anchorAt, calibrateLayout, isEcho, scrollTopFor, type PageBox } from "@editor/services/splitView/scrollAnchor";
 
 const VIEWPORT_SELECTOR = "[data-viewer-viewport]";
@@ -38,14 +39,16 @@ interface SyncTarget {
 
 /**
  * Keeps the viewer and the second pane at the same page and the same distance down it, whichever
- * one the reader scrolls. Pages are matched by index, so it suits sheet sets and revisions, where
+ * one the reader scrolls. Returns a function that puts the viewer where the pane is, for after the pane
+ * has zoomed on its own. Pages are matched by index, so it suits sheet sets and revisions, where
  * page N of one is page N of the other.
  *
  * Setting a scroll position raises a scroll event on the element that was set. The position that
  * was just written is remembered per side, and an event that lands on it is that echo, not the
  * reader, so the two sides never drive each other in a loop.
  */
-export function useSplitScrollSync({ enabled, mainRoot, paneRef }: SyncTarget): void {
+export function useSplitScrollSync({ enabled, mainRoot, paneRef }: SyncTarget): () => void {
+  const alignRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     const pane = paneRef.current;
     if (!enabled || !mainRoot || !pane) return undefined;
@@ -75,7 +78,11 @@ export function useSplitScrollSync({ enabled, mainRoot, paneRef }: SyncTarget): 
       }
     };
 
+    alignRef.current = () => follow("pane");
+
     const onMainScroll = () => {
+      // While the pane is zooming the viewer after it, the viewer re-centres; the pane is the one in charge.
+      if (isSplitPaneZoomEcho()) return;
       if (main && isEcho(main.scrollTop, expectedMain)) return;
       expectedMain = null;
       follow("main");
@@ -107,6 +114,8 @@ export function useSplitScrollSync({ enabled, mainRoot, paneRef }: SyncTarget): 
       cancelAnimationFrame(finder);
       main?.removeEventListener("scroll", onMainScroll);
       pane.removeEventListener("scroll", onPaneScroll);
+      alignRef.current = () => undefined;
     };
   }, [enabled, mainRoot, paneRef]);
+  return useCallback(() => alignRef.current(), []);
 }

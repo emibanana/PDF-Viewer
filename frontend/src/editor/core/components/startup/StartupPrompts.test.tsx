@@ -52,7 +52,6 @@ const h = vi.hoisted<{
 }));
 vi.mock("@editor/pages/HomePage", () => ({ default: () => null }));
 vi.mock("@editor/pages/SettingsPage", () => ({ default: () => null }));
-vi.mock("@editor/components/docs/DocsPage", () => ({ default: () => null }));
 vi.mock("@editor/components/shared/NavigationWarningModal", () => ({
   default: () => null,
 }));

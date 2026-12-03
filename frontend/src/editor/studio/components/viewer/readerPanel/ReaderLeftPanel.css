@@ -1,8 +1,13 @@
+/* One width for every tab: the panel must not resize when the rail switches tabs.
+   Measure and Search set the floor; the other tabs lay out inside it. */
 .reader-panel {
+  --reader-panel-w: 20rem;
   display: flex;
   flex-direction: column;
-  width: 15rem;
-  min-width: 15rem;
+  box-sizing: border-box;
+  width: var(--reader-panel-w);
+  min-width: var(--reader-panel-w);
+  max-width: var(--reader-panel-w);
   height: 100%;
   background: var(--c-bg);
   border-right: 1px solid var(--border-subtle, rgba(127, 127, 127, 0.25));
@@ -123,11 +128,6 @@
 /* The panel's own header names the tab and retracts the panel. */
 .reader-panel__dock .sidebar-base__header {
   display: none;
-}
-
-.reader-panel[data-wide] {
-  width: 20rem;
-  min-width: 20rem;
 }
 
 .reader-panel__measure {

@@ -26,12 +26,12 @@ export function useMarkupBarButtons(): void {
         section,
         order: 15,
         active: !singlePage,
-        icon: <Icon name="scroll-text" size="1rem" />,
+        icon: <Icon name="scroll-pages" size="1rem" />,
         onClick: toggleSinglePage,
         foldsIntoMenu: section === "page-bar",
         render: ({ disabled }) => (
           <BarButton
-            icon="scroll-text"
+            icon="scroll-pages"
             label={scrollLabel}
             iconOnly
             {...buttonProps}

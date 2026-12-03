@@ -68,6 +68,18 @@ export const setSplitActivePane = (activePane: SplitPane) => {
 export const zoomSplitIn = () => update({ zoom: clampZoom(state.zoom * ZOOM_STEP) });
 export const zoomSplitOut = () => update({ zoom: clampZoom(state.zoom / ZOOM_STEP) });
 export const resetSplitZoom = () => update({ zoom: 1 });
+/** Scales the zoom by `factor`, as a wheel step does. */
+export const zoomSplitBy = (factor: number) => update({ zoom: clampZoom(state.zoom * factor) });
+/** Sets the zoom as a multiple of fitting the pane's width. */
+export const setSplitZoom = (zoom: number) => update({ zoom: clampZoom(zoom) });
+
+const PANE_ZOOM_ECHO_MS = 500;
+let paneZoomedAt = -Infinity;
+/** The second pane drove the zoom just now, so the viewer's zoom and scroll events that follow are its echo. */
+export const markSplitPaneZoomed = () => {
+  paneZoomedAt = performance.now();
+};
+export const isSplitPaneZoomEcho = () => performance.now() - paneZoomedAt < PANE_ZOOM_ECHO_MS;
 /** Zoom so the pages are drawn at `percent` of their own width. */
 export const setSplitPercent = (percent: number) => {
   if (state.percent > 0) update({ zoom: clampZoom((state.zoom * percent) / state.percent) });

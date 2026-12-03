@@ -378,6 +378,8 @@ import FileHtml from "@editor/icons/svg/stirling/file-html.svg?react";
 import FileLockOpen from "@editor/icons/svg/stirling/file-lock-open.svg?react";
 import FormScan from "@editor/icons/svg/stirling/form-scan.svg?react";
 import FilePdf from "@editor/icons/svg/stirling/file-pdf.svg?react";
+import FitPage from "@editor/icons/svg/stirling/fit-page.svg?react";
+import FitWidth from "@editor/icons/svg/stirling/fit-width.svg?react";
 import Ftp from "@editor/icons/svg/stirling/ftp.svg?react";
 import ImageCompare from "@editor/icons/svg/stirling/image-compare.svg?react";
 import LineWeight from "@editor/icons/svg/stirling/line-weight.svg?react";
@@ -387,6 +389,9 @@ import OverlayPages from "@editor/icons/svg/stirling/overlay-pages.svg?react";
 import Password from "@editor/icons/svg/stirling/password.svg?react";
 import Polyline from "@editor/icons/svg/stirling/polyline.svg?react";
 import QrCode from "@editor/icons/svg/stirling/qr-code.svg?react";
+import ReaderMode from "@editor/icons/svg/stirling/reader-mode.svg?react";
+import ScrollPages from "@editor/icons/svg/stirling/scroll-pages.svg?react";
+import SignPen from "@editor/icons/svg/stirling/sign.svg?react";
 import Redact from "@editor/icons/svg/stirling/redact.svg?react";
 import RadioChecked from "@editor/icons/svg/stirling/radio-checked.svg?react";
 import RemoveSelection from "@editor/icons/svg/stirling/remove-selection.svg?react";
@@ -824,6 +829,8 @@ export const ICONS = {
   "file-html": { Component: FileHtml, kind: "stirling" },
   "file-lock-open": { Component: FileLockOpen, kind: "stirling" },
   "file-pdf": { Component: FilePdf, kind: "stirling" },
+  "fit-page": { Component: FitPage, kind: "stirling" },
+  "fit-width": { Component: FitWidth, kind: "stirling" },
   "form-scan": { Component: FormScan, kind: "stirling" },
   ftp: { Component: Ftp, kind: "stirling" },
   "image-compare": { Component: ImageCompare, kind: "stirling" },
@@ -834,6 +841,9 @@ export const ICONS = {
   password: { Component: Password, kind: "stirling" },
   polyline: { Component: Polyline, kind: "stirling" },
   "qr-code": { Component: QrCode, kind: "stirling" },
+  "reader-mode": { Component: ReaderMode, kind: "stirling" },
+  "scroll-pages": { Component: ScrollPages, kind: "stirling" },
+  sign: { Component: SignPen, kind: "stirling" },
   redact: { Component: Redact, kind: "stirling" },
   "radio-checked": { Component: RadioChecked, kind: "stirling" },
   "remove-selection": { Component: RemoveSelection, kind: "stirling" },

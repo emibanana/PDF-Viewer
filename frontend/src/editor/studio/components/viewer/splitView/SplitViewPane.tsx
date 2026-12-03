@@ -1,9 +1,21 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
+import { useViewer } from "@editor/contexts/ViewerContext";
 import { registerSplitPaneControls } from "@editor/services/splitView/splitPaneControls";
-import { setSplitActivePane, setSplitFile, setSplitReadout, useSplitView } from "@editor/services/splitView/splitViewStore";
+import {
+  getSplitViewState,
+  isSplitPaneZoomEcho,
+  markSplitPaneZoomed,
+  setSplitActivePane,
+  setSplitFile,
+  setSplitReadout,
+  setSplitZoom,
+  useSplitView,
+  zoomSplitBy,
+} from "@editor/services/splitView/splitViewStore";
+import { usePaneNavigation } from "@editor/components/viewer/splitView/usePaneNavigation";
 import { useSplitScrollSync } from "@editor/components/viewer/splitView/useSplitScrollSync";
 import { useMarkupDockLayout } from "@editor/components/viewer/markups/useMarkupDockLayout";
 import { useSplitDocument } from "@editor/components/viewer/splitView/useSplitChoices";
@@ -18,6 +30,12 @@ const PAGE_INSET_REM = 3.5;
 const WIDTH_STEP = 16;
 /** Gap left above a page the bar jumps to, so its edge is not flush with the pane. */
 const JUMP_MARGIN = 8;
+/** Wheel steps settle for this long before the viewer is asked to follow, so it zooms once rather than every frame. */
+const MIRROR_DELAY_MS = 120;
+/** How long after the viewer was zoomed to match the pane its scroll is left alone, before it is realigned. */
+const REALIGN_DELAY_MS = 550;
+/** Quiet time after the viewer's last zoom notification before the pane reads its final zoom. */
+const SETTLE_DELAY_MS = 250;
 
 interface PageSize {
   width: number;
@@ -88,6 +106,10 @@ function pageAtTop(body: HTMLElement): number {
 export function SplitViewPane({ mainRoot }: { mainRoot: HTMLElement | null }) {
   const { t } = useTranslation();
   const split = useSplitView();
+  const viewer = useViewer();
+  // The viewer context hands out new function identities as it renders; effects below must not re-run on them.
+  const viewerRef = useRef(viewer);
+  viewerRef.current = viewer;
   const { choices, viewerFileId, shown } = useSplitDocument();
   const { bottomPx } = useMarkupDockLayout();
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -112,10 +134,78 @@ export function SplitViewPane({ mainRoot }: { mainRoot: HTMLElement | null }) {
     return () => observer.disconnect();
   }, []);
 
-  useSplitScrollSync({ enabled: split.sync && sizes.length > 0, mainRoot, paneRef: bodyRef });
+  const alignMainToPane = useSplitScrollSync({ enabled: split.sync && sizes.length > 0, mainRoot, paneRef: bodyRef });
 
-  const layoutRef = useRef({ sizes, cssWidth, rotation: split.rotation });
-  layoutRef.current = { sizes, cssWidth, rotation: split.rotation };
+  const layoutRef = useRef({ sizes, cssWidth, fitWidth, zoom: split.zoom, rotation: split.rotation });
+  layoutRef.current = { sizes, cssWidth, fitWidth, zoom: split.zoom, rotation: split.rotation };
+
+  /** The width of the page at the top edge, unscaled and as turned: what 100% means in both panes. */
+  const naturalWidthAtTop = useCallback(() => {
+    const body = bodyRef.current;
+    const { sizes: pageSizes, rotation } = layoutRef.current;
+    const size = body ? pageSizes[pageAtTop(body) - 1] : undefined;
+    return size ? (rotation % 180 === 0 ? size.width : size.height) : 0;
+  }, []);
+
+  // Linked, the pane shows the same zoom as the viewer: the viewer's changes land here as a percent...
+  const matchViewerPercent = useCallback(
+    (percent: number) => {
+      const natural = naturalWidthAtTop();
+      const { fitWidth: fit, zoom } = layoutRef.current;
+      if (!natural || !fit) return;
+      const next = ((percent / 100) * natural) / fit;
+      if (Math.abs(next - zoom) > zoom * 0.005) setSplitZoom(next);
+    },
+    [naturalWidthAtTop],
+  );
+  const settleTimer = useRef(0);
+  useEffect(() => {
+    const unregister = viewerRef.current.registerImmediateZoomUpdate((percent) => {
+      if (!getSplitViewState().sync || isSplitPaneZoomEcho()) return;
+      matchViewerPercent(percent);
+      // The notifications run ahead of the viewer's own glide; once it settles, take its final value.
+      window.clearTimeout(settleTimer.current);
+      settleTimer.current = window.setTimeout(() => {
+        if (getSplitViewState().sync && !isSplitPaneZoomEcho()) {
+          matchViewerPercent(viewerRef.current.getZoomState().zoomPercent || percent);
+        }
+      }, SETTLE_DELAY_MS);
+    });
+    return () => {
+      unregister();
+      window.clearTimeout(settleTimer.current);
+    };
+  }, [matchViewerPercent]);
+  // ...and on opening, on a new document or on linking again, the pane takes the viewer's zoom as it stands.
+  const ready = sizes.length > 0 && fitWidth > 0;
+  useEffect(() => {
+    if (split.sync && ready) matchViewerPercent(viewerRef.current.getZoomState().zoomPercent || 100);
+  }, [split.sync, ready, shown?.id, matchViewerPercent]);
+
+  // ...and the pane's own wheel zoom is handed to the viewer once the glide has settled.
+  const mirrorTimer = useRef(0);
+  const realignTimer = useRef(0);
+  const mirrorToViewer = useCallback(() => {
+    markSplitPaneZoomed();
+    if (!getSplitViewState().sync) return;
+    window.clearTimeout(mirrorTimer.current);
+    mirrorTimer.current = window.setTimeout(() => {
+      const natural = naturalWidthAtTop();
+      if (!natural) return;
+      markSplitPaneZoomed();
+      viewerRef.current.zoomActions.setZoomLevel(layoutRef.current.cssWidth / natural);
+      window.clearTimeout(realignTimer.current);
+      realignTimer.current = window.setTimeout(alignMainToPane, REALIGN_DELAY_MS);
+    }, MIRROR_DELAY_MS);
+  }, [naturalWidthAtTop, alignMainToPane]);
+  useEffect(
+    () => () => {
+      window.clearTimeout(mirrorTimer.current);
+      window.clearTimeout(realignTimer.current);
+    },
+    [],
+  );
+  usePaneNavigation(bodyRef, zoomSplitBy, mirrorToViewer);
 
   useEffect(() => {
     const body = bodyRef.current;

@@ -327,7 +327,7 @@ export default function SignControlsPanel({
       // Sits on the white signature sheet in both schemes, so it takes a fixed
       // accent ink rather than the scheme-dependent one.
       <Group gap={4} wrap="nowrap" c="var(--c-accent-on-light)">
-        <Icon name="pen-tool" size={"0.95rem"} />
+        <Icon name="sign" size={"0.95rem"} />
         <Text size="xs" fw={600}>
           {t("certSign.collab.signRequest.preview.create", "Add signature")}
         </Text>
@@ -365,7 +365,7 @@ export default function SignControlsPanel({
         <Button
           variant="secondary"
           className="signing-controls__picker"
-          leftSection={<Icon name="pen-tool" size={20} />}
+          leftSection={<Icon name="sign" size={20} />}
           onClick={openCreateModal}
           fullWidth
         >
@@ -473,7 +473,7 @@ export default function SignControlsPanel({
                 value: "place",
                 label: (
                   <Group gap={6} wrap="nowrap" justify="center">
-                    <Icon name="pen-tool" size={"1.1rem"} />
+                    <Icon name="sign" size={"1.1rem"} />
                     <span>
                       {t("certSign.collab.signRequest.mode.place", "Place")}
                     </span>

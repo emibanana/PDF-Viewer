@@ -371,7 +371,6 @@ const pageTitles = {
   "/mobile-scanner": "Mobile Scanner",
   "/files": "Files",
   "/settings": "Settings",
-  "/docs": "Documentation",
   // Processor views per portal/ViewRouter. Its redirect-only paths
   // (/processor/users and friends, now settings) render nothing to label.
   "/processor": "Processor",

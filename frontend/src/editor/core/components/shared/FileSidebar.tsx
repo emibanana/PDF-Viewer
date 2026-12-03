@@ -76,8 +76,6 @@ export interface FileSidebarProps {
   accountHoisted?: boolean;
   /** Override the Open-from-computer handler (e.g. upload to /files folder). */
   onUploadFiles?: (files: File[]) => void | Promise<void>;
-  /** Publishes the sidebar's picker so the quick navigation rail can reuse it. */
-  onRegisterOpenFromComputer?: (open: (() => void) | null) => void;
   onPickCloudFiles?: (files: File[]) => void | Promise<void>;
   /** Embedded in another panel: just the file cards, no wordmark, actions or footer. */
   compact?: boolean;
@@ -425,7 +423,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(function FileSi
     onOpenSettings,
     accountHoisted = false,
     onUploadFiles,
-    onRegisterOpenFromComputer,
     onPickCloudFiles,
     extraActions,
     compact = false,
@@ -888,12 +885,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(function FileSi
         reportUploadFailure(err);
       });
   });
-
-  useEffect(() => {
-    if (!onRegisterOpenFromComputer) return;
-    onRegisterOpenFromComputer(openNativeFilePicker);
-    return () => onRegisterOpenFromComputer(null);
-  }, [onRegisterOpenFromComputer, openNativeFilePicker]);
 
   // Drops here go through the workbench's target, whose overlay covers the
   // workbench rather than this sidebar.

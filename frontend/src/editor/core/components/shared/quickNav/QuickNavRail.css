@@ -8,6 +8,65 @@
   width: 100%;
 }
 
+/* Clips what does not fit; QuickNavRailBase moves those entries into the "More" menu. */
+.quick-nav-rail-main {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.quick-nav-rail-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.quick-nav-rail-slot {
+  display: flex;
+  width: 100%;
+}
+
+.quick-nav-rail-slot > .sui-dd {
+  width: 100%;
+}
+
+/* Hidden, not removed: the entry keeps its place so the measurement stays stable. */
+.quick-nav-rail-slot[data-clipped],
+.quick-nav-rail-divider[data-clipped] {
+  visibility: hidden;
+}
+
+.quick-nav-rail-more {
+  display: flex;
+  flex-shrink: 0;
+  width: 100%;
+  margin-top: var(--quicknav-item-gap);
+}
+
+.quick-nav-rail-more > .sui-dd,
+.quick-nav-rail-more-target {
+  display: flex;
+  width: 100%;
+}
+
+.quick-nav-overflow-menu {
+  min-width: 0;
+  padding: var(--space-1_5);
+}
+
+.quick-nav-overflow-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-width: 9.5rem;
+}
+
+.quick-nav-overflow-group .quick-nav-rail-item {
+  width: 2.25rem;
+}
+
 .quick-nav-rail-group {
   display: flex;
   flex-direction: column;

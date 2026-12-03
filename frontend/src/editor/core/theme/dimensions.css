@@ -56,16 +56,16 @@
   --font-weight-semibold: 600;
 
   /* ── Motion ── */
-  --motion-fast: 0.15s ease;
-  --motion-base: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  --motion-slow: 0.3s ease;
-  --motion-enter: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-  --motion-spring: 0.22s cubic-bezier(0.32, 0.72, 0, 1);
-  --fullscreen-anim-duration-in: 0.28s;
-  --fullscreen-anim-duration-out: 0.22s;
+  --motion-fast: 0.1s ease;
+  --motion-base: 0.14s cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-slow: 0.2s ease;
+  --motion-enter: 0.14s cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-spring: 0.16s cubic-bezier(0.32, 0.72, 0, 1);
+  --fullscreen-anim-duration-in: 0.18s;
+  --fullscreen-anim-duration-out: 0.14s;
   /* The wings' slide on and off reading. HomePage waits this out before it
      unmounts them, so the two stylesheets and the timer cannot drift. */
-  --wings-ms: 220ms;
+  --wings-ms: 150ms;
 
   /* ── Z-index ladder ── */
   --z-dropdown: 25;

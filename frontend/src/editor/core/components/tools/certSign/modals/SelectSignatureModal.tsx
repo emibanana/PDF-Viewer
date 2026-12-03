@@ -172,7 +172,7 @@ export const SelectSignatureModal: React.FC<SelectSignatureModalProps> = ({
         <Group grow>
           <Button
             variant="secondary"
-            leftSection={<Icon name="pen-tool" />}
+            leftSection={<Icon name="sign" />}
             onClick={() => {
               onCreateNew("canvas");
               onClose();

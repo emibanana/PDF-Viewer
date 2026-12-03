@@ -13,7 +13,6 @@ import { saveEditorReturnPath, takeEditorReturnPath } from "@editor/services/wor
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
 import { PORTAL_BASENAME } from "@editor/routes/portalBasename";
 import { HAS_PORTAL } from "@editor/routes/hasPortal";
-import { DOCS_PATH, HAS_DOCS } from "@editor/routes/docsRoute";
 import { stripBasePath } from "@editor/constants/app";
 import { canCreateProcessingFolders } from "@editor/hooks/useProcessingFolderCreation";
 import { requestProcessingFolderCreation } from "@editor/utils/pendingProcessingFolderCreation";
@@ -44,11 +43,9 @@ export function QuickNavRailHost() {
 
   const path = stripBasePath(pathname);
   const inSettings = path.startsWith("/settings");
-  const inDocs = path.startsWith(DOCS_PATH);
   const inPortal = path.startsWith(PORTAL_BASENAME);
-  // Settings and the docs browser are pages in their own right, so neither app
-  // is the current one while you are on them.
-  const inEditor = !inPortal && !inSettings && !inDocs;
+  // Settings is a page in its own right, so neither app is the current one while you are on it.
+  const inEditor = !inPortal && !inSettings;
 
   // Only the app knows its own default state.
   const returnHome = () => {
@@ -78,7 +75,7 @@ export function QuickNavRailHost() {
   const reader: QuickNavEntry = {
     id: "reader",
     label: t("quickNav.reader", "Reader"),
-    icon: <Icon name="book-open" size={SIZE} />,
+    icon: <Icon name="reader-mode" size={SIZE} />,
     // Current means the surface you are on, not a switch left on: reader mode set
     // from the processor does not count until you are in the editor.
     current: inEditor && Boolean(host?.readerMode),
@@ -148,31 +145,32 @@ export function QuickNavRailHost() {
     onClick: () => selectReaderNavTab(id),
   });
   const markupEntries = useMarkupRailEntries();
-  const readerNavEntries: QuickNavEntry[] = inEditor
-    ? [
-        readerTab("files", t("readerPanel.files", "Files"), <Icon name="folder-open" size={SIZE} />),
-        readerTab("bookmarks", t("readerPanel.bookmarks", "Bookmarks"), <Icon name="bookmark" size={SIZE} />),
-        readerTab("pages", t("readerPanel.pages", "Pages"), <Icon name="rows-2" size={SIZE} />),
-        readerTab("comments", t("readerPanel.comments", "Comments"), <Icon name="message-square" size={SIZE} />),
-        readerTab("attachments", t("readerPanel.attachments", "Attachments"), <Icon name="paperclip" size={SIZE} />),
-        ...markupEntries,
-      ]
-    : [];
+  // Outside the editor (settings, processor) the panel entries stay on the rail;
+  // picking one returns to the editor with that panel showing. Entries already
+  // showing are not toggled off by the trip back.
+  const fromAnywhere = (entry: QuickNavEntry): QuickNavEntry =>
+    inEditor
+      ? entry
+      : {
+          ...entry,
+          current: false,
+          pressed: undefined,
+          onClick: () => {
+            if (!entry.current && !entry.pressed) entry.onClick();
+            go(takeEditorReturnPath() ?? EDITOR_BASENAME);
+          },
+        };
+  const readerNavEntries: QuickNavEntry[] = [
+    readerTab("files", t("readerPanel.files", "Files"), <Icon name="folder-open" size={SIZE} />),
+    readerTab("bookmarks", t("readerPanel.bookmarks", "Bookmarks"), <Icon name="bookmark" size={SIZE} />),
+    readerTab("pages", t("readerPanel.pages", "Pages"), <Icon name="rows-2" size={SIZE} />),
+    readerTab("comments", t("readerPanel.comments", "Comments"), <Icon name="message-square" size={SIZE} />),
+    readerTab("attachments", t("readerPanel.attachments", "Attachments"), <Icon name="paperclip" size={SIZE} />),
+    ...markupEntries,
+  ].map(fromAnywhere);
 
   const within: QuickNavEntry[] = [
     ...readerNavEntries,
-    ...(!host?.hasOpenFromComputer
-      ? []
-      : [
-          {
-            id: "openFromComputer",
-            label: t("fileSidebar.openFromComputer", "Open from computer"),
-            icon: <Icon name="file-up" size={SIZE} />,
-            testId: "files-button",
-            tourId: "files-button",
-            onClick: () => host?.actions.current?.openFromComputer?.(),
-          },
-        ]),
     ...(canCreateProcessingFolders && !localOnly
       ? [
           {
@@ -204,7 +202,7 @@ export function QuickNavRailHost() {
             count: host.signingBadge,
           })
         : t("signMenu.title", "Sign"),
-      icon: <Icon name="pen-tool" size={SIZE} />,
+      icon: <Icon name="sign" size={SIZE} />,
       badge: host?.signingBadge,
       badgeMax: null,
       badgeTone: "warning",
@@ -230,10 +228,6 @@ export function QuickNavRailHost() {
       ),
     },
   ];
-
-  // Reference material, not a workspace: it sits at the foot of the bar under a
-  // question mark rather than competing with the apps for the top.
-  const openDocs = HAS_DOCS ? () => go(DOCS_PATH) : undefined;
 
   // Inside settings a section change is a tab switch (replace); from an app it
   // is a navigation that remembers where to return to.
@@ -267,8 +261,6 @@ export function QuickNavRailHost() {
       resolveAccountMenu={resolveAccountMenu}
       // The avatar stands for the whole page, not just its own section.
       accountActive={inSettings}
-      onOpenDocs={openDocs}
-      docsActive={inDocs}
       onInvite={
         // Spelt out: VIEW_PATHS lives in the portal, which core cannot import.
         HAS_PORTAL && host?.portalAccess ? () => go(`${PORTAL_BASENAME}/users`) : undefined

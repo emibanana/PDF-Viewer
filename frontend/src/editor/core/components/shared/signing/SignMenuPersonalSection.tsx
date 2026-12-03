@@ -52,7 +52,7 @@ export function SignMenuPersonalSection({
       <h2>{t("signWorkspace.personalHeading", "Sign a document")}</h2>
       <div className="sign-menu__tools">
         <SignToolButton
-          icon="pen-tool"
+          icon="sign"
           title={t("signMenu.personalTitle", "Personal signature")}
           hint={t("signMenu.personalHint", "Draw, type or upload")}
           unavailableReason={reasons.sign}

@@ -2,7 +2,6 @@ import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsCard } from "@editor/components/shared/config/SettingsCard";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
-import { AdminSetupBanner } from "@editor/components/shared/config/configSections/preferences/AdminSetupBanner";
 import { AppearanceCard } from "@editor/components/shared/config/configSections/preferences/AppearanceCard";
 import { DefaultAppCard } from "@editor/components/shared/config/configSections/preferences/DefaultAppCard";
 import { EditorDefaultsCard } from "@editor/components/shared/config/configSections/preferences/EditorDefaultsCard";
@@ -16,8 +15,6 @@ import type {
 import "@editor/components/shared/config/configSections/preferences/PreferencesSection.css";
 
 export interface PreferencesSectionProps {
-  /** SaaS: login is always on, so the "turn login on" banner never applies. */
-  hideAdminBanner?: boolean;
   /** SaaS build: no update UI, and no update call. */
   hideUpdateSection?: boolean;
   desktopInstall?: DesktopInstall;
@@ -49,7 +46,6 @@ function focusIsHotkeys(): boolean {
  * registered tool and would otherwise bury everything above it.
  */
 export default function PreferencesSection({
-  hideAdminBanner = false,
   hideUpdateSection = false,
   desktopInstall,
   desktopUpdateMode,
@@ -67,8 +63,6 @@ export default function PreferencesSection({
   return (
     <div className="settings-section-container">
       <div className="preferences-section">
-        {!hideAdminBanner && <AdminSetupBanner />}
-
         {accountSlot}
 
         <SettingsCard id="appearance" title={t("settings.preferences.appearance", "Appearance")}>

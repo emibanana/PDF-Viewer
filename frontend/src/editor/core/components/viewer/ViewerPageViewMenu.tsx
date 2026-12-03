@@ -51,10 +51,10 @@ export function ViewerPageViewMenu({ disabled }: { disabled?: boolean }) {
     [
       "fitWidth",
       ZoomMode.FitWidth,
-      "arrow-left-right",
+      "fit-width",
       t("viewer.fitWidth", "Fit to width"),
     ],
-    ["fitPage", ZoomMode.FitPage, "scan", t("viewer.fitPage", "Fit to page")],
+    ["fitPage", ZoomMode.FitPage, "fit-page", t("viewer.fitPage", "Fit to page")],
   ];
 
   const [totalPages, setTotalPages] = useState(

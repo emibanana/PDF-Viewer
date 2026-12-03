@@ -53,8 +53,8 @@
   /* CSS variables for Tailwind + Mantine integration */
 
   /* Global animation durations */
-  --fullscreen-anim-duration-in: 0.28s;
-  --fullscreen-anim-duration-out: 0.22s;
+  --fullscreen-anim-duration-in: 0.18s;
+  --fullscreen-anim-duration-out: 0.14s;
 
   /* Standard gray scale */
   --gray-50: 249 250 251;

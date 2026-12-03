@@ -36,6 +36,10 @@ If the pointer is over a gap between pages there is no anchor and the plugin's o
 - Do not add a second wheel handler that calls `preventDefault` or sets scroll on the viewer, and do not add CSS `scroll-behavior: smooth` to the viewport: either one fights the re-pin.
 - Tiling (`ViewerTilingLayer.tsx`) must not change page element size. It keeps the previous zoom's tiles until the new ones decode; that is paint only.
 
+## Split view and overlay panes
+
+The second pane of the split view and the overlay view use the same wheel feel through `studio/components/viewer/splitView/usePaneNavigation.ts` (Ctrl+wheel zoom about the pointer, Shift+wheel and middle-mouse pan; pages carry `data-pan-page`). Their zoom lives in `splitViewStore` / `overlayStore`. While the panes are linked, `SplitViewPane.tsx` keeps the viewer and the pane at the same drawn size (`percent` is the same unit as the viewer's `zoomPercent`) and mutes the echo of its own zoom with `markSplitPaneZoomed`. Read the viewer's zoom through `viewerRef`: the zoom context's function identities change every render.
+
 ## Checking a change
 
 - `npx vitest run --project core src/editor/core/components/viewer/useViewerWheelZoom.test.ts`

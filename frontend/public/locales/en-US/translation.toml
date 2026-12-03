@@ -5598,6 +5598,7 @@ resetColumns = "Reset columns"
 search = "Search markups"
 showSelected = "Show selected"
 totalRow = "Total ({{count}})"
+unavailableComparing = "Not available in split view or overlay"
 
 [markups.list.columns]
 angle = "Angle"
@@ -8711,10 +8712,6 @@ baseUrlPlaceholder = "https://hooks.zapier.com/hooks/catch/..."
 description = "Trigger a Zap or Make scenario from a policy."
 label = "Zapier & Make"
 
-[portal.docs]
-browse = "Browse docs"
-viewSource = "View source on GitHub"
-
 [portal.docs.authentication]
 codeCaption = "every request"
 eyebrow = "GETTING STARTED"
@@ -8743,13 +8740,6 @@ codeCaption = "422 Unprocessable Entity"
 eyebrow = "API REFERENCE"
 lead = "Errors return a stable machine-readable code plus a human message. The 4xx body always includes a request_id for support."
 title = "Errors"
-
-[portal.docs.nav]
-ariaLabel = "Documentation"
-
-[portal.docs.nav.empty]
-description = "The documentation index could not be loaded."
-title = "Docs unavailable"
 
 [portal.docs.quickstart]
 eyebrow = "GETTING STARTED"
@@ -8804,9 +8794,6 @@ deprecated = "Deprecated"
 eyebrow = "SKILLS"
 lead = "Bundled, named capabilities your agent invokes as a single tool. Each skill is a deterministic op chain with evals attached."
 title = "Agent skills"
-
-[portal.docs.toc]
-title = "On this page"
 
 [portal.docs.webhooks]
 codeCaption = "document.processed"
@@ -11309,10 +11296,10 @@ files = "Files"
 
 [quickNav]
 account = "Account"
-docs = "Documentation"
 editor = "Editor"
 invite = "Invite"
 landmark = "Quick navigation"
+more = "More"
 noProcessorAccess = "Ask an admin for processor access"
 notifications = "Notifications"
 processor = "Processor"
@@ -12048,15 +12035,6 @@ themeReset = "Restore theme to default"
 themeSystem = "System"
 title = "General"
 user = "User"
-
-[settings.general.enableFeatures]
-action = "Configure"
-and = "and"
-benefit = "Enables user roles, team collaboration, admin controls, and enterprise features."
-dismiss = "Dismiss"
-intro = "Enable user authentication, team management, and workspace features for your organization."
-learnMore = "Learn more in documentation"
-title = "For System Administrators"
 
 [settings.general.mode]
 fullscreen = "Fullscreen"

@@ -4,20 +4,20 @@ import type { Point } from "@embedpdf/plugin-zoom";
 import { VIEWER_VIEWPORT_ATTR } from "@editor/components/viewer/usePagesPastInset";
 
 /** One mouse-wheel notch (100px) zooms by the same 1.2x the zoom buttons step by. */
-const ZOOM_PER_PIXEL = Math.log(1.2) / 100;
+export const ZOOM_PER_PIXEL = Math.log(1.2) / 100;
 /** Caps a single event so a fast flick or a line-mode wheel cannot jump the zoom. */
-const MAX_PIXELS_PER_EVENT = 100;
+export const MAX_PIXELS_PER_EVENT = 100;
 /** Time constant of the glide toward the requested zoom; the app's other transitions run 150-280 ms. */
-const SMOOTHING_MS = 70;
+export const SMOOTHING_MS = 70;
 /** Zoom the glide still owes (log scale) below which it lands exactly. */
-const SETTLE_EPSILON = 0.002;
+export const SETTLE_EPSILON = 0.002;
 /** Most zoom a burst of wheel events may queue ahead of the glide (log scale, about three notches). */
-const MAX_PENDING_LOG = Math.log(1.2) * 3;
-const FRAME_MS = 16;
+export const MAX_PENDING_LOG = Math.log(1.2) * 3;
+export const FRAME_MS = 16;
 const LINE_HEIGHT_PX = 16;
 const PAGE_HEIGHT_PX = 800;
 
-function wheelPixels(event: WheelEvent): number {
+export function wheelPixels(event: WheelEvent): number {
   const unit =
     event.deltaMode === WheelEvent.DOM_DELTA_LINE
       ? LINE_HEIGHT_PX

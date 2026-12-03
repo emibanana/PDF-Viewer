@@ -148,6 +148,8 @@ export const resetOverlayNudge = () => update({ offsetXmm: 0, offsetYmm: 0 });
 export const zoomOverlayIn = () => update({ zoom: clampZoom(state.zoom * ZOOM_STEP) });
 export const zoomOverlayOut = () => update({ zoom: clampZoom(state.zoom / ZOOM_STEP) });
 export const resetOverlayZoom = () => update({ zoom: 1 });
+/** Scales the zoom by `factor`, as a wheel step does. */
+export const zoomOverlayBy = (factor: number) => update({ zoom: clampZoom(state.zoom * factor) });
 /** Zoom so the page is drawn at `percent` of its own width. */
 export const setOverlayPercent = (percent: number) => {
   if (state.percent > 0 && percent > 0) update({ zoom: clampZoom((state.zoom * percent) / state.percent) });

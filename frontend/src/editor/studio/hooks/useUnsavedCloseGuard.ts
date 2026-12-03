@@ -5,20 +5,25 @@ import { isTauriRuntime } from "@editor/services/tauriFiles";
 import { hasUnsavedWork } from "@editor/services/unsavedWork";
 import { confirmLeaveUnsaved } from "@editor/services/unsavedPrompt";
 
-/** Closing the window with unsaved changes offers to save, discard or keep working; clean windows close at once. */
+/**
+ * Closing the window with unsaved changes offers to save, discard or keep working; clean windows
+ * close at once. The answer is worked out when the window asks to close, never cached from a
+ * render: an annotation edit lives in the viewer's refs and re-renders nothing here.
+ */
 export function useUnsavedCloseGuard(): void {
   const { fileStubs } = useAllFiles();
-  const unsaved = useRef(false);
-  // Edits an open editor has not committed yet are unsaved work too.
-  unsaved.current = fileStubs.some((stub) => stub.isDirty) || hasUnsavedWork();
+  const stubsRef = useRef(fileStubs);
+  stubsRef.current = fileStubs;
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
+    // Edits an open editor has not committed yet are unsaved work too.
+    const isUnsaved = () => stubsRef.current.some((stub) => stub.isDirty) || hasUnsavedWork();
     const appWindow = getCurrentWindow();
     const unlisten = appWindow.onCloseRequested(async (event) => {
-      if (!unsaved.current) return;
+      if (!isUnsaved()) return;
       event.preventDefault();
-      if (await confirmLeaveUnsaved(() => unsaved.current)) await appWindow.destroy();
+      if (await confirmLeaveUnsaved(isUnsaved)) await appWindow.destroy();
     });
     return () => {
       void unlisten.then((off) => off());

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { setOverlayFile, setOverlayReadout, useOverlay } from "@editor/services/overlay/overlayStore";
+import { setOverlayFile, setOverlayReadout, useOverlay, zoomOverlayBy } from "@editor/services/overlay/overlayStore";
 import { useMarkupDockLayout } from "@editor/components/viewer/markups/useMarkupDockLayout";
 import { SplitDropOverlay } from "@editor/components/viewer/splitView/SplitDropOverlay";
+import { PAN_PAGE_ATTR, usePaneNavigation } from "@editor/components/viewer/splitView/usePaneNavigation";
 import { usePaneFileDrop } from "@editor/components/viewer/splitView/usePaneFileDrop";
 import { useOverlayDocuments, usePdfDocument } from "@editor/components/viewer/overlay/useOverlayDocuments";
 import { framePixels, pageSizeOf, type PageSpec } from "@editor/components/viewer/overlay/renderLayers";
@@ -55,6 +56,8 @@ export function OverlayPane() {
     return () => observer.disconnect();
   }, []);
 
+  usePaneNavigation(bodyRef, zoomOverlayBy);
+
   const specA = usePageSpec(docA.pdf, overlay.pageA, a ? (overlay.rotations[a.id] ?? 0) : 0);
   const specB = usePageSpec(docB.pdf, overlay.pageB, b ? (overlay.rotations[b.id] ?? 0) : 0);
   const pair = useMemo<PagePair | null>(
@@ -106,7 +109,7 @@ export function OverlayPane() {
       <div className="overlay-pane__body" ref={bodyRef}>
         {hint && <p className="split-pane__hint">{hint}</p>}
         {!hint && cssHeight > 0 && (
-          <div className="split-page overlay-page" style={{ width: cssWidth, height: cssHeight }}>
+          <div className="split-page overlay-page" {...{ [PAN_PAGE_ATTR]: "" }} style={{ width: cssWidth, height: cssHeight }}>
             <canvas ref={setCanvas} data-testid="overlay-canvas" style={{ width: cssWidth, height: cssHeight }} />
           </div>
         )}

@@ -359,28 +359,6 @@ export default function HomePage() {
 
   const quickNavToolReasons = useMemo<QuickNavToolReasons>(() => ({}), []);
 
-  const openFromComputerRef = useRef<(() => void) | null>(null);
-  // Reading unmounts the sidebar that owns the picker, so a request made there
-  // is held until the sidebar is back to answer it.
-  const openFromComputerPending = useRef(false);
-  const registerOpenFromComputer = useCallback((open: (() => void) | null) => {
-    openFromComputerRef.current = open;
-    if (open && openFromComputerPending.current) {
-      openFromComputerPending.current = false;
-      open();
-    }
-  }, []);
-  const openFromComputer = useCallback(() => {
-    if (openFromComputerRef.current) {
-      openFromComputerRef.current();
-      return;
-    }
-    // Opening a document from disk shows it, and reading is a view of one
-    // document, so the picker lands you on what you opened either way.
-    openFromComputerPending.current = true;
-    setReaderMode(false);
-  }, [setReaderMode]);
-
   const [showSwipeHint, setShowSwipeHint] = useState(
     () => !readSwipeHintSeen(),
   );
@@ -579,7 +557,7 @@ export default function HomePage() {
           }
           onClick={() => setMobileSignOpen((open) => !open)}
         >
-          <Icon name="pen-tool" size="1.5rem" />
+          <Icon name="sign" size="1.5rem" />
           {quickNavHost && quickNavHost.signingBadge > 0 && (
             <span className="sign-menu__trigger-badge" aria-hidden>
               {quickNavHost.signingBadge}
@@ -646,7 +624,6 @@ export default function HomePage() {
         activeTool={selectedToolKey}
         onCreateProcessingFolder={processingFolderCreation.open}
         toolReasons={quickNavToolReasons}
-        onOpenFromComputer={openFromComputer}
       />
       {/* Keep signing in the same tree across breakpoints to preserve drafts and placed signatures. */}
       {isMobile && navigationState.workbench !== "signing" ? (
@@ -766,7 +743,6 @@ export default function HomePage() {
                   maxFiles={10}
                   accountHoisted
                   onOpenSettings={openSettings}
-                  onRegisterOpenFromComputer={registerOpenFromComputer}
                 />
               }
             />

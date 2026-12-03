@@ -1121,7 +1121,7 @@ export function CommentsSidebar({
       clearHighlightCommentRequest?.();
       return;
     }
-    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    card.scrollIntoView({ behavior: "instant", block: "center" });
     if (action === "highlight") {
       card.classList.remove("comment-card-flash-highlight");
       void card.offsetWidth;
@@ -1151,7 +1151,7 @@ export function CommentsSidebar({
 
   const handleLocateAnnotation = useCallback(
     (pageIndex: number, ann: PdfAnnotationObject) => {
-      scrollActions?.scrollToPage(pageIndex + 1, "smooth");
+      scrollActions?.scrollToPage(pageIndex + 1, "instant");
       setTimeout(() => {
         const pageEl = document.querySelector<HTMLElement>(
           `[data-page-index="${pageIndex}"]`,

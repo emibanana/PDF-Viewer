@@ -128,7 +128,7 @@ export function createViewerActions({
         try {
           api.scrollToPage({
             pageNumber: page,
-            behavior: behavior || "smooth",
+            behavior: behavior || "instant",
           });
         } catch (error) {
           // Silently handle "Strategy not found" errors that occur during document transitions

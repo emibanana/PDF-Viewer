@@ -174,7 +174,7 @@ export function ReaderLeftPanel({ recent }: { recent: ReactNode }) {
   };
 
   return (
-    <aside className="reader-panel" data-testid="reader-left-panel" hidden={!open} data-wide={tab === "measure" || tab === "search" || undefined} {...dropHandlers}>
+    <aside className="reader-panel" data-testid="reader-left-panel" hidden={!open} {...dropHandlers}>
       <div className="reader-panel__header">
         <span className="reader-panel__title">{titles[tab]}</span>
         <ActionIcon

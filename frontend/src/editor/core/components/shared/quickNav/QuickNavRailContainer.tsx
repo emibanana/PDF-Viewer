@@ -31,9 +31,6 @@ export interface QuickNavRailContainerProps extends Omit<
   resolveAccountMenu?: () => QuickNavAccountMenu | undefined;
   /** Marks the avatar current for the whole settings page, which it now owns. */
   accountActive?: boolean;
-  /** Omitted in builds with no docs to browse. */
-  onOpenDocs?: () => void;
-  docsActive?: boolean;
   /** Omitted in builds with no processor to invite anyone into. */
   onInvite?: () => void;
   onToggleNotifications?: () => void;
@@ -47,8 +44,6 @@ export function QuickNavRailContainer({
   onOpenAccountShortcut,
   resolveAccountMenu,
   accountActive = false,
-  onOpenDocs,
-  docsActive = false,
   onInvite,
   onToggleNotifications,
   notificationsOpen,
@@ -74,17 +69,6 @@ export function QuickNavRailContainer({
                   label={t("quickNav.invite", "Invite")}
                   icon={<Icon name="user-plus" size="1.125rem" />}
                   onClick={onInvite}
-                />
-              )}
-              {onOpenDocs && (
-                <RailButton
-                  label={t("quickNav.docs", "Documentation")}
-                  // No `filled`: the mark is a ring around a stroked glyph, so a
-                  // fill swallows the question mark and leaves a blank disc.
-                  icon={<Icon name="circle-question-mark" size="1.125rem" />}
-                  current={docsActive}
-                  testId="docs-button"
-                  onClick={onOpenDocs}
                 />
               )}
               {onOpenAccount && (

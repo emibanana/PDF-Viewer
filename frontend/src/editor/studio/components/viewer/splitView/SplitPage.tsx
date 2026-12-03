@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { PAN_PAGE_ATTR } from "@editor/components/viewer/splitView/usePaneNavigation";
 import { drawDifference, framePixels } from "@editor/components/viewer/overlay/renderLayers";
 
 interface SplitPageProps {
@@ -95,7 +96,13 @@ export const SplitPage = memo(function SplitPage({ pdf, index, size, cssWidth, r
   }, [near, pdf, index, naturalWidth, cssWidth, cssHeight, rotation, against]);
 
   return (
-    <div ref={boxRef} className="split-page" data-split-page-index={index} style={{ width: cssWidth, height: cssHeight }}>
+    <div
+      ref={boxRef}
+      className="split-page"
+      data-split-page-index={index}
+      {...{ [PAN_PAGE_ATTR]: "" }}
+      style={{ width: cssWidth, height: cssHeight }}
+    >
       <canvas ref={canvasRef} style={{ width: cssWidth, height: cssHeight }} />
     </div>
   );
