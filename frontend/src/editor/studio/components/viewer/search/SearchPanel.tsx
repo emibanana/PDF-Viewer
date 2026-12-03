@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { Popover } from "@mantine/core";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Checkbox } from "@editor/ui/Checkbox";
@@ -17,7 +18,9 @@ import {
   useSearchState,
   type SearchScope,
 } from "@editor/services/search/searchStore";
-import type { TextMarkupKind } from "@editor/services/markups/markupController";
+import { commitRedactions, type TextMarkupKind } from "@editor/services/markups/markupController";
+import { combinePatterns, SEARCH_PATTERNS, type PatternId } from "@editor/services/search/searchPatterns";
+import { useRedaction, useRedactionMode } from "@editor/contexts/RedactionContext";
 import { REFOCUS_SEARCH_EVENT } from "@editor/utils/readerNavStore";
 import { useSearchActions } from "@editor/components/viewer/search/useSearchActions";
 import "@editor/components/viewer/search/SearchPanel.css";
@@ -114,11 +117,56 @@ function ResultTree({ results, checked, collapsed, activeHitId, onJump }: Result
   );
 }
 
+function PatternPicker({ onPick }: { onPick: (ids: PatternId[]) => void }) {
+  const { t } = useTranslation();
+  const query = useSearchState((current) => current.query);
+  const [ids, setIds] = useState<PatternId[]>([]);
+  const active = ids.length > 0 && combinePatterns(ids) === query;
+  const toggle = (id: PatternId) => {
+    const base = active ? ids : [];
+    const next = base.includes(id) ? base.filter((other) => other !== id) : [...base, id];
+    setIds(next);
+    onPick(next);
+  };
+  const title = t("searchPanel.patterns", "Find sensitive data");
+  return (
+    <Popover position="bottom-end" shadow="md" withinPortal>
+      <Popover.Target>
+        <ActionIcon
+          variant="tertiary"
+          accent={active ? "brand" : "neutral"}
+          size="sm"
+          aria-label={title}
+          title={title}
+          data-testid="search-patterns"
+        >
+          <Icon name="shield-check" size="1rem" />
+        </ActionIcon>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <div className="search-panel__patterns" data-testid="search-patterns-panel">
+          {SEARCH_PATTERNS.map((pattern) => (
+            <Checkbox
+              key={pattern.id}
+              checked={active && ids.includes(pattern.id)}
+              onChange={() => toggle(pattern.id)}
+              label={t(`searchPanel.patternNames.${pattern.id}`, pattern.label)}
+            />
+          ))}
+        </div>
+      </Popover.Dropdown>
+    </Popover>
+  );
+}
+
 export function SearchPanel() {
   const { t } = useTranslation();
   const state = useSearchState((current) => current);
   const { search, jumpToHit, markChecked, canSearchFolder, activeFileId } = useSearchActions();
+  const { setRedactionsApplied } = useRedaction();
+  const { pendingCount } = useRedactionMode();
   const [notice, setNotice] = useState<string | null>(null);
+  const [applying, setApplying] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -144,6 +192,26 @@ export function SearchPanel() {
     } else if (event.key === "Escape") {
       cancelSearch();
     }
+  };
+
+  const pickPatterns = (ids: PatternId[]) => {
+    setNotice(null);
+    setSearchOptions({ mode: "regex", matchCase: true, wholeWord: false });
+    setSearchQuery(combinePatterns(ids));
+    if (ids.length > 0) void search();
+    else clearSearch();
+  };
+
+  const applyRedactions = async () => {
+    setApplying(true);
+    const done = await commitRedactions();
+    setApplying(false);
+    if (done) setRedactionsApplied(true);
+    setNotice(
+      done
+        ? t("searchPanel.redactionsApplied", "Redactions applied. Save the file to keep them.")
+        : t("searchPanel.redactionsFailed", "The redactions could not be applied."),
+    );
   };
 
   const applyBulk = (kind: TextMarkupKind) => {
@@ -190,6 +258,7 @@ export function SearchPanel() {
           onKeyDown={onKeyDown}
           data-testid="search-input"
         />
+        <PatternPicker onPick={pickPatterns} />
         {optionButton(state.options.matchCase, t("searchPanel.matchCase", "Match case"), "case-sensitive", () =>
           setSearchOptions({ matchCase: !state.options.matchCase }),
         )}
@@ -295,6 +364,17 @@ export function SearchPanel() {
             {t("searchPanel.deselect", "Deselect")}
           </button>
         </div>
+      )}
+      {pendingCount > 0 && (
+        <button
+          type="button"
+          className="search-panel__apply"
+          disabled={applying}
+          onClick={() => void applyRedactions()}
+          data-testid="search-apply-redactions"
+        >
+          {t("searchPanel.applyRedactions", "Apply {{count}} redactions", { count: pendingCount })}
+        </button>
       )}
       {notice && <p className="search-panel__hint">{notice}</p>}
 

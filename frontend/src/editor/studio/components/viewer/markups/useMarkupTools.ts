@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useAnnotationCapability } from "@embedpdf/plugin-annotation/react";
 import { useScrollCapability } from "@embedpdf/plugin-scroll/react";
+import { useRedactionCapability } from "@embedpdf/plugin-redaction/react";
 import { useAllFiles } from "@editor/contexts/FileContext";
 import { getFormFillFileId, isStirlingFile } from "@editor/types/fileContext";
 import { registerCloudTools } from "@editor/components/viewer/markups/cloudTools";
@@ -87,6 +88,7 @@ function armFromShortcut(toolId: string): void {
 export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
   const { provides: annotation } = useAnnotationCapability();
   const { provides: scroll } = useScrollCapability();
+  const { provides: redaction } = useRedactionCapability();
   const fileKey = useScaleFileKey(file);
 
   useEffect(() => {
@@ -111,7 +113,7 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
     applyStoredToolDefaults();
     const stopSync = attachMarkupSync(annotation);
     const stopUiSync = attachMarkupUiSync(annotation);
-    bindMarkupController({ annotation, scroll: scroll ?? null });
+    bindMarkupController({ annotation, scroll: scroll ?? null, redaction: redaction ?? null });
     let locked = getMarkupsUiState().toolLock;
     applyToolLock(locked);
     const stopLockSync = subscribeMarkupsUi(() => {
@@ -164,5 +166,5 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
       stopUiSync();
       stopSync();
     };
-  }, [enabled, annotation, scroll, fileKey]);
+  }, [enabled, annotation, scroll, redaction, fileKey]);
 }

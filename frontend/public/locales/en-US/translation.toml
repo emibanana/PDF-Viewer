@@ -14170,7 +14170,15 @@ message_one = "This ZIP contains {{count}} file. Extract anyway?"
 message_other = "This ZIP contains {{count}} files. Extract anyway?"
 title = "Large ZIP File"
 
+[diskChange]
+body = "{{name}} was changed by another program, and you have unsaved changes to it here. Reloading discards your changes."
+keep = "Keep my changes"
+reload = "Reload from disk"
+reloaded = "Reloaded {{name}} from disk"
+title = "File changed on disk"
+
 [searchPanel]
+applyRedactions = "Apply {{count}} redactions"
 bulk = "Mark selected hits"
 checkFile = "Select every hit in {{name}}"
 checkHit = "Select this hit"
@@ -14186,7 +14194,10 @@ mode = "Match"
 none = "No results."
 noText = "{{count}} pages have no text and cannot be searched."
 page = "Page {{page}}"
+patterns = "Find sensitive data"
 placeholder = "Search"
+redactionsApplied = "Redactions applied. Save the file to keep them."
+redactionsFailed = "The redactions could not be applied."
 run = "Search"
 scope = "In"
 searching = "Searching…"
@@ -14207,6 +14218,16 @@ boolean = "AND, OR, NOT"
 regex = "Regex"
 text = "Text"
 wildcard = "Wildcards (* ?)"
+
+[searchPanel.patternNames]
+creditCard = "Card numbers"
+date = "Dates"
+email = "Email addresses"
+iban = "IBAN"
+ipAddress = "IP addresses"
+phone = "Phone numbers"
+ssn = "US Social Security numbers"
+url = "Web addresses"
 
 [searchPanel.scopes]
 file = "This file"

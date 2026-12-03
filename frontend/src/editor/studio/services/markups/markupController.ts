@@ -1,5 +1,6 @@
 import type { AnnotationCapability, AnnotationTransferItem, TrackedAnnotation } from "@embedpdf/plugin-annotation";
 import type { ScrollCapability } from "@embedpdf/plugin-scroll";
+import type { RedactionCapability } from "@embedpdf/plugin-redaction";
 import { PdfAnnotationSubtype, PdfBlendMode, uuidV4, type PdfAnnotationObject } from "@embedpdf/models";
 import { isCloudToolId, type CloudToolId } from "@editor/services/markups/cloudModel";
 import { isMeasureToolId, type MeasureToolId } from "@editor/services/markups/markupModel";
@@ -14,6 +15,7 @@ import { cancelCalibration } from "@editor/services/markups/calibrateStore";
 interface BoundPlugins {
   annotation: AnnotationCapability;
   scroll: ScrollCapability | null;
+  redaction?: RedactionCapability | null;
 }
 
 let bound: BoundPlugins | null = null;
@@ -313,6 +315,20 @@ export function addTextMarkups(kind: TextMarkupKind, targets: TextMarkupTarget[]
     }
   }
   return added;
+}
+
+/**
+ * Burns every pending redaction of the open document into its pages. Resolves false when nothing
+ * is bound or the plugin could not commit; the text under a redaction is gone once this succeeds.
+ */
+export async function commitRedactions(): Promise<boolean> {
+  const task = bound?.redaction?.commitAllPending();
+  if (!task) return false;
+  try {
+    return (await task.toPromise()) !== false;
+  } catch {
+    return false;
+  }
 }
 
 /**

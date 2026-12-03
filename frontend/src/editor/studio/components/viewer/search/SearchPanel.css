@@ -75,6 +75,27 @@
   cursor: pointer;
 }
 
+.search-panel__apply {
+  padding: 0.35rem 0.9rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: #c92a2a;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.search-panel__apply:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.search-panel__patterns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
 .search-panel__run:disabled {
   opacity: 0.5;
   cursor: default;

@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { readFile } from "@tauri-apps/plugin-fs";
 import { toSaveFileError } from "@editor/services/saveFailure";
+import { rebaselineDiskFile } from "@editor/services/diskWatch";
 
 /** True inside the PDF Viewer desktop shell, false in a plain browser tab (vite dev). */
 export function isTauriRuntime(): boolean {
@@ -67,6 +68,7 @@ export async function writeBlobToPath(data: Blob, path: string): Promise<void> {
     await invoke("write_file_atomic", bytes, {
       headers: { "x-path": encodeURIComponent(path) },
     });
+    rebaselineDiskFile(path);
   } catch (rejection) {
     throw toSaveFileError(rejection, path);
   }

@@ -5,6 +5,7 @@ import { useFileHandler } from "@editor/hooks/useFileHandler";
 import { useAllFiles, useFileActions } from "@editor/contexts/FileContext";
 import { useWindowTitle } from "@editor/hooks/useWindowTitle";
 import { useUnsavedCloseGuard } from "@editor/hooks/useUnsavedCloseGuard";
+import { useDiskChangeWatch } from "@editor/hooks/useDiskChangeWatch";
 import { pendingFilePathMappings } from "@editor/services/pendingFilePathMappings";
 import { beginLaunchIngest } from "@editor/services/launchFiles";
 import { isTauriRuntime, readPathAsFile } from "@editor/services/tauriFiles";
@@ -32,6 +33,7 @@ export function useAppInitialization(): void {
   latest.current = { addFiles, actions, fileStubs };
   useWindowTitle();
   useUnsavedCloseGuard();
+  useDiskChangeWatch();
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
