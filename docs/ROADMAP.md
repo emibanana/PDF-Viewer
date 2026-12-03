@@ -144,7 +144,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | --- | --- | --- | --- |
 | Password protection and permissions | Both | ✅ | |
 | Manual redaction | Both | ✅ | |
-| Search and pattern redaction (phone numbers, emails, regex) | Both | P1 | Ships with the search panel |
+| Search and pattern redaction (phone numbers, emails, regex) | Both | ✅ | The Search panel has a shield menu of ready patterns (email, phone, card, US SSN, IBAN, date, web and IP address; tick several to search them together) that fills the regex box, and the bulk Redact button marks the ticked hits. Apply redactions burns the marks into the open file; save the file to keep them. Marks the hits in the open file only |
 | Sanitise: remove scripts, embedded files, metadata, links | Acrobat | ✅ | |
 | Certificate signatures from the Windows certificate store, timestamps | Both | P6 | Rust cert store plus CMS signing |
 | Validate signatures | Both | P6 | |

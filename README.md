@@ -69,7 +69,7 @@ Fully open source, no brand, no login required
 | Office to PDF and PDF to Word | 🗺️ | 🟡 | ✅ |
 | _Security_ | | | |
 | Passwords and permissions | ✅ | ✅ | ✅ |
-| Redaction | 🟡 | ✅ | ✅ |
+| Redaction | ✅ | ✅ | ✅ |
 | Certificate digital signatures | 🗺️ | ✅ | ✅ |
 
 ✅ available · 🟡 partial · 🗺️ on our [roadmap](docs/ROADMAP.md) · ❌ not offered · ➖ not planned (needs a server)
