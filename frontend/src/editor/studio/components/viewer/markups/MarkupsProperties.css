@@ -303,3 +303,44 @@
   gap: 0.35rem;
   margin-top: 0.5rem;
 }
+
+.markups-rich__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.3rem;
+}
+
+.markups-rich__size {
+  width: 3.6rem;
+}
+
+.markups-rich__colour {
+  width: 1.8rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+}
+
+.markups-rich__body {
+  box-sizing: border-box;
+  min-height: 4.5rem;
+  max-height: 12rem;
+  overflow-y: auto;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+  color: var(--c-text);
+  background: var(--c-input-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  white-space: pre-wrap;
+}
+
+.markups-rich__body:focus-visible {
+  outline: none;
+  border-color: var(--c-primary);
+}

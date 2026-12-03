@@ -5679,6 +5679,15 @@ underline = "Underline"
 volume = "Volume"
 wall = "Wall"
 
+[markups.rich]
+bold = "Bold"
+colour = "Colour"
+italic = "Italic"
+size = "Size"
+strike = "Strike through"
+title = "Text formatting"
+underline = "Underline"
+
 [markups.props]
 angle = "Angle"
 appearance = "Appearance"

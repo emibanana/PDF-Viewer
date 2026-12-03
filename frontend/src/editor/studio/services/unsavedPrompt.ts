@@ -51,7 +51,7 @@ const SAVE_WAIT_MS = 120_000;
  * The save runs its last steps after it returns, and the file state it clears is read from refs
  * the next render refreshes, so the answer is polled rather than awaited.
  */
-export function waitUntilSettled(settled: () => boolean): Promise<boolean> {
+function waitUntilSettled(settled: () => boolean): Promise<boolean> {
   return new Promise((resolve) => {
     const startedAt = Date.now();
     const check = () => {

@@ -10,6 +10,7 @@ import { dimensionStyleOf } from "@editor/services/markups/dimensionLayout";
 import { DEFAULT_PRECISION, computeMeasurement, formatPrimary } from "@editor/services/markups/measureMath";
 import { markupKindOf, mergeMarkupCustom, readMarkupCustom, type MarkupAnnotation } from "@editor/services/markups/markupModel";
 import type { PageScale } from "@editor/services/markups/pageScaleStore";
+import { mergeRichText, plainOf, readRichText, type RichParagraph } from "@editor/services/markups/richText";
 
 export type LineStyle = "solid" | "dashed";
 
@@ -136,9 +137,17 @@ export function commentPatch(
   text: string,
   pageScale: PageScale | null,
 ): Record<string, unknown> {
+  const rich = readRichText(annotation.custom);
+  // Typing over a styled text box's text replaces its styling: the plain text would disagree with the runs.
+  if (rich && text !== plainOf(rich)) return { contents: text, custom: mergeRichText(annotation.custom, null) };
   if (!readMarkupCustom(annotation.custom)) return { contents: text };
   if (text === "") return resetCommentPatch(annotation, pageScale);
   return { contents: text, custom: mergeMarkupCustom(annotation.custom, { manualContents: true }) };
+}
+
+/** A text box's styled text: the runs go in `custom`, their plain text in `/Contents`. Unstyled runs store no styling at all. */
+export function richTextPatch(annotation: MarkupAnnotation, paragraphs: readonly RichParagraph[]): Record<string, unknown> {
+  return { contents: plainOf(paragraphs), custom: mergeRichText(annotation.custom, paragraphs) };
 }
 
 /** Drops the typed comment so `/Contents` shows the measured value again. */

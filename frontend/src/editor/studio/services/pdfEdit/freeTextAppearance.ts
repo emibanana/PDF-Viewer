@@ -13,6 +13,16 @@ import {
   PDFString,
   StandardFonts,
 } from "@cantoo/pdf-lib";
+import {
+  isStyled,
+  parseRichHtml,
+  plainOf,
+  readRichText,
+  richToXhtml,
+  type RichBase,
+  type RichParagraph,
+} from "@editor/services/markups/richText";
+import { layoutRich, LINE_HEIGHT, type FontFor, type Line } from "@editor/services/pdfEdit/richTextLayout";
 
 /**
  * The text-box (FreeText) annotations the viewer's engine writes have an empty appearance
@@ -22,10 +32,14 @@ import {
  *
  * Only boxes whose appearance has no text are touched; other programs' boxes are left alone.
  * Standard fonts only (WinAnsi): characters outside it are written as "?".
+ *
+ * A box with styled runs (bold, italic, underline, strike, size, colour per run) gets them in
+ * its appearance. The runs come from our own `/EPDFCustom` JSON, which always wins and also
+ * writes `/RC` for other programs, or from an `/RC` another program wrote on a box with no
+ * appearance text.
  */
 
 const PAD = 2;
-const LINE_HEIGHT = 1.2;
 const FREE_TEXT = PDFName.of("FreeText");
 
 type FontSpec = { font: StandardFonts; key: string };
@@ -112,6 +126,16 @@ function appearanceHasText(annot: PDFDict): boolean {
   }
 }
 
+/** Whether the box carries styled runs we saved ourselves, which outrank an appearance the engine left behind. */
+function ownsRichText(annot: PDFDict): boolean {
+  try {
+    const own = readRichText(JSON.parse(readText(annot, "EPDFCustom") || "null"));
+    return own !== null && isStyled(own);
+  } catch {
+    return false;
+  }
+}
+
 function wrap(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
   const lines: string[] = [];
   for (const paragraph of text.split("\n")) {
@@ -137,18 +161,123 @@ function toWinAnsi(text: string, font: PDFFont): string {
     .join("");
 }
 
+const FAMILY_NAMES = { courier: "Courier", times: "Times-Roman", helvetica: "Helvetica" } as const;
+
+function familyOf(fontName: string): keyof typeof FAMILY_NAMES {
+  const lower = fontName.toLowerCase();
+  if (/cour/.test(lower)) return "courier";
+  if (/times|tiro|roman/.test(lower)) return "times";
+  return "helvetica";
+}
+
+const toHex = (rgb: [number, number, number]) => `#${rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("")}`;
+
+function hexToRgb(hex: string): [number, number, number] {
+  const value = parseInt(hex.slice(1), 16);
+  return [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
+}
+
+/** The styled text of a box: our own saved runs first, else an `/RC` another program wrote. */
+function readRichParagraphs(annot: PDFDict, base: RichBase): { paragraphs: RichParagraph[]; own: boolean } | null {
+  const custom = readText(annot, "EPDFCustom");
+  if (custom) {
+    try {
+      const own = readRichText(JSON.parse(custom));
+      if (own && isStyled(own)) return { paragraphs: own, own: true };
+    } catch {
+      // Not JSON: not ours.
+    }
+  }
+  const rc = readText(annot, "RC");
+  if (!rc) return null;
+  const paragraphs = parseRichHtml(rc, base);
+  return isStyled(paragraphs) ? { paragraphs, own: false } : null;
+}
+
+interface PaintedText {
+  ops: string[];
+  fonts: Map<string, PDFFont>;
+}
+
+function paintPlain(lines: string[], font: PDFFont, spec: FontSpec, da: DefaultAppearance, box: BoxMetrics): PaintedText {
+  const { width, height, pad, align } = box;
+  const ascent = font.heightAtSize(da.size, { descender: false });
+  const ops: string[] = ["BT", `/${spec.key} ${n(da.size)} Tf`, `${da.rgb.map(n).join(" ")} rg`];
+  lines.forEach((line, index) => {
+    const lineWidth = font.widthOfTextAtSize(line, da.size);
+    const x = align === 1 ? (width - lineWidth) / 2 : align === 2 ? width - pad - lineWidth : pad;
+    const y = height - pad - ascent - index * da.size * LINE_HEIGHT;
+    ops.push(`1 0 0 1 ${n(x)} ${n(y)} Tm ${font.encodeText(line).toString()} Tj`);
+  });
+  ops.push("ET");
+  return { ops, fonts: new Map([[spec.key, font]]) };
+}
+
+interface BoxMetrics {
+  width: number;
+  height: number;
+  pad: number;
+  align: number;
+}
+
+function paintRich(lines: Line[], fonts: Map<string, PDFFont>, box: BoxMetrics): PaintedText {
+  const { width, height, pad, align } = box;
+  const ops: string[] = [];
+  let top = height - pad;
+  for (const line of lines) {
+    const baseline = top - line.ascent;
+    let x = align === 1 ? (width - line.width) / 2 : align === 2 ? width - pad - line.width : pad;
+    for (const piece of line.pieces) {
+      const font = fonts.get(piece.fontKey) as PDFFont;
+      const colour = hexToRgb(piece.colour).map(n).join(" ");
+      ops.push("BT", `/${piece.fontKey} ${n(piece.size)} Tf`, `${colour} rg`);
+      ops.push(`1 0 0 1 ${n(x)} ${n(baseline)} Tm ${font.encodeText(piece.text).toString()} Tj`, "ET");
+      const stroke = Math.max(0.5, piece.size * 0.06);
+      if (piece.underline) ops.push(`${colour} rg ${n(x)} ${n(baseline - piece.size * 0.15)} ${n(piece.width)} ${n(stroke)} re f`);
+      if (piece.strike) ops.push(`${colour} rg ${n(x)} ${n(baseline + piece.size * 0.28)} ${n(piece.width)} ${n(stroke)} re f`);
+      x += piece.width;
+    }
+    top -= line.height;
+  }
+  return { ops, fonts };
+}
+
+async function embedCached(doc: PDFDocument, spec: FontSpec, cache: Map<string, PDFFont>): Promise<PDFFont> {
+  let font = cache.get(spec.key);
+  if (!font) {
+    font = await doc.embedFont(spec.font);
+    cache.set(spec.key, font);
+  }
+  return font;
+}
+
+/** The four weight and slant variants of the box's font family, embedded, keyed by their resource names. */
+async function embedVariants(doc: PDFDocument, fontName: string, cache: Map<string, PDFFont>) {
+  const family = familyOf(fontName);
+  const variants = new Map<string, { key: string; font: PDFFont }>();
+  for (const bold of [false, true]) {
+    for (const italic of [false, true]) {
+      const spec = standardFontFor(`${family} ${bold ? "bold" : ""} ${italic ? "italic" : ""}`);
+      variants.set(`${bold}${italic}`, { key: spec.key, font: await embedCached(doc, spec, cache) });
+    }
+  }
+  return variants;
+}
+
 async function rebuildAppearance(doc: PDFDocument, annot: PDFDict, fonts: Map<string, PDFFont>): Promise<boolean> {
   const contents = readText(annot, "Contents");
   const rect = readNumbers(annot, "Rect");
-  if (!contents.trim() || rect.length < 4) return false;
+  if (rect.length < 4) return false;
 
   const da = parseDefaultAppearance(readText(annot, "DA"));
   const spec = standardFontFor(da.fontName);
-  let font = fonts.get(spec.key);
-  if (!font) {
-    font = await doc.embedFont(spec.font);
-    fonts.set(spec.key, font);
-  }
+  const font = await embedCached(doc, spec, fonts);
+  const rich = readRichParagraphs(annot, {
+    size: da.size,
+    colour: toHex(da.rgb),
+    family: FAMILY_NAMES[familyOf(da.fontName)],
+  });
+  if (!contents.trim() && !rich) return false;
 
   const width = Math.abs(rect[2] - rect[0]);
   const height = Math.abs(rect[3] - rect[1]);
@@ -156,31 +285,45 @@ async function rebuildAppearance(doc: PDFDocument, annot: PDFDict, fonts: Map<st
   const border =
     borderWidth instanceof PDFDict ? ((borderWidth.lookup(PDFName.of("W")) as PDFNumber | undefined)?.asNumber() ?? 0) : 0;
   const pad = PAD + border;
-
-  const text = toWinAnsi(contents, font);
-  const lines = wrap(text, font, da.size, Math.max(1, width - 2 * pad));
   const align = (annot.lookup(PDFName.of("Q")) as PDFNumber | undefined)?.asNumber() ?? 0;
+  const box: BoxMetrics = { width, height, pad, align };
+  const maxWidth = Math.max(1, width - 2 * pad);
 
-  const ascent = font.heightAtSize(da.size, { descender: false });
+  let painted: PaintedText;
+  if (rich) {
+    const variants = await embedVariants(doc, da.fontName, fonts);
+    const fontFor: FontFor = (bold, italic) => {
+      const { key, font: variant } = variants.get(`${bold}${italic}`) as { key: string; font: PDFFont };
+      return {
+        key,
+        font: {
+          widthOfTextAtSize: (text, size) => variant.widthOfTextAtSize(text, size),
+          ascentAtSize: (size) => variant.heightAtSize(size, { descender: false }),
+        },
+      };
+    };
+    const clean = rich.paragraphs.map((paragraph) => paragraph.map((run) => ({ ...run, text: toWinAnsi(run.text, font) })));
+    const lines = layoutRich(clean, { size: da.size, colour: toHex(da.rgb) }, maxWidth, fontFor);
+    painted = paintRich(lines, new Map([...variants.values()].map(({ key, font: variant }) => [key, variant])), box);
+    if (rich.own) {
+      annot.set(PDFName.of("RC"), PDFHexString.fromText(richToXhtml(clean, { size: da.size, colour: toHex(da.rgb), family: FAMILY_NAMES[familyOf(da.fontName)] })));
+      annot.set(PDFName.of("Contents"), PDFHexString.fromText(plainOf(clean)));
+    }
+  } else {
+    painted = paintPlain(wrap(toWinAnsi(contents, font), font, da.size, maxWidth), font, spec, da, box);
+  }
+
   const ops: string[] = ["q"];
   const background = readNumbers(annot, "C");
   if (background.length === 3 || background.length === 1) {
     const [r, g, b] = background.length === 3 ? background : [background[0], background[0], background[0]];
     ops.push(`${n(r)} ${n(g)} ${n(b)} rg 0 0 ${n(width)} ${n(height)} re f`);
   }
-  ops.push(`0 0 ${n(width)} ${n(height)} re W n`);
-  ops.push("BT", `/${spec.key} ${n(da.size)} Tf`, `${da.rgb.map(n).join(" ")} rg`);
-  lines.forEach((line, index) => {
-    const lineWidth = font.widthOfTextAtSize(line, da.size);
-    const x = align === 1 ? (width - lineWidth) / 2 : align === 2 ? width - pad - lineWidth : pad;
-    const y = height - pad - ascent - index * da.size * LINE_HEIGHT;
-    ops.push(`1 0 0 1 ${n(x)} ${n(y)} Tm ${font.encodeText(line).toString()} Tj`);
-  });
-  ops.push("ET", "Q");
+  ops.push(`0 0 ${n(width)} ${n(height)} re W n`, ...painted.ops, "Q");
 
   const opacity = (annot.lookup(PDFName.of("CA")) as PDFNumber | undefined)?.asNumber();
   const resources: Record<string, unknown> = {
-    Font: { [spec.key]: font.ref },
+    Font: Object.fromEntries([...painted.fonts].map(([key, embedded]) => [key, embedded.ref])),
   };
   if (opacity !== undefined && opacity < 1) {
     resources.ExtGState = { GS: { Type: "ExtGState", ca: opacity, CA: opacity } };
@@ -261,7 +404,7 @@ export async function ensureFreeTextAppearances(bytes: Uint8Array): Promise<Uint
         const annot = annots.lookup(i);
         if (!(annot instanceof PDFDict)) continue;
         if (annot.lookup(PDFName.of("Subtype")) !== FREE_TEXT) continue;
-        if (appearanceHasText(annot)) continue;
+        if (appearanceHasText(annot) && !ownsRichText(annot)) continue;
         if (await rebuildAppearance(doc, annot, fonts)) changed = true;
       }
     }

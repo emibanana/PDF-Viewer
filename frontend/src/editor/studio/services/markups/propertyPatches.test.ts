@@ -12,6 +12,7 @@ import {
   lineStylePatch,
   readAppearance,
   resetCommentPatch,
+  richTextPatch,
   type PropertyAnnotation,
 } from "./propertyPatches";
 import { readMarkupCustom } from "./markupModel";
@@ -275,5 +276,27 @@ describe("dimensionPatch", () => {
     expect(dimensionPatch(length(), { leader: Number.NaN })).toBeNull();
     expect(dimensionPatch(length(), { extension: -1 })).toBeNull();
     expect(dimensionPatch({ type: PdfAnnotationSubtype.LINE, custom: { markup: { v: 1, kind: "line" } } }, { leader: 4 })).toBeNull();
+  });
+});
+
+describe("styled text boxes", () => {
+  const styled = [[{ text: "Hi ", bold: true }, { text: "there" }]];
+  const textBox = { type: PdfAnnotationSubtype.FREETEXT, contents: "Hi there", custom: { richText: { v: 1, paragraphs: styled } } };
+
+  it("stores the runs in custom and their plain text in contents", () => {
+    const patch = richTextPatch({ type: PdfAnnotationSubtype.FREETEXT, custom: { other: 1 } }, styled);
+    expect(patch.contents).toBe("Hi there");
+    expect(patch.custom).toEqual({ other: 1, richText: { v: 1, paragraphs: styled } });
+  });
+
+  it("stores nothing extra for unstyled text", () => {
+    expect(richTextPatch({ type: PdfAnnotationSubtype.FREETEXT }, [[{ text: "plain" }]]).custom).toEqual({});
+  });
+
+  it("drops the styling when the plain text is typed over, and keeps it when unchanged", () => {
+    const changed = commentPatch(textBox, "Something else", null);
+    expect(changed.contents).toBe("Something else");
+    expect(changed.custom).toEqual({});
+    expect(commentPatch(textBox, "Hi there", null)).toEqual({ contents: "Hi there" });
   });
 });

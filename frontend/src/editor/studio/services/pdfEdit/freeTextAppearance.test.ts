@@ -7,6 +7,7 @@ async function pdfWithTextBox(opts: {
   da: string;
   color?: number[];
   apContent?: string;
+  extra?: Record<string, PDFString>;
 }): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const page = doc.addPage([300, 300]);
@@ -26,6 +27,7 @@ async function pdfWithTextBox(opts: {
     F: 4,
     AP: { N: context.register(apStream) },
     ...(opts.color ? { C: opts.color } : {}),
+    ...opts.extra,
   });
   page.node.set(PDFName.of("Annots"), context.obj([context.register(annot)]));
   return doc.save();
@@ -116,5 +118,68 @@ describe("ensureFreeTextAppearances", () => {
     });
     const out = await ensureFreeTextAppearances(input);
     expect(streamText(await firstAnnot(out))).toMatch(/\bTj\b/);
+  });
+
+  describe("styled runs", () => {
+    const own = (paragraphs: unknown) => ({ EPDFCustom: PDFString.of(JSON.stringify({ richText: { v: 1, paragraphs } })) });
+
+    it("draws each run in its own font, colour and decoration, and writes /RC for other programs", async () => {
+      const input = await pdfWithTextBox({
+        contents: "Bold red words",
+        da: "0 0 0 rg /Helv 12 Tf",
+        extra: own([[{ text: "Bold red", bold: true, colour: "#ff0000", underline: true }, { text: " words" }]]),
+      });
+      const annot = await firstAnnot(await ensureFreeTextAppearances(input));
+      const content = streamText(annot);
+      expect(content).toContain("/HeBo 12 Tf");
+      expect(content).toContain("/Helv 12 Tf");
+      expect(content).toContain("1 0 0 rg");
+      expect(content).toMatch(/ re f/);
+      const rc = (annot.lookup(PDFName.of("RC")) as PDFString).decodeText();
+      expect(rc).toContain("font-weight:bold");
+      expect(rc).toContain("color:#ff0000");
+      expect(rc).toContain("text-decoration:underline");
+    });
+
+    it("replaces an appearance the engine left with text in it, since the runs are ours", async () => {
+      const input = await pdfWithTextBox({
+        contents: "x",
+        da: "0 0 0 rg /Helv 12 Tf",
+        apContent: "BT /F1 12 Tf (stale) Tj ET",
+        extra: own([[{ text: "x", italic: true }]]),
+      });
+      const content = streamText(await firstAnnot(await ensureFreeTextAppearances(input)));
+      expect(content).not.toContain("stale");
+      expect(content).toContain("/HeOb 12 Tf");
+    });
+
+    it("uses the sizes of the runs to space the lines", async () => {
+      const input = await pdfWithTextBox({
+        contents: "a\nb",
+        da: "0 0 0 rg /Helv 10 Tf",
+        extra: own([[{ text: "a", size: 30 }], [{ text: "b" }]]),
+      });
+      const content = streamText(await firstAnnot(await ensureFreeTextAppearances(input)));
+      const ys = [...content.matchAll(/1 0 0 1 [\d.]+ ([\d.]+) Tm/g)].map((m) => Number(m[1]));
+      expect(ys).toHaveLength(2);
+      expect(ys[0] - ys[1]).toBeGreaterThan(10 * 1.2 * 1.5); // a plain 10pt box would space them 12 apart
+    });
+
+    it("reads an /RC another program wrote when the box has no text in its appearance", async () => {
+      const rc =
+        '<body xmlns="http://www.w3.org/1999/xhtml" style="font-size:12pt;font-family:Helvetica;color:#000000"><p><span style="font-weight:bold">Hi</span></p></body>';
+      const input = await pdfWithTextBox({ contents: "Hi", da: "0 0 0 rg /Helv 12 Tf", extra: { RC: PDFString.of(rc) } });
+      expect(streamText(await firstAnnot(await ensureFreeTextAppearances(input)))).toContain("/HeBo 12 Tf");
+    });
+
+    it("leaves another program's box alone when its appearance already has text", async () => {
+      const input = await pdfWithTextBox({
+        contents: "Hi",
+        da: "0 0 0 rg /Helv 12 Tf",
+        apContent: "BT /F1 12 Tf (Hi) Tj ET",
+        extra: { RC: PDFString.of('<body><p><b>Hi</b></p></body>') },
+      });
+      expect(await ensureFreeTextAppearances(input)).toBe(input);
+    });
   });
 });

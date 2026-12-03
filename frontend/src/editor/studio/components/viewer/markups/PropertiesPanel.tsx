@@ -30,6 +30,7 @@ import {
 } from "@editor/components/viewer/markups/MarkupExtraFields";
 import { DimensionFields } from "@editor/components/viewer/markups/DimensionFields";
 import { ImageFields } from "@editor/components/viewer/markups/ImageFields";
+import { RichTextField, supportsRichText } from "@editor/components/viewer/markups/RichTextField";
 import { ExtentField, MeasurementValues } from "@editor/components/viewer/markups/MeasurementValues";
 import { useBufferedValue } from "@editor/components/viewer/markups/useBufferedValue";
 
@@ -151,6 +152,7 @@ export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObjec
           )}
           <StatusField annotation={markup} onPatch={apply} />
           <CustomFields annotation={markup} onPatch={apply} />
+          {supportsRichText(annotation) && <RichTextField annotation={annotation} onPatch={apply} />}
           <BufferedComments
             label={t("markups.props.comments", "Comments")}
             value={markup.contents ?? ""}
