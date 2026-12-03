@@ -1,6 +1,17 @@
 import { PdfAnnotationSubtype } from "@embedpdf/models";
 
-export const MARKUP_KINDS = ["length", "line", "polylength", "curve", "area", "wall", "volume", "angle", "count"] as const;
+export const MARKUP_KINDS = [
+  "length",
+  "line",
+  "polylength",
+  "curve",
+  "arc",
+  "area",
+  "wall",
+  "volume",
+  "angle",
+  "count",
+] as const;
 export type MarkupKind = (typeof MARKUP_KINDS)[number];
 
 export type MeasureToolId =
@@ -8,6 +19,7 @@ export type MeasureToolId =
   | "measureLine"
   | "measurePolylength"
   | "measureCurve"
+  | "measureArc"
   | "measureArea"
   | "measureWall"
   | "measureVolume"
@@ -52,6 +64,13 @@ export const MEASURE_TOOL_SPECS: readonly MeasureToolSpec[] = [
     subtype: PdfAnnotationSubtype.POLYLINE,
     intent: "PolyLineDimension",
     subject: "Curve",
+  },
+  {
+    id: "measureArc",
+    kind: "arc",
+    subtype: PdfAnnotationSubtype.POLYLINE,
+    intent: "PolyLineDimension",
+    subject: "Arc",
   },
   {
     id: "measureArea",
@@ -128,7 +147,7 @@ export interface MarkupCustom {
   status?: string;
   height?: number;
   depth?: number;
-  /** Curve only: the clicked points; the annotation's vertices are the sampled spline. */
+  /** Curve and arc only: the clicked points; the annotation's vertices are the sampled spline or arc. */
   controlPoints?: MarkupPoint[];
   /** Set once the user types their own comment, so the measured value stops overwriting it. */
   manualContents?: boolean;

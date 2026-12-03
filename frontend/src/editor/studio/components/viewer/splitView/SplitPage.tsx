@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { drawDifference, framePixels } from "@editor/components/viewer/overlay/renderLayers";
 
 interface SplitPageProps {
   pdf: PDFDocumentProxy;
@@ -10,6 +11,8 @@ interface SplitPageProps {
   cssWidth: number;
   /** Rotation added to the page's own, in degrees. */
   rotation: number;
+  /** The viewer's document: when set, the page shows what differs from the same page of it. */
+  against?: PDFDocumentProxy | null;
 }
 
 /**
@@ -17,7 +20,7 @@ interface SplitPageProps {
  * positions are right before anything is drawn; the bitmap is drawn when the page nears the
  * viewport and dropped when it leaves, which keeps a long set of sheets from holding every page.
  */
-export const SplitPage = memo(function SplitPage({ pdf, index, size, cssWidth, rotation }: SplitPageProps) {
+export const SplitPage = memo(function SplitPage({ pdf, index, size, cssWidth, rotation, against }: SplitPageProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [near, setNear] = useState(false);
@@ -48,6 +51,23 @@ export const SplitPage = memo(function SplitPage({ pdf, index, size, cssWidth, r
     }
     let cancelled = false;
     let task: { cancel: () => void; promise: Promise<unknown> } | null = null;
+    const cancels: (() => void)[] = [];
+    if (against) {
+      const { width, height } = framePixels(cssWidth, cssHeight, window.devicePixelRatio || 1);
+      canvas.width = width;
+      canvas.height = height;
+      const hasCounterpart = index + 1 <= against.numPages;
+      void drawDifference(
+        canvas,
+        hasCounterpart ? { pdf: against, page: index + 1, rotation: 0 } : null,
+        { pdf, page: index + 1, rotation },
+        (cancel) => cancels.push(cancel),
+      ).catch(() => undefined);
+      return () => {
+        cancelled = true;
+        cancels.forEach((cancel) => cancel());
+      };
+    }
     void (async () => {
       try {
         const page = await pdf.getPage(index + 1);
@@ -72,7 +92,7 @@ export const SplitPage = memo(function SplitPage({ pdf, index, size, cssWidth, r
       cancelled = true;
       task?.cancel();
     };
-  }, [near, pdf, index, naturalWidth, cssWidth, rotation]);
+  }, [near, pdf, index, naturalWidth, cssWidth, cssHeight, rotation, against]);
 
   return (
     <div ref={boxRef} className="split-page" data-split-page-index={index} style={{ width: cssWidth, height: cssHeight }}>

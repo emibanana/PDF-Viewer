@@ -36,7 +36,12 @@ import {
   type MarkupColumnSpec,
   type MarkupListLayout,
 } from "@editor/services/markups/markupColumns";
-import { buildMarkupsCsv, buildMarkupsTable, defaultCsvFileName, type MarkupsCsvInput } from "@editor/services/markups/csvExport";
+import {
+  buildMarkupsCsv,
+  buildMarkupsTable,
+  defaultCsvFileName,
+  type MarkupsCsvInput,
+} from "@editor/services/markups/csvExport";
 import { XLSX_FILE, saveCsvFile, saveExportFile } from "@editor/services/markups/csvSave";
 import { useCustomColumns } from "@editor/services/markups/customColumns";
 import { buildMarkupsXlsx } from "@editor/services/markups/xlsxExport";
@@ -105,6 +110,7 @@ const TYPE_ICONS: Record<MarkupTypeId, IconName> = {
   length: "ruler",
   polylength: "polyline",
   curve: "spline",
+  arc: "rainbow",
   area: "square-dashed",
   wall: "rows-2",
   volume: "boxes",

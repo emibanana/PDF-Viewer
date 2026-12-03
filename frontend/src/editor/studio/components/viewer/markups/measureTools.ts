@@ -20,7 +20,7 @@ import { getMarkupsUiState } from "@editor/services/markups/markupsUiStore";
 import { takeCutoutCommit } from "@editor/services/markups/cutoutStore";
 import { polylineBounds } from "@editor/services/markups/curveEditing";
 import { DEFAULT_DIMENSION_STYLE } from "@editor/services/markups/dimensionGeometry";
-import { sampleCatmullRom } from "@editor/services/markups/measureMath";
+import { sampleControlPoints } from "@editor/services/markups/measureMath";
 import { normalizeMarkupAnnotation } from "@editor/services/markups/markupContents";
 import type { PageScale } from "@editor/services/markups/pageScaleStore";
 import { pageTurnsOf } from "@editor/services/markups/pageTurns";
@@ -79,14 +79,17 @@ function defaultsFor(spec: MeasureToolSpec): Record<string, unknown> {
     strokeColor: MEASURE_STROKE,
     color: closed ? MEASURE_FILL : MEASURE_STROKE,
     opacity: closed ? 0.6 : 1,
-    strokeWidth: spec.kind === "count" ? 0.5 : spec.kind === "length" ? DEFAULT_DIMENSION_STYLE.strokeWidth : 2,
+    strokeWidth: spec.kind === "count" ? 0.5 : spec.kind === "length" ? DEFAULT_DIMENSION_STYLE.strokeWidth : 1,
     strokeStyle: PdfAnnotationBorderStyle.SOLID,
     custom: { markup: { v: 1, kind: spec.kind, ...(spec.kind === "length" ? LENGTH_STYLE : {}) } },
   };
 }
 
-/** Turns the clicked points of a polyline into the spline through them, so the saved geometry draws as a curve in every viewer. */
-function curveHandler(base: Handler): Handler {
+/**
+ * Turns the clicked points of a polyline into the spline (curve) or circular arc (arc) through
+ * them, so the saved geometry draws as that shape in every viewer.
+ */
+function curveHandler(base: Handler, kind: "curve" | "arc"): Handler {
   return {
     annotationType: base.annotationType,
     create(context) {
@@ -95,14 +98,14 @@ function curveHandler(base: Handler): Handler {
         onPreview: (state) => {
           const vertices = (state?.data as { vertices?: Position[]; strokeWidth?: number } | undefined)?.vertices;
           if (!state || !vertices) return context.onPreview(state);
-          const sampled = sampleCatmullRom(vertices);
+          const sampled = sampleControlPoints(kind, vertices).points;
           const bounds = polylineBounds(sampled, (state.data as { strokeWidth?: number }).strokeWidth ?? 1);
           context.onPreview({ ...state, bounds, data: { ...state.data, vertices: sampled, rect: bounds } });
         },
         onCommit: (annotation, ctx) => {
           if (annotation.type !== PdfAnnotationSubtype.POLYLINE) return context.onCommit(annotation, ctx);
           const controlPoints = annotation.vertices.map(({ x, y }) => ({ x, y }));
-          const vertices = sampleCatmullRom(controlPoints);
+          const vertices = sampleControlPoints(kind, controlPoints).points;
           context.onCommit(
             {
               ...annotation,
@@ -118,10 +121,11 @@ function curveHandler(base: Handler): Handler {
   };
 }
 
-const ANGLE_POINTS = 3;
+/** An angle is two rays from a vertex, an arc a start, a point on it and an end. */
+const THREE_POINTS = 3;
 
-/** Finishes the polyline on its third click: an angle is exactly two rays from a vertex. */
-function angleHandler(base: Handler): Handler {
+/** Finishes the polyline on its third click. */
+function threeClickHandler(base: Handler): Handler {
   return {
     annotationType: base.annotationType,
     create(context) {
@@ -134,7 +138,7 @@ function angleHandler(base: Handler): Handler {
         ...inner,
         onClick(pos, evt, modeId) {
           inner.onClick?.(pos, evt, modeId);
-          if (++clicks < ANGLE_POINTS) return;
+          if (++clicks < THREE_POINTS) return;
           reset();
           inner.onDoubleClick?.(pos, evt, modeId);
         },
@@ -339,7 +343,7 @@ function dragRectangleHandler(base: Handler, kind: MeasureToolSpec["kind"]): Han
         const tool = context.getTool();
         if (!tool) return;
         const defaults = tool.defaults as Record<string, unknown>;
-        const strokeWidth = typeof defaults.strokeWidth === "number" ? defaults.strokeWidth : 2;
+        const strokeWidth = typeof defaults.strokeWidth === "number" ? defaults.strokeWidth : 1;
         const xs = vertices.map((v) => v.x);
         const ys = vertices.map((v) => v.y);
         const pad = strokeWidth / 2;
@@ -504,7 +508,10 @@ function measuredHandler(base: Handler, getPageScale: MeasureScaleLookup): Handl
       return base.create({
         ...context,
         onCommit: (annotation, ctx) =>
-          context.onCommit(normalizeMarkupAnnotation(annotation, getPageScale(context.pageIndex), { turns: pageTurnsOf(context.pageIndex) }), ctx),
+          context.onCommit(
+            normalizeMarkupAnnotation(annotation, getPageScale(context.pageIndex), { turns: pageTurnsOf(context.pageIndex) }),
+            ctx,
+          ),
       });
     },
   };
@@ -558,8 +565,9 @@ function buildTool(spec: MeasureToolSpec, base: AnnotationTool, getPageScale: Me
   const isLine = spec.kind === "length" || spec.kind === "line";
   let handler = isLine ? clickToClickLineHandler(drafted) : drafted;
   if (spec.kind === "area" || spec.kind === "volume") handler = cutoutHandler(dragRectangleHandler(handler, spec.kind));
-  if (spec.kind === "curve") handler = curveHandler(handler);
-  if (spec.kind === "angle") handler = angleHandler(handler);
+  if (spec.kind === "curve") handler = curveHandler(handler, "curve");
+  if (spec.kind === "arc") handler = curveHandler(threeClickHandler(handler), "arc");
+  if (spec.kind === "angle") handler = threeClickHandler(handler);
   if (spec.kind === "count") handler = countHandler(handler);
   return {
     ...base,

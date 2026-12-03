@@ -11,8 +11,8 @@ const SIZE = "1.125rem";
 /**
  * The markup entries of the left rail: Search and Measure open their panels in the left panel,
  * Markups List shows or hides the list under the pages, Split view shows or hides a second
- * document beside the viewer, and Overlay pages shows a second document's page laid over the
- * viewer's. Split view and the overlay take the same place, so opening one closes the other.
+ * document beside the viewer, and Overlay pages replaces the viewer with two documents' pages
+ * laid over each other. They share the viewer's area, so opening one closes the other.
  */
 export function useMarkupRailEntries(): QuickNavEntry[] {
   const { t } = useTranslation();

@@ -85,7 +85,7 @@ export function toolDefaultsFromPlugin(spec: MeasureToolSpec, pluginDefaults: Re
     strokeColor,
     fillColor: typeof pluginDefaults.color === "string" ? pluginDefaults.color : strokeColor,
     opacity: typeof pluginDefaults.opacity === "number" ? pluginDefaults.opacity : 1,
-    strokeWidth: typeof pluginDefaults.strokeWidth === "number" ? pluginDefaults.strokeWidth : 2,
+    strokeWidth: typeof pluginDefaults.strokeWidth === "number" ? pluginDefaults.strokeWidth : 1,
     lineStyle: pluginDefaults.strokeStyle === PdfAnnotationBorderStyle.DASHED ? "dashed" : "solid",
   };
   if (markup?.height !== undefined) result.height = markup.height;

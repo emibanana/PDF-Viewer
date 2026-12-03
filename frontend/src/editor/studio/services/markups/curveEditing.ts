@@ -1,6 +1,6 @@
 import type { Rect } from "@embedpdf/models";
 import type { MarkupPoint } from "@editor/services/markups/markupModel";
-import { sampleCatmullRomIndexed } from "@editor/services/markups/measureMath";
+import { sampleControlPoints } from "@editor/services/markups/measureMath";
 
 const EPSILON = 1e-6;
 
@@ -12,7 +12,7 @@ export interface CurveEdit {
 }
 
 /**
- * What a curve's clicked points and sampled vertices become when its vertices are patched to
+ * What a curve's (or arc's: `kind`) clicked points and sampled vertices become when its vertices are patched to
  * `patched`, given the consistent pair `controlPoints` and `vertices` from before the edit. The
  * three edits an editor produces: nothing changed (an undo back to this state), the whole curve
  * moved (every vertex by the same delta), or one control point dragged (its handle is the only one
@@ -23,8 +23,9 @@ export function applyCurveVertexEdit(
   controlPoints: readonly MarkupPoint[],
   vertices: readonly MarkupPoint[],
   patched: readonly MarkupPoint[],
+  kind?: string,
 ): CurveEdit | null {
-  const sampled = sampleCatmullRomIndexed(controlPoints);
+  const sampled = sampleControlPoints(kind, controlPoints);
   if (patched.length !== vertices.length || sampled.points.length !== vertices.length) return null;
   const changed = patched.flatMap((point, index) => (samePoint(point, vertices[index]) ? [] : [index]));
   if (changed.length === 0) return { controlPoints: controlPoints.map(({ x, y }) => ({ x, y })), vertices: [...patched] };
@@ -40,12 +41,12 @@ export function applyCurveVertexEdit(
   const controlIndex = sampled.controlIndices.indexOf(changed[0]);
   if (controlIndex < 0) return null;
   const next = controlPoints.map(({ x, y }, index) => (index === controlIndex ? { ...patched[changed[0]] } : { x, y }));
-  return { controlPoints: next, vertices: sampleCatmullRomIndexed(next).points };
+  return { controlPoints: next, vertices: sampleControlPoints(kind, next).points };
 }
 
 /** Vertex indices of a curve's sampled geometry that are its clicked points. */
-export function curveHandleIndices(controlPoints: readonly MarkupPoint[]): number[] {
-  return sampleCatmullRomIndexed(controlPoints).controlIndices;
+export function curveHandleIndices(controlPoints: readonly MarkupPoint[], kind?: string): number[] {
+  return sampleControlPoints(kind, controlPoints).controlIndices;
 }
 
 /** The rectangle a polyline's annotation occupies: its points padded by the stroke and a margin for line ends. */

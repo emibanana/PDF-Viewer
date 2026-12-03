@@ -47,11 +47,12 @@ function curveEditWrite(
   patch: Partial<PdfAnnotationObject>,
   current: PdfAnnotationObject,
 ): Partial<PdfAnnotationObject> | null {
-  const controlPoints = readMarkupCustom(before.custom)?.controlPoints;
+  const beforeCustom = readMarkupCustom(before.custom);
+  const controlPoints = beforeCustom?.controlPoints;
   const patched = (patch as { vertices?: MarkupPoint[] }).vertices;
   const beforeVertices = (before as { vertices?: MarkupPoint[] }).vertices;
   if (!controlPoints || !patched || !beforeVertices) return null;
-  const edit = applyCurveVertexEdit(controlPoints, beforeVertices, patched);
+  const edit = applyCurveVertexEdit(controlPoints, beforeVertices, patched, beforeCustom?.kind);
   const custom = mergeMarkupCustom(current.custom, { controlPoints: edit?.controlPoints });
   if (!edit) return { custom };
   const resampled = edit.vertices.length !== patched.length || edit.vertices.some((p, i) => p !== patched[i]);

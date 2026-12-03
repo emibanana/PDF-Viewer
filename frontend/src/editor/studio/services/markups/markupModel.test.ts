@@ -9,6 +9,7 @@ describe("tool specs", () => {
       ["measureLine", PdfAnnotationSubtype.LINE, "LineDimension"],
       ["measurePolylength", PdfAnnotationSubtype.POLYLINE, "PolyLineDimension"],
       ["measureCurve", PdfAnnotationSubtype.POLYLINE, "PolyLineDimension"],
+      ["measureArc", PdfAnnotationSubtype.POLYLINE, "PolyLineDimension"],
       ["measureArea", PdfAnnotationSubtype.POLYGON, "PolygonDimension"],
       ["measureWall", PdfAnnotationSubtype.POLYLINE, "PolyLineDimension"],
       ["measureVolume", PdfAnnotationSubtype.POLYGON, "PolygonDimension"],
@@ -74,7 +75,9 @@ describe("readMarkupCustom for a Length", () => {
       markup: { v: 1, kind: "length", leader: -8.5, extension: 3, caption: "top", measured: "2.54 m" },
     });
     expect(read).toEqual({ v: 1, kind: "length", leader: -8.5, extension: 3, caption: "top", measured: "2.54 m" });
-    const bad = readMarkupCustom({ markup: { v: 1, kind: "length", leader: "far", extension: -2, caption: "below", measured: 4 } });
+    const bad = readMarkupCustom({
+      markup: { v: 1, kind: "length", leader: "far", extension: -2, caption: "below", measured: 4 },
+    });
     expect(bad).toEqual({ v: 1, kind: "length" });
   });
 });

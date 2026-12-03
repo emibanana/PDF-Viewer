@@ -6,23 +6,25 @@ import { useOverlay } from "@editor/services/overlay/overlayStore";
 import { useSplitChoices, type SplitChoice } from "@editor/components/viewer/splitView/useSplitChoices";
 
 export interface OverlayDocuments {
-  /** The open PDFs the overlay can lay over the viewer's, the viewer's own included. */
+  /** The open PDFs the overlay can compare. */
   choices: SplitChoice[];
-  /** The viewer's document. */
-  current: SplitChoice | null;
-  /** The document laid over it: the one chosen, else the first open PDF that is not the viewer's. */
-  other: SplitChoice | null;
+  /** File 1, the base: the one chosen, else the viewer's own. */
+  a: SplitChoice | null;
+  /** File 2, laid over it: the one chosen, else the first open PDF that is not file 1. */
+  b: SplitChoice | null;
 }
 
 export function useOverlayDocuments(): OverlayDocuments {
-  const { fileId } = useOverlay();
+  const { fileA, fileB } = useOverlay();
   const choices = useSplitChoices();
   const { activeFileId } = useViewer();
-  const viewerFileId = activeFileId ?? choices[0]?.id ?? null;
-  const current = choices.find((choice) => choice.id === viewerFileId) ?? null;
-  const other =
-    choices.find((choice) => choice.id === fileId) ?? choices.find((choice) => choice.id !== viewerFileId) ?? null;
-  return { choices, current, other };
+  const a =
+    choices.find((choice) => choice.id === fileA) ??
+    choices.find((choice) => choice.id === activeFileId) ??
+    choices[0] ??
+    null;
+  const b = choices.find((choice) => choice.id === fileB) ?? choices.find((choice) => choice.id !== a?.id) ?? null;
+  return { choices, a, b };
 }
 
 /**

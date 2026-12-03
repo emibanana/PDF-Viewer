@@ -35,6 +35,7 @@ export const MARKUP_TYPE_IDS: readonly MarkupTypeId[] = [
   "length",
   "polylength",
   "curve",
+  "arc",
   "area",
   "wall",
   "volume",

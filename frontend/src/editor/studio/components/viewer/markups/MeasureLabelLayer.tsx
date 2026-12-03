@@ -172,11 +172,8 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
 
   const handleCss = useMemo(() => {
     const selected = state?.selectedUids?.length === 1 ? state.byUid[state.selectedUids[0]] : undefined;
-    const controlPoints =
-      selected && selected.object.pageIndex === pageIndex
-        ? readMarkupCustom(selected.object.custom)?.controlPoints
-        : undefined;
-    return controlPoints ? curveHandleCss(pageIndex, curveHandleIndices(controlPoints)) : null;
+    const custom = selected && selected.object.pageIndex === pageIndex ? readMarkupCustom(selected.object.custom) : undefined;
+    return custom?.controlPoints ? curveHandleCss(pageIndex, curveHandleIndices(custom.controlPoints, custom.kind)) : null;
   }, [state, pageIndex]);
 
   return (

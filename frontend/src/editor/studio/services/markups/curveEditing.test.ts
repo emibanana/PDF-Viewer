@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyCurveVertexEdit, curveHandleIndices } from "./curveEditing";
-import { sampleCatmullRomIndexed } from "./measureMath";
+import { sampleArcIndexed, sampleCatmullRomIndexed } from "./measureMath";
 
 const clicked = [
   { x: 0, y: 0 },
@@ -48,5 +48,29 @@ describe("applyCurveVertexEdit", () => {
 
   it("gives up when the vertex count no longer matches", () => {
     expect(applyCurveVertexEdit(clicked, sampled.points, sampled.points.slice(1))).toBeNull();
+  });
+});
+
+describe("arcs", () => {
+  const ends = [
+    { x: 0, y: 0 },
+    { x: 50, y: 50 },
+    { x: 100, y: 0 },
+  ];
+
+  it("offers the three clicked points as handles", () => {
+    const sampledArc = sampleArcIndexed(ends);
+    const indices = curveHandleIndices(ends, "arc");
+    expect(indices).toHaveLength(3);
+    indices.forEach((index, k) => expect(sampledArc.points[index]).toEqual(ends[k]));
+  });
+
+  it("re-samples the arc when the middle point is dragged", () => {
+    const sampledArc = sampleArcIndexed(ends);
+    const handle = curveHandleIndices(ends, "arc")[1];
+    const patched = sampledArc.points.map((p, i) => (i === handle ? { x: 50, y: 30 } : p));
+    const edit = applyCurveVertexEdit(ends, sampledArc.points, patched, "arc");
+    expect(edit?.controlPoints[1]).toEqual({ x: 50, y: 30 });
+    expect(edit?.vertices).toEqual(sampleArcIndexed(edit?.controlPoints ?? []).points);
   });
 });

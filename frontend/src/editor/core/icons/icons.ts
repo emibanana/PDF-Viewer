@@ -287,6 +287,7 @@ import Slash from "lucide-static/icons/slash.svg?react";
 import SlidersHorizontal from "lucide-static/icons/sliders-horizontal.svg?react";
 import Sparkle from "lucide-static/icons/sparkle.svg?react";
 import Sparkles from "lucide-static/icons/sparkles.svg?react";
+import Rainbow from "lucide-static/icons/rainbow.svg?react";
 import Spline from "lucide-static/icons/spline.svg?react";
 import Split from "lucide-static/icons/split.svg?react";
 import Square from "lucide-static/icons/square.svg?react";
@@ -741,6 +742,7 @@ export const ICONS = {
   "sliders-horizontal": { Component: SlidersHorizontal, kind: "lucide" },
   sparkle: { Component: Sparkle, kind: "lucide" },
   sparkles: { Component: Sparkles, kind: "lucide" },
+  rainbow: { Component: Rainbow, kind: "lucide" },
   spline: { Component: Spline, kind: "lucide" },
   split: { Component: Split, kind: "lucide" },
   square: { Component: Square, kind: "lucide" },

@@ -7,6 +7,7 @@ import { setSplitActivePane, setSplitFile, setSplitReadout, useSplitView } from 
 import { useSplitScrollSync } from "@editor/components/viewer/splitView/useSplitScrollSync";
 import { useMarkupDockLayout } from "@editor/components/viewer/markups/useMarkupDockLayout";
 import { useSplitDocument } from "@editor/components/viewer/splitView/useSplitChoices";
+import { usePdfDocument } from "@editor/components/viewer/overlay/useOverlayDocuments";
 import { SplitDropOverlay } from "@editor/components/viewer/splitView/SplitDropOverlay";
 import { SplitPage } from "@editor/components/viewer/splitView/SplitPage";
 import { usePaneFileDrop } from "@editor/components/viewer/splitView/usePaneFileDrop";
@@ -80,19 +81,23 @@ function pageAtTop(body: HTMLElement): number {
  * The second document of the split view: a read-only column of pages to the right of the viewer.
  * It has no chrome of its own: the split view's shared bar drives its paging, zoom and rotation,
  * and a PDF dropped on it opens here rather than in the viewer. It does not edit; to mark up the
- * document shown here, open it in the viewer.
+ * document shown here, open it in the viewer. With the difference view on, each page shows what
+ * differs from the same page of the viewer's document as saved, not its unsaved edits.
  * `mainRoot` is the element that contains the viewer, whose scroll container it follows.
  */
 export function SplitViewPane({ mainRoot }: { mainRoot: HTMLElement | null }) {
   const { t } = useTranslation();
   const split = useSplitView();
-  const { choices, shown } = useSplitDocument();
+  const { choices, viewerFileId, shown } = useSplitDocument();
   const { bottomPx } = useMarkupDockLayout();
   const bodyRef = useRef<HTMLDivElement>(null);
   const scrollRatioRef = useRef(0);
   const [fitWidth, setFitWidth] = useState(0);
   const { dropTarget, handlers: dropHandlers } = usePaneFileDrop(choices, setSplitFile);
   const { pdf, sizes, error } = useDocumentSizes(shown?.file ?? null);
+  const viewerFile = split.diff ? (choices.find((choice) => choice.id === viewerFileId)?.file ?? null) : null;
+  const { pdf: viewerPdf } = usePdfDocument(viewerFile);
+  const diffReady = split.diff && !!viewerPdf;
   const cssWidth = Math.round(fitWidth * split.zoom);
 
   useEffect(() => {
@@ -189,6 +194,7 @@ export function SplitViewPane({ mainRoot }: { mainRoot: HTMLElement | null }) {
               size={size}
               cssWidth={cssWidth}
               rotation={split.rotation}
+              against={diffReady ? viewerPdf : null}
             />
           ))}
       </div>

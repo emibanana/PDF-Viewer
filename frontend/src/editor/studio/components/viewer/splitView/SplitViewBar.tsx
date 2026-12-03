@@ -11,6 +11,7 @@ import {
   closeSplitView,
   resetSplitZoom,
   rotateSplit,
+  setSplitDiff,
   setSplitFile,
   setSplitPercent,
   setSplitSync,
@@ -21,6 +22,7 @@ import {
 } from "@editor/services/splitView/splitViewStore";
 import { useMarkupDockLayout } from "@editor/components/viewer/markups/useMarkupDockLayout";
 import { useSplitDocument } from "@editor/components/viewer/splitView/useSplitChoices";
+import { DifferenceLegend } from "@editor/components/viewer/overlay/DifferenceLegend";
 import "@editor/components/viewer/PdfViewerToolbar.css";
 import "@editor/components/viewer/splitView/SplitViewPane.css";
 
@@ -60,7 +62,7 @@ function useMainReadout(): PaneReadout {
 /**
  * The one bar of the split view, centred across both panes. It carries what makes sense for a
  * pair of documents read side by side (paging, rotation, zoom, linked scrolling, which document
- * the second pane shows) and none of the viewer's editing or saving controls.
+ * the second pane shows, and whether it marks what differs from the viewer's) and none of the viewer's editing or saving controls.
  *
  * Paging, rotation and zoom act on the pane the reader last pointed at; while the panes are
  * linked, rotation and zoom act on both and paging moves the pointed-at one, which the other follows.
@@ -183,6 +185,24 @@ export function SplitViewBar() {
         >
           <Icon name="link" size={ICON_SIZE} />
         </ActionIcon>
+        <ActionIcon
+          variant="tertiary"
+          accent={split.diff ? "brand" : "neutral"}
+          size="sm"
+          disabled={!shown}
+          aria-pressed={split.diff}
+          aria-label={t("overlay.showDifference", "Show difference")}
+          title={t("overlay.showDifference", "Show difference")}
+          onClick={() => setSplitDiff(!split.diff)}
+          data-testid="split-view-difference"
+        >
+          <Icon name="image-compare" size={ICON_SIZE} />
+        </ActionIcon>
+        <DifferenceLegend
+          mode="changes"
+          nameA={choices.find((choice) => choice.id === viewerFileId)?.name ?? ""}
+          nameB={shown?.name ?? ""}
+        />
         <Menu shadow="md" position="top" withinPortal>
           <Menu.Target>
             <ActionIcon

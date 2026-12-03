@@ -35,6 +35,7 @@ export const TOOL_SHORTCUTS: readonly ToolShortcut[] = [
   { key: "l", shift: true, toolId: "measureLength", label: ["markups.tools.length", "Length"] },
   { key: "d", shift: true, toolId: "measureLine", label: ["markups.tools.line", "Line"] },
   { key: "p", shift: true, toolId: "measurePolylength", label: ["markups.tools.polylength", "Polylength"] },
+  { key: "r", shift: true, toolId: "measureArc", label: ["markups.tools.arc", "Arc"] },
   { key: "a", shift: true, toolId: "measureArea", label: ["markups.tools.area", "Area"] },
   { key: "w", shift: true, toolId: "measureWall", label: ["markups.tools.wall", "Wall"] },
   { key: "v", shift: true, toolId: "measureVolume", label: ["markups.tools.volume", "Volume"] },

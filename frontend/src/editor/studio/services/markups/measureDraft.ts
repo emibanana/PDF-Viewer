@@ -7,7 +7,8 @@ import {
   defaultExtent,
   effectiveScale,
   formatPrimary,
-  sampleCatmullRom,
+  isSampledKind,
+  sampleControlPoints,
 } from "@editor/services/markups/measureMath";
 import { labelAnchor } from "@editor/services/markups/labelPlacement";
 import { formatPaperDistance } from "@editor/utils/measurementUtils";
@@ -71,7 +72,12 @@ export function draftShape(draft: MeasureDraft, scale: MeasureScale | null, prec
     const [from, to] = cursor ? [placed[0], cursor] : placed;
     if (!from || !to) return null;
     const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
-    return { path: [from, to], closing: null, text: formatPaperDistance(Math.hypot(to.x - from.x, to.y - from.y)), textAt: middle };
+    return {
+      path: [from, to],
+      closing: null,
+      text: formatPaperDistance(Math.hypot(to.x - from.x, to.y - from.y)),
+      textAt: middle,
+    };
   }
   if (rectangle) {
     if (placed.length < 4) return null;
@@ -85,8 +91,8 @@ export function draftShape(draft: MeasureDraft, scale: MeasureScale | null, prec
   }
   const points = cursor ? [...placed, cursor] : [...placed];
   if (points.length < 2) return null;
-  if (kind === "curve") {
-    const sampled = sampleCatmullRom(points);
+  if (isSampledKind(kind)) {
+    const sampled = sampleControlPoints(kind, points).points;
     const text = valueText("polylength", sampled, scale, precision);
     return {
       path: sampled,

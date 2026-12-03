@@ -27,6 +27,7 @@ import { RedactionProvider } from "@editor/contexts/RedactionContext";
 import { FormFillProvider } from "@editor/tools/formFill/FormFillContext";
 import { FolderProvider } from "@editor/contexts/FolderContext";
 import { WorkbenchSessionPersistence } from "@editor/components/session/WorkbenchSessionPersistence";
+import { UnsavedPromptHost } from "@editor/components/shared/UnsavedPromptHost";
 import { retireLegacyFolderWorker } from "@editor/services/retireLegacyFolderWorker";
 import type { UserPreferences } from "@editor/services/preferencesService";
 
@@ -135,6 +136,7 @@ export function AppProviders({ children }: AppProvidersProps) {
                                     <TourOrchestrationProvider>
                                       <AdminTourOrchestrationProvider>
                                         <WorkbenchSessionPersistence />
+                                        <UnsavedPromptHost />
                                         <DamagedFileRepairProvider>
                                           {children}
                                         </DamagedFileRepairProvider>

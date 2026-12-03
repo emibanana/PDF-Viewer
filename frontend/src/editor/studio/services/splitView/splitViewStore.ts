@@ -8,6 +8,8 @@ export interface SplitViewState {
   fileId: string | null;
   /** Scrolling either pane moves the other to the same page and position. */
   sync: boolean;
+  /** The second pane draws what differs from the viewer's document instead of its own pages. */
+  diff: boolean;
   /** The pane the reader last pointed at: the bar's controls act on it while the panes are not linked. */
   activePane: SplitPane;
   /** The second pane's zoom as a multiple of fitting its width. */
@@ -24,7 +26,7 @@ export const MIN_SPLIT_ZOOM = 0.25;
 export const MAX_SPLIT_ZOOM = 8;
 const ZOOM_STEP = 1.2;
 
-const PANE_DEFAULTS = { zoom: 1, rotation: 0, page: 1, pageCount: 0, percent: 100 };
+const PANE_DEFAULTS = { zoom: 1, rotation: 0, diff: false, page: 1, pageCount: 0, percent: 100 };
 
 let state: SplitViewState = { open: false, fileId: null, sync: true, activePane: "main", ...PANE_DEFAULTS };
 const listeners = new Set<() => void>();
@@ -58,6 +60,7 @@ export const closeSplitView = () => update({ open: false, activePane: "main", ..
 export const toggleSplitView = () => (state.open ? closeSplitView() : openSplitView());
 export const setSplitFile = (fileId: string | null) => update({ fileId, page: 1, pageCount: 0 });
 export const setSplitSync = (sync: boolean) => update({ sync });
+export const setSplitDiff = (diff: boolean) => update({ diff });
 export const setSplitActivePane = (activePane: SplitPane) => {
   if (activePane !== state.activePane) update({ activePane });
 };

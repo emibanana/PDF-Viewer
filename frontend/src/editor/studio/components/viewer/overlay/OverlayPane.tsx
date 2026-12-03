@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ADDED_COLOUR, REMOVED_COLOUR } from "@editor/services/overlay/overlayComposite";
 import { setOverlayFile, setOverlayReadout, useOverlay } from "@editor/services/overlay/overlayStore";
 import { useMarkupDockLayout } from "@editor/components/viewer/markups/useMarkupDockLayout";
-import { useViewerPage } from "@editor/components/viewer/markups/useViewerPage";
 import { SplitDropOverlay } from "@editor/components/viewer/splitView/SplitDropOverlay";
 import { usePaneFileDrop } from "@editor/components/viewer/splitView/usePaneFileDrop";
 import { useOverlayDocuments, usePdfDocument } from "@editor/components/viewer/overlay/useOverlayDocuments";
-import { framePixels, useOverlayRender, type PagePair } from "@editor/components/viewer/overlay/useOverlayRender";
+import { framePixels, pageSizeOf, type PageSpec } from "@editor/components/viewer/overlay/renderLayers";
+import { useOverlayRender, type PagePair } from "@editor/components/viewer/overlay/useOverlayRender";
 import "@editor/components/viewer/splitView/SplitViewPane.css";
 import "@editor/components/viewer/overlay/OverlayPane.css";
 
@@ -20,32 +19,26 @@ interface PageSize {
   height: number;
 }
 
-const rgb = (colour: readonly number[]) => `rgb(${colour.join(",")})`;
-
-function Swatch({ colour, label }: { colour: string; label: string }) {
-  return (
-    <span className="overlay-legend__item">
-      <span className="overlay-legend__swatch" style={{ background: colour }} />
-      {label}
-    </span>
-  );
+/** The page asked for, or null past the file's last page (that side is then bare paper). */
+function usePageSpec(pdf: PageSpec["pdf"] | null, page: number, rotation: number): PageSpec | null {
+  return useMemo(() => (pdf && page >= 1 && page <= pdf.numPages ? { pdf, page, rotation } : null), [pdf, page, rotation]);
 }
 
 /**
- * The overlay compare: one page of the viewer's document and one of a second open document,
- * composited on one canvas beside the viewer. The pair follows the viewer's page; the overlay bar
- * picks the second document's page, the colours and the nudge. A PDF dropped here becomes the
- * second document. Read-only: it draws the files as saved, without the viewer's unsaved edits.
+ * The overlay compare: one page of each of two open documents composited on one canvas, filling
+ * the viewer's whole area. The bar picks the files, pages them (together while linked), turns
+ * each, and sets the colours and the nudge. Each page is scaled to fit the frame of file 1's page,
+ * so an A3 sheet over an A4 one lands on the same area. A PDF dropped here becomes file 2.
+ * Read-only: it draws the files as saved, without the viewer's unsaved edits.
  */
 export function OverlayPane() {
   const { t } = useTranslation();
   const overlay = useOverlay();
-  const { choices, current, other } = useOverlayDocuments();
+  const { choices, a, b } = useOverlayDocuments();
   const { bottomPx } = useMarkupDockLayout();
-  const { pageIndex } = useViewerPage();
-  const currentDoc = usePdfDocument(current?.file ?? null);
-  const otherDoc = usePdfDocument(other?.file ?? null);
-  const { dropTarget, handlers: dropHandlers } = usePaneFileDrop(choices, setOverlayFile);
+  const docA = usePdfDocument(a?.file ?? null);
+  const docB = usePdfDocument(b?.file ?? null);
+  const { dropTarget, handlers: dropHandlers } = usePaneFileDrop(choices, (id) => setOverlayFile("b", id));
   const bodyRef = useRef<HTMLDivElement>(null);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [fitWidth, setFitWidth] = useState(0);
@@ -62,30 +55,26 @@ export function OverlayPane() {
     return () => observer.disconnect();
   }, []);
 
-  const currentPdf = currentDoc.pdf;
-  const otherPdf = otherDoc.pdf;
-  const currentPage = currentPdf ? Math.min(pageIndex + 1, currentPdf.numPages) : 0;
-  const otherPage = otherPdf ? Math.min(Math.max(currentPage + overlay.pageShift, 1), otherPdf.numPages) : 0;
+  const specA = usePageSpec(docA.pdf, overlay.pageA, a ? (overlay.rotations[a.id] ?? 0) : 0);
+  const specB = usePageSpec(docB.pdf, overlay.pageB, b ? (overlay.rotations[b.id] ?? 0) : 0);
   const pair = useMemo<PagePair | null>(
-    () => (currentPdf && otherPdf && currentPage > 0 ? { current: currentPdf, currentPage, other: otherPdf, otherPage } : null),
-    [currentPdf, currentPage, otherPdf, otherPage],
+    () => (docA.pdf && (docB.pdf || !b) ? { a: specA, b: specB } : null),
+    [docA.pdf, docB.pdf, b, specA, specB],
   );
 
+  // The frame follows file 1's page; past its last page, file 2's.
+  const framing = specA ?? specB;
   useEffect(() => {
     setPageSize(null);
-    if (!currentPdf || currentPage < 1) return undefined;
+    if (!framing) return undefined;
     let cancelled = false;
-    void currentPdf
-      .getPage(currentPage)
-      .then((page) => {
-        const viewport = page.getViewport({ scale: 1 });
-        if (!cancelled) setPageSize({ width: viewport.width, height: viewport.height });
-      })
+    void pageSizeOf(framing)
+      .then((size) => !cancelled && setPageSize(size))
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [currentPdf, currentPage]);
+  }, [framing]);
 
   const cssWidth = Math.round(fitWidth * overlay.zoom);
   const cssHeight = pageSize ? Math.round((cssWidth * pageSize.height) / pageSize.width) : 0;
@@ -95,44 +84,25 @@ export function OverlayPane() {
   useEffect(() => {
     setOverlayReadout({
       percent: pageSize ? Math.round((cssWidth / pageSize.width) * 100) : 100,
-      otherPageCount: otherPdf?.numPages ?? 0,
+      pageCountA: docA.pdf?.numPages ?? 0,
+      pageCountB: docB.pdf?.numPages ?? 0,
     });
-  }, [cssWidth, pageSize, otherPdf]);
+  }, [cssWidth, pageSize, docA.pdf, docB.pdf]);
 
-  const viewerSide = { name: current?.name ?? "", page: currentPage };
-  const otherSide = { name: other?.name ?? "", page: otherPage };
-  const [oldSide, newSide] = overlay.swapped ? [viewerSide, otherSide] : [otherSide, viewerSide];
-  const hint = !other
-    ? t("overlay.needSecond", "Open a second PDF to lay it over this one.")
-    : currentDoc.error || otherDoc.error || failed
+  const hint = !b
+    ? t("overlay.needSecond", "Open a second PDF to compare the two.")
+    : docA.error || docB.error || failed
       ? t("overlay.failed", "These pages could not be shown.")
       : null;
 
   return (
     <aside
       className="split-pane overlay-pane"
-      style={{ height: `calc(100% - ${bottomPx}px)` }}
+      style={{ bottom: bottomPx }}
       data-testid="overlay-pane"
       aria-label={t("overlay.title", "Overlay pages")}
       {...dropHandlers}
     >
-      {other && (
-        <div className="overlay-legend" data-testid="overlay-legend">
-          {overlay.mode === "perFile" ? (
-            <>
-              <Swatch colour={overlay.oldColour} label={t("overlay.oldLayer", "Old: {{name}}, page {{page}}", oldSide)} />
-              <Swatch colour={overlay.newColour} label={t("overlay.newLayer", "New: {{name}}, page {{page}}", newSide)} />
-            </>
-          ) : (
-            <>
-              <Swatch colour={rgb(REMOVED_COLOUR)} label={t("overlay.removed", "Removed")} />
-              <Swatch colour={rgb(ADDED_COLOUR)} label={t("overlay.added", "Added")} />
-              <Swatch colour="#bbb" label={t("overlay.unchanged", "Unchanged")} />
-            </>
-          )}
-          {busy && <span className="overlay-legend__busy">{t("overlay.rendering", "Rendering...")}</span>}
-        </div>
-      )}
       <div className="overlay-pane__body" ref={bodyRef}>
         {hint && <p className="split-pane__hint">{hint}</p>}
         {!hint && cssHeight > 0 && (
@@ -140,6 +110,7 @@ export function OverlayPane() {
             <canvas ref={setCanvas} data-testid="overlay-canvas" style={{ width: cssWidth, height: cssHeight }} />
           </div>
         )}
+        {busy && <span className="overlay-pane__busy">{t("overlay.rendering", "Rendering...")}</span>}
       </div>
       {dropTarget && <SplitDropOverlay />}
     </aside>

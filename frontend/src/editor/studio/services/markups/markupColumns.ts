@@ -443,6 +443,7 @@ export const MARKUP_TYPE_LABELS: Record<MarkupTypeId, readonly [key: string, fal
   length: ["markups.list.types.length", "Length"],
   polylength: ["markups.list.types.polylength", "Polylength"],
   curve: ["markups.list.types.curve", "Curve"],
+  arc: ["markups.list.types.arc", "Arc"],
   area: ["markups.list.types.area", "Area"],
   wall: ["markups.list.types.wall", "Wall"],
   volume: ["markups.list.types.volume", "Volume"],

@@ -13,6 +13,7 @@ import {
   polygonPerimeter,
   polylineLength,
   primaryValue,
+  sampleArcIndexed,
   sampleCatmullRom,
 } from "./measureMath";
 
@@ -255,11 +256,62 @@ describe("angle and count", () => {
     ];
     const angle = computeMeasurement({ type: PdfAnnotationSubtype.POLYLINE, intent: "PolyLineAngle", vertices: points }, null);
     expect(angle && formatPrimary(angle)).toBe("45.0°");
-    expect(computeMeasurement({ type: PdfAnnotationSubtype.POLYLINE, intent: "PolyLineAngle", vertices: points.slice(0, 2) }, null)).toBeNull();
+    expect(
+      computeMeasurement({ type: PdfAnnotationSubtype.POLYLINE, intent: "PolyLineAngle", vertices: points.slice(0, 2) }, null),
+    ).toBeNull();
   });
 
   it("leaves a count's /Contents alone", () => {
-    const count = computeMeasurement({ type: PdfAnnotationSubtype.POLYGON, intent: "PolygonCount", vertices: square(2) }, null);
+    const count = computeMeasurement(
+      { type: PdfAnnotationSubtype.POLYGON, intent: "PolygonCount", vertices: square(2) },
+      null,
+    );
     expect(count && formatPrimary(count)).toBeNull();
+  });
+});
+
+describe("sampleArcIndexed", () => {
+  const centre = { x: 10, y: 20 };
+  const radius = 40;
+  const on = (degrees: number) => ({
+    x: centre.x + radius * Math.cos((degrees * Math.PI) / 180),
+    y: centre.y + radius * Math.sin((degrees * Math.PI) / 180),
+  });
+
+  it("passes through the three points and stays on their circle", () => {
+    const { points, controlIndices } = sampleArcIndexed([on(0), on(70), on(140)]);
+    expect(controlIndices).toHaveLength(3);
+    for (const [k, degrees] of [0, 70, 140].entries()) {
+      expect(points[controlIndices[k]].x).toBeCloseTo(on(degrees).x, 6);
+      expect(points[controlIndices[k]].y).toBeCloseTo(on(degrees).y, 6);
+    }
+    for (const point of points) expect(Math.hypot(point.x - centre.x, point.y - centre.y)).toBeCloseTo(radius, 6);
+  });
+
+  it("measures close to the true arc length", () => {
+    const { points } = sampleArcIndexed([on(0), on(70), on(140)]);
+    const length = points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - points[i].x, p.y - points[i].y), 0);
+    expect(length).toBeGreaterThan(radius * ((140 * Math.PI) / 180) * 0.999);
+    expect(length).toBeLessThanOrEqual(radius * ((140 * Math.PI) / 180));
+  });
+
+  it("goes the long way round when the middle point is on it", () => {
+    const { points } = sampleArcIndexed([on(0), on(250), on(140)]);
+    expect(points.some((p) => Math.abs(p.x - on(200).x) < 2 && Math.abs(p.y - on(200).y) < 2)).toBe(true);
+  });
+
+  it("returns fewer than three points, or three on a line, as they are", () => {
+    expect(
+      sampleArcIndexed([
+        { x: 0, y: 0 },
+        { x: 5, y: 5 },
+      ]).points,
+    ).toHaveLength(2);
+    const line = [
+      { x: 0, y: 0 },
+      { x: 5, y: 5 },
+      { x: 10, y: 10 },
+    ];
+    expect(sampleArcIndexed(line).points).toEqual(line);
   });
 });

@@ -4,31 +4,36 @@ import { closeSplitView, getSplitViewState } from "@editor/services/splitView/sp
 /** `perFile` tints each document's ink its own colour; `changes` colours only what was added or removed. */
 export type OverlayMode = "perFile" | "changes";
 
+/** File 1 is the base (the old document), file 2 is laid over it (the new one). */
+export type OverlaySide = "a" | "b";
+
 export interface OverlayState {
   open: boolean;
-  /** The workbench file laid over the viewer's; null picks the first open PDF that is not the viewer's. */
-  fileId: string | null;
+  /** Workbench file ids; null picks the viewer's file for 1 and the first other open PDF for 2. */
+  fileA: string | null;
+  fileB: string | null;
   mode: OverlayMode;
-  /**
-   * False: the second document is the old one (the base) and the viewer's is the new one.
-   * True: the other way round. Decides both the colours and which side counts as removed.
-   */
-  swapped: boolean;
-  /** `#rrggbb` ink colours of the old and the new document in `perFile` mode. */
+  /** `#rrggbb` ink colours of file 1 and file 2 in `perFile` mode. */
   oldColour: string;
   newColour: string;
-  /** Page of the second document minus the viewer's page: paging the viewer keeps the pair this far apart. */
-  pageShift: number;
-  /** Nudge of the second document's layer, in mm at the viewer page's own size; +x right, +y down. */
+  /** Linked: paging either file pages both, always page n against page n. */
+  linked: boolean;
+  /** 1-based page of each file. Equal while linked. */
+  pageA: number;
+  pageB: number;
+  /** Extra rotation per file id, in degrees. Kept for the session, across closing the overlay. */
+  rotations: Record<string, number>;
+  /** Nudge of file 2's layer, in mm at file 1's page size; +x right, +y down. */
   offsetXmm: number;
   offsetYmm: number;
-  /** 0 shows only the old document, 1 only the new one, 0.5 both at full strength. */
+  /** 0 shows only file 1, 1 only file 2, 0.5 both at full strength. */
   balance: number;
-  /** The pane's zoom as a multiple of fitting its width. */
+  /** The view's zoom as a multiple of fitting its width. */
   zoom: number;
-  /** Published by the pane for the bar: the drawn width over the page's own, and the second document's page count. */
+  /** Published by the pane for the bar: the drawn width over the page's own, and each file's page count. */
   percent: number;
-  otherPageCount: number;
+  pageCountA: number;
+  pageCountB: number;
 }
 
 export const MIN_OVERLAY_ZOOM = 0.25;
@@ -38,21 +43,25 @@ const ZOOM_STEP = 1.2;
 export const OVERLAY_COLOURS = ["#e03131", "#1c7ed6", "#2f9e44", "#ae3ec9", "#f08c00", "#0c8599"] as const;
 
 const VIEW_DEFAULTS = {
-  pageShift: 0,
+  pageA: 1,
+  pageB: 1,
   offsetXmm: 0,
   offsetYmm: 0,
   zoom: 1,
   percent: 100,
-  otherPageCount: 0,
+  pageCountA: 0,
+  pageCountB: 0,
 };
 
 const INITIAL: OverlayState = {
   open: false,
-  fileId: null,
+  fileA: null,
+  fileB: null,
   mode: "perFile",
-  swapped: false,
   oldColour: OVERLAY_COLOURS[0],
   newColour: OVERLAY_COLOURS[1],
+  linked: true,
+  rotations: {},
   balance: 0.5,
   ...VIEW_DEFAULTS,
 };
@@ -69,6 +78,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
 const clampZoom = (zoom: number) => clamp(zoom, MIN_OVERLAY_ZOOM, MAX_OVERLAY_ZOOM);
 /** Keeps nudges on a 0.1 mm grid, so repeated steps do not drift by float error. */
 const roundMm = (mm: number) => Math.round(mm * 10) / 10;
+const toPage = (page: number) => Math.max(1, Math.round(page));
 
 export function getOverlayState(): OverlayState {
   return state;
@@ -97,21 +107,39 @@ export function openOverlay(): void {
   if (getSplitViewState().open) closeSplitView();
   update({ open: true });
 }
-/** Keeps the chosen file, mode and colours for the next time it opens; resets paging, nudge and zoom. */
+/** Keeps the files, mode, colours, link and rotations for the next time it opens; resets paging, nudge and zoom. */
 export const closeOverlay = () => {
   if (state.open) update({ open: false, ...VIEW_DEFAULTS });
 };
 export const toggleOverlay = () => (state.open ? closeOverlay() : openOverlay());
 
-export const setOverlayFile = (fileId: string | null) => update({ fileId, pageShift: 0 });
+/** Picks the file for one side; its pages restart at 1 (both sides while linked, so they stay paired). */
+export const setOverlayFile = (side: OverlaySide, fileId: string | null) =>
+  update(
+    side === "a"
+      ? { fileA: fileId, pageA: 1, ...(state.linked && { pageB: 1 }) }
+      : { fileB: fileId, pageB: 1, ...(state.linked && { pageA: 1 }) },
+  );
+/** Swaps the two files, given as resolved ids because an unset side stands for a default. */
+export const swapOverlayFiles = (idA: string | null, idB: string | null) =>
+  update({ fileA: idB, fileB: idA, pageA: state.pageB, pageB: state.pageA });
 export const setOverlayMode = (mode: OverlayMode) => update({ mode });
-export const swapOverlayRoles = () => update({ swapped: !state.swapped });
 export const setOverlayColours = (colours: Partial<Pick<OverlayState, "oldColour" | "newColour">>) => update(colours);
 export const setOverlayBalance = (balance: number) => update({ balance: clamp(balance, 0, 1) });
 
-/** Pairs the viewer's page `viewerPage` with page `otherPage` of the second document. */
-export const setOverlayOtherPage = (viewerPage: number, otherPage: number) =>
-  update({ pageShift: Math.round(otherPage) - Math.round(viewerPage) });
+/** Pages one side; while linked the other follows to the same page number. */
+export const setOverlayPage = (side: OverlaySide, page: number) => {
+  const next = toPage(page);
+  update(state.linked ? { pageA: next, pageB: next } : side === "a" ? { pageA: next } : { pageB: next });
+};
+/** Linking pairs page n with page n, taking file 1's page as the one to keep. */
+export const setOverlayLinked = (linked: boolean) => update(linked ? { linked, pageB: state.pageA } : { linked });
+
+/** Turns one file by `degrees`; the turn is remembered under the file's id. */
+export const rotateOverlayFile = (fileId: string, degrees: number) =>
+  update({
+    rotations: { ...state.rotations, [fileId]: ((((state.rotations[fileId] ?? 0) + degrees) % 360) + 360) % 360 },
+  });
 
 export const nudgeOverlay = (dxMm: number, dyMm: number) =>
   update({ offsetXmm: roundMm(state.offsetXmm + dxMm), offsetYmm: roundMm(state.offsetYmm + dyMm) });
@@ -125,8 +153,14 @@ export const setOverlayPercent = (percent: number) => {
   if (state.percent > 0 && percent > 0) update({ zoom: clampZoom((state.zoom * percent) / state.percent) });
 };
 /** A no-op when nothing changed, so the pane can publish on every layout. */
-export function setOverlayReadout(readout: Pick<OverlayState, "percent" | "otherPageCount">): void {
-  if (readout.percent !== state.percent || readout.otherPageCount !== state.otherPageCount) update(readout);
+export function setOverlayReadout(readout: Pick<OverlayState, "percent" | "pageCountA" | "pageCountB">): void {
+  if (
+    readout.percent !== state.percent ||
+    readout.pageCountA !== state.pageCountA ||
+    readout.pageCountB !== state.pageCountB
+  ) {
+    update(readout);
+  }
 }
 
 /** Restores the initial state; for tests. */

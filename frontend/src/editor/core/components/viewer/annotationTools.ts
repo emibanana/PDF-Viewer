@@ -50,9 +50,7 @@ function useVectorAppearance(annotationApi: Pick<AnnotationCapability, "getTools
 }
 
 /** Adds the viewer's annotation tools to the plugin, skipping any it already has. */
-export function registerAnnotationTools(
-  annotationApi: Pick<AnnotationCapability, "getTool" | "getTools" | "addTool">,
-): void {
+export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability, "getTool" | "getTools" | "addTool">): void {
   const ensureTool = (tool: LooseAnnotationTool) => {
     const existing = annotationApi.getTool?.(tool.id);
     if (!existing) {
@@ -154,9 +152,9 @@ export function registerAnnotationTools(
       strokeColor: "#1f2933",
       color: "#1f2933",
       opacity: 1,
-      borderWidth: 2,
-      lineWidth: 2,
-      strokeWidth: 2,
+      borderWidth: 1,
+      lineWidth: 1,
+      strokeWidth: 1,
     },
     behavior: {
       deactivateToolAfterCreate: false,
@@ -197,9 +195,9 @@ export function registerAnnotationTools(
       color: "transparent", // fill color
       strokeColor: "#000000", // border color
       opacity: 1,
-      borderWidth: 8,
-      strokeWidth: 8,
-      lineWidth: 8,
+      borderWidth: 1,
+      strokeWidth: 1,
+      lineWidth: 1,
     },
     clickBehavior: {
       enabled: true,
@@ -221,9 +219,9 @@ export function registerAnnotationTools(
       color: "transparent", // fill color
       strokeColor: "#000000", // border color
       opacity: 1,
-      borderWidth: 8,
-      strokeWidth: 8,
-      lineWidth: 8,
+      borderWidth: 1,
+      strokeWidth: 1,
+      lineWidth: 1,
     },
     clickBehavior: {
       enabled: true,
@@ -244,9 +242,9 @@ export function registerAnnotationTools(
       type: PdfAnnotationSubtype.LINE,
       color: "#1565c0",
       opacity: 1,
-      borderWidth: 2,
-      strokeWidth: 2,
-      lineWidth: 2,
+      borderWidth: 1,
+      strokeWidth: 1,
+      lineWidth: 1,
     },
     clickBehavior: {
       enabled: true,
@@ -276,7 +274,7 @@ export function registerAnnotationTools(
       type: PdfAnnotationSubtype.LINE,
       color: "#1565c0",
       opacity: 1,
-      borderWidth: 2,
+      borderWidth: 1,
       startStyle: "None",
       endStyle: "ClosedArrow",
       lineEndingStyles: { start: "None", end: "ClosedArrow" },
@@ -301,7 +299,7 @@ export function registerAnnotationTools(
       type: PdfAnnotationSubtype.POLYLINE,
       color: "#1565c0",
       opacity: 1,
-      borderWidth: 2,
+      borderWidth: 1,
     },
     clickBehavior: {
       enabled: true,
@@ -323,7 +321,7 @@ export function registerAnnotationTools(
       color: "transparent", // fill color
       strokeColor: "#000000", // border color
       opacity: 1,
-      borderWidth: 8,
+      borderWidth: 1,
     },
     clickBehavior: {
       enabled: true,

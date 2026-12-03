@@ -106,6 +106,68 @@ export function sampleCatmullRom(points: readonly MarkupPoint[], options: CurveS
   return sampleCatmullRomIndexed(points, options).points;
 }
 
+/** Fewest samples on an arc span, so a short one still reads round. */
+const MIN_ARC_SEGMENTS = 6;
+const MAX_ARC_SEGMENTS = 96;
+const TAU = Math.PI * 2;
+/** Cross product below this, against the squared chord, means the three points are on one line. */
+const COLLINEAR = 1e-9;
+
+/**
+ * Samples the circular arc from the first of `points` through the second to the third, passing
+ * through all three exactly. Fewer than three points, or three on one line, are returned as they
+ * are: there is no circle through them. The arc runs the way that visits the middle point
+ * between the ends, which can be the long way round.
+ */
+export function sampleArcIndexed(points: readonly MarkupPoint[], options: CurveSampling = {}): SampledCurve {
+  const { maxStep = 4 } = options;
+  const straight = (): SampledCurve => ({
+    points: points.map(({ x, y }) => ({ x, y })),
+    controlIndices: points.map((_, index) => index),
+  });
+  if (points.length < 3) return straight();
+  const [a, b, c] = points;
+  const cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const chord = distance(a, c) || 1;
+  if (Math.abs(cross) < COLLINEAR * chord * chord) return straight();
+  const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+  const centre = {
+    x: ((a.x ** 2 + a.y ** 2) * (b.y - c.y) + (b.x ** 2 + b.y ** 2) * (c.y - a.y) + (c.x ** 2 + c.y ** 2) * (a.y - b.y)) / d,
+    y: ((a.x ** 2 + a.y ** 2) * (c.x - b.x) + (b.x ** 2 + b.y ** 2) * (a.x - c.x) + (c.x ** 2 + c.y ** 2) * (b.x - a.x)) / d,
+  };
+  const radius = distance(centre, a);
+  const angleOf = (p: MarkupPoint) => Math.atan2(p.y - centre.y, p.x - centre.x);
+  const wrap = (angle: number) => ((angle % TAU) + TAU) % TAU;
+  const toB = wrap(angleOf(b) - angleOf(a));
+  const toC = wrap(angleOf(c) - angleOf(a));
+  const counterClockwise = toB < toC;
+  const sweepAB = counterClockwise ? toB : toB - TAU;
+  const sweepBC = (counterClockwise ? toC : toC - TAU) - sweepAB;
+  const result: MarkupPoint[] = [{ x: a.x, y: a.y }];
+  const span = (from: number, sweep: number, end: MarkupPoint) => {
+    const segments = Math.min(MAX_ARC_SEGMENTS, Math.max(MIN_ARC_SEGMENTS, Math.ceil((radius * Math.abs(sweep)) / maxStep)));
+    for (let s = 1; s < segments; s++) {
+      const angle = from + (sweep * s) / segments;
+      result.push({ x: centre.x + radius * Math.cos(angle), y: centre.y + radius * Math.sin(angle) });
+    }
+    result.push({ x: end.x, y: end.y });
+  };
+  span(angleOf(a), sweepAB, b);
+  const middle = result.length - 1;
+  span(angleOf(a) + sweepAB, sweepBC, c);
+  return { points: result, controlIndices: [0, middle, result.length - 1] };
+}
+
+/** Kinds drawn through clicked points and saved as the sampled line. */
+export function isSampledKind(kind: string | undefined): kind is "curve" | "arc" {
+  return kind === "curve" || kind === "arc";
+}
+
+/** The sampler of a curve or an arc, so one edit path serves both. */
+export function sampleControlPoints(kind: string | undefined, points: readonly MarkupPoint[]): SampledCurve {
+  return kind === "arc" ? sampleArcIndexed(points) : sampleCatmullRomIndexed(points);
+}
+
 export function effectiveScale(scale: MeasureScale | null | undefined): MeasureScale {
   return scale ?? PAPER_SCALE;
 }
@@ -228,6 +290,7 @@ export function primaryValue(measurement: Measurement): { value: number; quantit
     case "line":
     case "polylength":
     case "curve":
+    case "arc":
       return measurement.length === undefined ? null : { value: measurement.length, quantity: "length" };
     case "area":
       return measurement.area === undefined ? null : { value: measurement.area, quantity: "area" };
