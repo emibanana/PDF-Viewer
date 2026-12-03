@@ -37,7 +37,7 @@ Fully open source, no brand, no login required
 | Review Revu markups (status, columns, measurements) without a Revu licence | 🟡 | ❌ | 🟡 |
 | _Viewing_ | | | |
 | Fast viewer, thumbnails, bookmarks, text search | ✅ | ✅ | ✅ |
-| Search across files with bulk markup from results | 🟡 | ✅ | 🟡 |
+| Search across files with bulk markup from results | ✅ | ✅ | 🟡 |
 | Visual (symbol) search | 🗺️ | ✅ | ❌ |
 | _Markup_ | | | |
 | Text markup, pen, notes, shapes, stamps, signatures | ✅ | ✅ | ✅ |
