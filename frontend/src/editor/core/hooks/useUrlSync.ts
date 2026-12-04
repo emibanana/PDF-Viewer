@@ -2,7 +2,7 @@
  * URL synchronization hooks for tool routing with registry support
  */
 
-import { useEffect, useCallback, useRef, type MutableRefObject } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ToolId } from "@editor/types/toolId";
 import {
@@ -89,7 +89,7 @@ export function useNavigationUrlSync(
     const route = parseToolRoute(registry, here.current);
     if (route.toolId === selectedTool) return;
     if (route.toolId) {
-      checkPremiumAndSelect(route.toolId);
+      handleToolSelect(route.toolId);
     } else {
       clearToolSelection();
     }
@@ -99,7 +99,7 @@ export function useNavigationUrlSync(
     clearToolSelection,
     registry,
     enableSync,
-    checkPremiumAndSelect,
+    handleToolSelect,
   ]);
 
   // Selection -> address. The pass above owns what an address change means.

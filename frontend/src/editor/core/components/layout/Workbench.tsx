@@ -26,14 +26,10 @@ import WorkbenchFloatingSearch from "@editor/components/shared/WorkbenchFloating
 import LandingPage from "@editor/components/shared/LandingPage";
 import DismissAllErrorsButton from "@editor/components/shared/DismissAllErrorsButton";
 import { NotificationBell } from "@editor/components/notifications/NotificationBell";
-import { FeedbackTag } from "@editor/components/feedback/FeedbackTag";
 
 // Workbench panels are loaded on demand. Viewer pulls in pdfjs-dist and the
 // full @embedpdf plugin set; PageTracks are only needed once a file
 // is open. Lazy-loading keeps all of that out of the initial bundle.
-const SigningWorkspace = lazy(
-  () => import("@editor/components/shared/signing/SigningWorkspace"),
-);
 const PageTracks = lazy(
   () => import("@editor/components/pageTracks/PageTracks"),
 );
@@ -87,14 +83,12 @@ export default function Workbench() {
     (v) => v.workbenchId === currentView,
   );
   const topControlsAvailable =
-    currentView !== "signing" &&
     !activeCustomView?.hideTopControls &&
     !pageToolOwnsTop;
   const hasWorkbenchContent =
     hasFiles ||
     fileIds.length > 0 ||
-    !isBaseWorkbench(currentView) ||
-    currentView === "signing";
+    !isBaseWorkbench(currentView);
   // Reading hides the bar; the rail's Reader entry is the way back. A takeover hides
   // the switcher and search too: both navigate away from a flow that must finish.
   const showWorkbenchBar =
@@ -134,8 +128,6 @@ export default function Workbench() {
         return <CustomComponent data={customView.data} />;
       }
     }
-
-    if (currentView === "signing") return <SigningWorkspace />;
 
     if (activeFiles.length === 0) {
       // Files are open but their bytes are still loading (a cold PDF engine can
@@ -231,7 +223,6 @@ export default function Workbench() {
           {renderMainContent()}
         </Suspense>
       </Box>
-      <FeedbackTag />
     </Box>
   );
 }

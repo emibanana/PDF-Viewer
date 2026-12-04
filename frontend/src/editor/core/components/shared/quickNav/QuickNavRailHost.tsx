@@ -1,26 +1,14 @@
 import { useTranslation } from "react-i18next";
-import { useLocalProcessingOnly } from "@editor/hooks/useLocalProcessingOnly";
-import { useState, type ReactNode } from "react";
-import { SignMenu } from "@editor/components/shared/signing/SignMenu";
-import { requestSigningIntent } from "@editor/utils/pendingSigningIntent";
+import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { QuickNavRailContainer } from "@editor/components/shared/quickNav/QuickNavRailContainer";
 import type { QuickNavEntry } from "@editor/components/shared/quickNav/QuickNavRailBase";
 import type { ToolId } from "@editor/types/toolId";
 import { useQuickNavHost } from "@editor/contexts/QuickNavHostContext";
 import { requestReaderMode } from "@editor/utils/pendingReaderMode";
-import {
-  saveEditorReturnPath,
-  takeEditorReturnPath,
-} from "@editor/services/workbenchSession";
+import { takeEditorReturnPath } from "@editor/services/workbenchSession";
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
-import { PORTAL_BASENAME } from "@editor/routes/portalBasename";
-import { HAS_PORTAL } from "@editor/routes/hasPortal";
 import { stripBasePath } from "@editor/constants/app";
-import { canCreateProcessingFolders } from "@editor/hooks/useProcessingFolderCreation";
-import { requestProcessingFolderCreation } from "@editor/utils/pendingProcessingFolderCreation";
-import { requestProcessorSignup } from "@editor/services/processorSignup";
-import { useConnectedServer } from "@editor/hooks/useConnectedServer";
 
 import { Icon } from "@editor/ui/Icon";
 import { useMarkupRailEntries } from "@editor/components/viewer/markups/useMarkupRailEntries";
@@ -35,30 +23,22 @@ const SIZE = "1.125rem";
 
 export function QuickNavRailHost() {
   const { t } = useTranslation();
-  const localOnly = useLocalProcessingOnly();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const host = useQuickNavHost();
   const readerNav = useReaderNav();
-  const [signMenuOpen, setSignMenuOpen] = useState(false);
-  // Processing folders run on the non-core API server. True on web (served by that backend);
-  // on desktop it tracks the signed-in connection, so the entry falls inert until the user
-  // signs in to Stirling Cloud or a self-hosted server.
-  const connectedServer = useConnectedServer();
-
   const appMounted = Boolean(host?.appMounted);
 
   const path = stripBasePath(pathname);
   const inSettings = path.startsWith("/settings");
-  const inPortal = path.startsWith(PORTAL_BASENAME);
   // Settings is a page in its own right, so neither app is the current one while you are on it.
-  const inEditor = !inPortal && !inSettings;
+  const inEditor = !inSettings;
 
   // Only the app knows its own default state.
   const returnHome = () => {
     const reset = host?.actions.current?.goToDefaultState;
     if (reset) reset();
-    else navigate(inPortal ? PORTAL_BASENAME : EDITOR_BASENAME);
+    else navigate(EDITOR_BASENAME);
   };
 
   // Guarded where the app supplies a guard, so leaving mid-edit still prompts.
@@ -107,8 +87,7 @@ export function QuickNavRailHost() {
     current:
       inEditor &&
       !host?.fileLibrary &&
-      !host?.readerMode &&
-      path !== "/shared-sign",
+      !host?.readerMode,
     onClick: () => {
       if (inEditor) {
         returnHome();
@@ -119,40 +98,7 @@ export function QuickNavRailHost() {
     },
   };
 
-  // Without a connected server (desktop's local mode) signing in is the way in, not an admin.
-  const signInForProcessor = host?.isAnonymous || !connectedServer;
-  const noProcessorAccess =
-    HAS_PORTAL && !inPortal && !host?.portalAccess && !signInForProcessor;
-  const processor: QuickNavEntry = {
-    id: "processor",
-    label: t("quickNav.processor", "Processor"),
-    icon: <Icon name="cpu" size={SIZE} />,
-    current: inPortal,
-    disabled: noProcessorAccess,
-    reason: noProcessorAccess
-      ? t("quickNav.noProcessorAccess", "Ask an admin for processor access")
-      : undefined,
-    onClick: () => {
-      if (signInForProcessor) {
-        requestProcessorSignup();
-        return;
-      }
-      if (inPortal) {
-        returnHome();
-        return;
-      }
-      if (inEditor) saveEditorReturnPath();
-      go(PORTAL_BASENAME);
-    },
-  };
-
-  // The processor is additive: dropping the editor with it left a lone reader
-  // entry in builds without a portal, with no way back out of reading.
-  const surfaces: QuickNavEntry[] = [
-    reader,
-    editor,
-    ...(HAS_PORTAL && !localOnly ? [processor] : []),
-  ];
+  const surfaces: QuickNavEntry[] = [reader, editor];
 
   // The rail picks what the left panel shows, in the reader and the editor alike.
   const readerTab = (
@@ -213,63 +159,12 @@ export function QuickNavRailHost() {
 
   const within: QuickNavEntry[] = [
     ...readerNavEntries,
-    ...(canCreateProcessingFolders && !localOnly
-      ? [
-          {
-            id: "createProcessingFolder",
-            label: t("processingFolders.setup.title"),
-            icon: <Icon name="folder-plus" size={SIZE} />,
-            disabled: !connectedServer,
-            reason: connectedServer
-              ? undefined
-              : t("quickNav.signInToUse", "Sign in to use this"),
-            onClick: () => {
-              if (host?.isAnonymous) {
-                requestProcessorSignup();
-                return;
-              }
-              const open = host?.actions.current?.createProcessingFolder;
-              if (open) open();
-              else
-                guarded(() => {
-                  requestProcessingFolderCreation();
-                  navigate(EDITOR_BASENAME);
-                });
-            },
-          },
-        ]
-      : []),
     {
       id: "sign",
-      label: host?.signingBadge
-        ? t("signMenu.triggerUnreadCount", "Sign · {{count}} unread sessions", {
-            count: host.signingBadge,
-          })
-        : t("signMenu.title", "Sign"),
+      label: t("signMenu.title", "Sign"),
       icon: <Icon name="sign" size={SIZE} />,
-      badge: host?.signingBadge,
-      badgeMax: null,
-      badgeTone: "warning",
-      current: host?.activeTool === "sign" || path === "/shared-sign",
-      expanded: signMenuOpen,
-      onClick: () => setSignMenuOpen((open) => !open),
-      wrap: (button) => (
-        <SignMenu
-          opened={signMenuOpen}
-          onClose={() => setSignMenuOpen(false)}
-          reasons={host?.toolReasons ?? {}}
-          items={host?.signingItems ?? []}
-          onOpenSigning={(intent) =>
-            guarded(() => {
-              requestSigningIntent(intent);
-              navigate("/shared-sign");
-            })
-          }
-          onSelect={(tool) => openTool(tool, "/sign")}
-        >
-          {button}
-        </SignMenu>
-      ),
+      current: host?.activeTool === "sign",
+      onClick: () => openTool("sign", "/sign"),
     },
   ];
 
@@ -283,38 +178,15 @@ export function QuickNavRailHost() {
     go(target);
   };
 
-  const signOutGuarded = () => {
-    const signOut = host?.actions.current?.accountMenu?.signOut;
-    if (signOut) guarded(signOut);
-  };
-
-  const resolveAccountMenu = () => {
-    const menu = host?.actions.current?.accountMenu;
-    return menu && { ...menu, signOut: menu.signOut && signOutGuarded };
-  };
-
   // A route that isn't the app hides the bar - see useSuppressQuickNavRail.
   if (!appMounted || host?.chromeless) return null;
 
   return (
     <QuickNavRailContainer
       groups={[surfaces, within]}
-      identity={host?.identity ?? null}
       onOpenAccount={() => openSettingsAt("/settings")}
-      onOpenAccountShortcut={openSettingsAt}
-      resolveAccountMenu={resolveAccountMenu}
       // The avatar stands for the whole page, not just its own section.
       accountActive={inSettings}
-      onInvite={
-        // Spelt out: VIEW_PATHS lives in the portal, which core cannot import.
-        HAS_PORTAL && host?.portalAccess
-          ? () => go(`${PORTAL_BASENAME}/users`)
-          : undefined
-      }
-      onToggleNotifications={() =>
-        host?.actions.current?.toggleNotifications?.()
-      }
-      notificationsOpen={host?.notificationsOpen}
     />
   );
 }

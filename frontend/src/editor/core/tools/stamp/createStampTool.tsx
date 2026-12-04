@@ -19,9 +19,7 @@ import { useFileContext } from "@editor/contexts/FileContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { flattenSignatures } from "@editor/utils/signatureFlattening";
 import { SignatureWallet } from "@editor/components/tools/sign/wallet/SignatureWallet";
-import SharedSigningLauncher from "@editor/components/shared/signing/SharedSigningLauncher";
 import { SuggestedToolsSection } from "@editor/components/tools/shared/SuggestedToolsSection";
-import { useGroupSigningEnabled } from "@editor/hooks/useGroupSigningEnabled";
 import { alert } from "@editor/components/toast";
 import {
   getPdfAccess,
@@ -39,7 +37,6 @@ export type StampToolConfig = {
   defaultSignatureSource?: SignatureSource;
   defaultSignatureType?: SignParameters["signatureType"];
   enableApplyAction?: boolean;
-  enableSharedSigning?: boolean;
   settingsPanel?: "stamp" | "wallet";
 };
 
@@ -58,7 +55,6 @@ export const createStampTool = (config: StampToolConfig) => {
     defaultSignatureSource,
     defaultSignatureType,
     enableApplyAction = false,
-    enableSharedSigning = false,
     settingsPanel = "stamp",
   } = config;
 
@@ -93,7 +89,6 @@ export const createStampTool = (config: StampToolConfig) => {
       activeFileIndex,
       setActiveFileIndex,
     } = useViewer();
-    const groupSigningEnabled = useGroupSigningEnabled();
     const base = useBaseTool(
       toolId,
       useSignParameters,
@@ -324,16 +319,6 @@ export const createStampTool = (config: StampToolConfig) => {
           onCollapsedClick: undefined,
           content: renderSettings(),
         });
-
-        // Optional step: send the document to others to sign instead.
-        if (enableSharedSigning && groupSigningEnabled) {
-          steps.push({
-            title: translateTool("sharedSigningRequest", "Request signatures"),
-            isCollapsed: false,
-            onCollapsedClick: undefined,
-            content: <SharedSigningLauncher />,
-          });
-        }
       }
 
       return steps;

@@ -1,26 +1,14 @@
-import {
-  startTransition,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { Group } from "@mantine/core";
 import { useSidebarContext } from "@editor/contexts/SidebarContext";
 import { useDocumentMeta } from "@editor/hooks/useDocumentMeta";
 import { useIsMobile, useIsTouch } from "@editor/hooks/useIsMobile";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { LogoIcon } from "@editor/components/shared/LogoIcon";
 import { Wordmark } from "@editor/components/shared/Wordmark";
 import { useFileContext } from "@editor/contexts/file/fileHooks";
-import {
-  useNavigationState,
-  useNavigationActions,
-  useNavigationGuard,
-} from "@editor/contexts/NavigationContext";
+import { useNavigationState, useNavigationActions, useNavigationGuard } from "@editor/contexts/NavigationContext";
 import { isApplyingRestoredView } from "@editor/services/workbenchSession";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { openReaderSearch } from "@editor/utils/readerNavStore";
@@ -31,10 +19,7 @@ import { Icon } from "@editor/ui/Icon";
 import RightSidebar from "@editor/components/tools/RightSidebar";
 import { ReaderSuperSearch } from "@editor/components/viewer/readerRail/ReaderSuperSearch";
 import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
-import {
-  PersistentWorkbench,
-  WorkbenchSlot,
-} from "@editor/components/layout/PersistentWorkbench";
+import { PersistentWorkbench, WorkbenchSlot } from "@editor/components/layout/PersistentWorkbench";
 import { usePersistentWorkbenchHost } from "@editor/components/layout/usePersistentWorkbenchHost";
 import FileSidebar from "@editor/components/shared/FileSidebar";
 import { ReaderLeftPanel } from "@editor/components/viewer/readerPanel/ReaderLeftPanel";
@@ -45,15 +30,8 @@ import { READER_PATH } from "@editor/routes/readerRoute";
 import { PolicyAutoRunController } from "@editor/components/policies/PolicyAutoRunController";
 import { usePoliciesEnabled } from "@editor/components/policies/usePoliciesEnabled";
 import { QuickNavHostBridge } from "@editor/components/shared/quickNav/QuickNavHostBridge";
-import type { QuickNavToolReasons } from "@editor/contexts/QuickNavHostContext";
-import { useQuickNavHost } from "@editor/contexts/QuickNavHostContext";
-import { SignMenu } from "@editor/components/shared/signing/SignMenu";
-import { useOpenSigning } from "@editor/hooks/signing/useOpenSigning";
 import { usePreferences } from "@editor/contexts/PreferencesContext";
-import {
-  consumeReaderModeFromPreference,
-  consumeReaderModeRequest,
-} from "@editor/utils/pendingReaderMode";
+import { consumeReaderModeFromPreference, consumeReaderModeRequest } from "@editor/utils/pendingReaderMode";
 import { useProcessingFolderCreation } from "@editor/hooks/useProcessingFolderCreation";
 import { consumeProcessingFolderCreationRequest } from "@editor/utils/pendingProcessingFolderCreation";
 
@@ -74,10 +52,7 @@ const WINGS_HEADROOM_MS = 60;
 
 function wingsDurationMs(): number {
   if (typeof window === "undefined") return WINGS_FALLBACK_MS;
-  const token = window
-    .getComputedStyle(document.documentElement)
-    .getPropertyValue("--wings-ms")
-    .trim();
+  const token = window.getComputedStyle(document.documentElement).getPropertyValue("--wings-ms").trim();
   const parsed = Number.parseFloat(token);
   if (!Number.isFinite(parsed) || parsed <= 0) return WINGS_FALLBACK_MS;
   return token.endsWith("ms") ? parsed : parsed * 1000;
@@ -112,7 +87,6 @@ export default function HomePage() {
   } = useToolWorkflow();
 
   const navigate = useNavigate();
-  const { config } = useAppConfig();
   // When a title-bar strip owns Super Search, suppress the reader-mode float so
   // only one SuperSearch instance is ever live.
   const strip = useTitleBarStrip();
@@ -125,10 +99,7 @@ export default function HomePage() {
   const isProgrammaticScroll = useRef(false);
   const location = useLocation();
   useEffect(() => {
-    if (
-      processingFolderCreation.open &&
-      consumeProcessingFolderCreationRequest()
-    ) {
+    if (processingFolderCreation.open && consumeProcessingFolderCreationRequest()) {
       processingFolderCreation.open();
     }
   }, [location.key, processingFolderCreation.open]);
@@ -140,9 +111,6 @@ export default function HomePage() {
   const { activeFiles } = useFileContext();
   const navigationState = useNavigationState();
   const { requestNavigation } = useNavigationGuard();
-  const quickNavHost = useQuickNavHost();
-  const openSigning = useOpenSigning();
-  const [mobileSignOpen, setMobileSignOpen] = useState(false);
 
   // From the processor's Reader entry. Ref-guarded: one-shot, and StrictMode double-invokes.
   const consumedReaderRequest = useRef(false);
@@ -163,8 +131,7 @@ export default function HomePage() {
       const combo = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
       if (!combo || e.code !== "KeyF") return;
       // Same carve-out the search itself makes: a dialog owns the keyboard.
-      if ((e.target as HTMLElement | null)?.closest?.('[role="dialog"]'))
-        return;
+      if ((e.target as HTMLElement | null)?.closest?.('[role="dialog"]')) return;
       e.preventDefault();
       openReaderSearch();
     };
@@ -173,16 +140,9 @@ export default function HomePage() {
   }, [readerMode]);
 
   const goToDefaultState = useCallback(() => {
-    if (navigationState.workbench === "signing") navigate(EDITOR_BASENAME);
     handleBackToTools();
     actions.setWorkbench(getDefaultWorkbench());
-  }, [
-    handleBackToTools,
-    actions,
-    activeFiles.length,
-    navigationState.workbench,
-    navigate,
-  ]);
+  }, [handleBackToTools, actions, activeFiles.length, navigationState.workbench, navigate]);
 
   const { preferences } = usePreferences();
   const goToStartupView = useCallback(() => {
@@ -194,30 +154,7 @@ export default function HomePage() {
         setReaderMode(true);
       }
     });
-  }, [
-    goToDefaultState,
-    preferences.defaultStartupView,
-    location.pathname,
-    navigate,
-    setReaderMode,
-    handleToolSelect,
-  ]);
-
-  // Reconcile route and workspace only on transitions, or the old route can undo a view change.
-  const derivedFromPath = actions.viewDerivedFromPathRef;
-  useEffect(() => {
-    if (derivedFromPath.current === location.pathname) return;
-    if (location.pathname === "/shared-sign") {
-      actions.setToolAndWorkbench(null, "signing");
-    } else if (navigationState.workbench === "signing") {
-      // A restore is reopening a recorded view onto files still loading. Leave the
-      // path unmarked so the correction runs once those files land.
-      if (isApplyingRestoredView()) return;
-      actions.setWorkbench(getDefaultWorkbench());
-    }
-    derivedFromPath.current = location.pathname;
-    // Deliberately not keyed on the workbench: this reacts to the path only.
-  }, [location.pathname, actions, derivedFromPath, activeFiles.length]);
+  }, [goToDefaultState, preferences.defaultStartupView, location.pathname, navigate, setReaderMode, handleToolSelect]);
 
   // Path moved, so the path is the cause. The ref starts null so mount counts too:
   // that is what makes a reload land back in reading, and what takes you out of it
@@ -231,12 +168,7 @@ export default function HomePage() {
     // The startup-view preference can open reading before this page mounts (the
     // desktop shell holds the page back until its auth check settles). Reading is
     // then the cause and the path follows it, rather than the path closing it.
-    if (
-      isMount &&
-      readerMode &&
-      !onReadPath &&
-      consumeReaderModeFromPreference()
-    ) {
+    if (isMount && readerMode && !onReadPath && consumeReaderModeFromPreference()) {
       navigate(READER_PATH, { replace: true });
       return;
     }
@@ -248,9 +180,7 @@ export default function HomePage() {
   // runs, so what is underneath is already in its reading position and nothing
   // reflows twice.
   const [wingsMounted, setWingsMounted] = useState(!readerMode);
-  const [wingsPhase, setWingsPhase] = useState<"leaving" | "returning" | null>(
-    null,
-  );
+  const [wingsPhase, setWingsPhase] = useState<"leaving" | "returning" | null>(null);
   const readingRef = useRef(readerMode);
   useEffect(() => {
     if (readingRef.current === readerMode) return;
@@ -294,20 +224,11 @@ export default function HomePage() {
     const prevCount = prevFileCountRef.current;
     const currentCount = activeFiles.length;
 
-    const action = getStartupNavigationAction(
-      prevCount,
-      currentCount,
-      selectedToolKey,
-      navigationState.workbench,
-    );
+    const action = getStartupNavigationAction(prevCount, currentCount, selectedToolKey, navigationState.workbench);
 
     // A session restore fills an empty workbench too, but it already knows which view the user
     // left - so it wins over this heuristic rather than being overwritten by it.
-    if (
-      action &&
-      !isApplyingRestoredView() &&
-      !(action.replacesViewedFile && isViewerJumpHeld())
-    ) {
+    if (action && !isApplyingRestoredView() && !(action.replacesViewedFile && isViewerJumpHeld())) {
       const showNewFile = () => {
         actions.setWorkbench(action.workbench);
         if (typeof action.activeFileIndex === "number") {
@@ -316,10 +237,7 @@ export default function HomePage() {
       };
       if (action.replacesViewedFile) {
         // Resolved now: a save made while the prompt is open reorders the workbench.
-        const newestId =
-          typeof action.activeFileIndex === "number"
-            ? activeFiles[action.activeFileIndex]?.fileId
-            : undefined;
+        const newestId = typeof action.activeFileIndex === "number" ? activeFiles[action.activeFileIndex]?.fileId : undefined;
         requestNavigation(() => {
           if (newestId) setActiveFileId(newestId);
           else showNewFile();
@@ -344,21 +262,11 @@ export default function HomePage() {
     isMobile,
   ]);
 
-  const isWorkspaceHub = navigationState.workbench === "signing";
-  const hideToolPanel =
-    isWorkspaceHub ||
-    (customWorkbenchViews.find(
-      (v) => v.workbenchId === navigationState.workbench,
-    )?.hideToolPanel ??
-      false);
+  const hideToolPanel = customWorkbenchViews.find((v) => v.workbenchId === navigationState.workbench)?.hideToolPanel ?? false;
 
   const brandAltText = t("home.mobile.brandAlt", "Stirling PDF logo");
 
-  const quickNavToolReasons = useMemo<QuickNavToolReasons>(() => ({}), []);
-
-  const [showSwipeHint, setShowSwipeHint] = useState(
-    () => !readSwipeHintSeen(),
-  );
+  const [showSwipeHint, setShowSwipeHint] = useState(() => !readSwipeHintSeen());
   const dismissSwipeHint = useCallback(() => {
     setShowSwipeHint((shown) => {
       if (shown) {
@@ -385,12 +293,6 @@ export default function HomePage() {
     },
     [dismissSwipeHint],
   );
-
-  // Mobile's bottom bar sets no view of its own, so leaving the library is the path
-  // moving; the reconciliation effect takes the view with it.
-  const leaveMyFiles = useCallback(() => {
-    if (isWorkspaceHub) navigate(EDITOR_BASENAME);
-  }, [navigationState.workbench, navigate]);
 
   useEffect(() => {
     if (isMobile) {
@@ -434,8 +336,7 @@ export default function HomePage() {
       animationFrame = window.requestAnimationFrame(() => {
         const { scrollLeft, offsetWidth } = container;
         const threshold = offsetWidth / 2;
-        const nextView: MobileView =
-          scrollLeft >= threshold ? "workbench" : "tools";
+        const nextView: MobileView = scrollLeft >= threshold ? "workbench" : "tools";
         setActiveMobileView((current) => {
           if (current !== nextView) dismissSwipeHint();
           return current === nextView ? current : nextView;
@@ -457,12 +358,7 @@ export default function HomePage() {
   // workbench slide. The text editor is included because it manages its own
   // state instead of going through the startup-navigation heuristic.
   useEffect(() => {
-    if (
-      isMobile &&
-      (readerMode ||
-        selectedToolKey === "multiTool" ||
-        selectedToolKey === "pdfTextEditor")
-    ) {
+    if (isMobile && (readerMode || selectedToolKey === "multiTool" || selectedToolKey === "pdfTextEditor")) {
       setActiveMobileView("workbench");
     }
   }, [isMobile, readerMode, selectedToolKey]);
@@ -484,11 +380,8 @@ export default function HomePage() {
     }
   }, [isMobile, activeMobileView, selectedTool, setLeftPanelView]);
 
-  const appName = config?.appNameNavbar || "Stirling PDF";
-  const defaultDescription = t(
-    "app.description",
-    "A free, private PDF editor you can run on any infrastructure.",
-  );
+  const appName = "PDF Viewer";
+  const defaultDescription = t("app.description", "A free, private PDF editor you can run on any infrastructure.");
   const metaTitle = selectedTool ? `${selectedTool.name} - ${appName}` : appName;
   const metaDescription = selectedTool?.description || defaultDescription;
   useDocumentMeta({
@@ -498,48 +391,23 @@ export default function HomePage() {
 
   const mobileNavigation = (
     <div className="mobile-bottom-bar">
-      <SignMenu
-        opened={mobileSignOpen}
-        onClose={() => setMobileSignOpen(false)}
-        reasons={quickNavHost?.toolReasons ?? {}}
-        items={quickNavHost?.signingItems ?? []}
-        onOpenSigning={openSigning}
-        onSelect={(tool) => {
-          handleToolSelect(tool);
+      <Button
+        variant="tertiary"
+        className="mobile-bottom-button"
+        aria-label={t("signMenu.title", "Sign")}
+        onClick={() => {
+          handleToolSelect("sign");
           setActiveMobileView("tools");
         }}
       >
-        <Button
-          variant="tertiary"
-          className="mobile-bottom-button"
-          aria-label={
-            quickNavHost?.signingBadge
-              ? t(
-                  "signMenu.triggerUnreadCount",
-                  "Sign · {{count}} unread sessions",
-                  { count: quickNavHost.signingBadge },
-                )
-              : t("signMenu.title", "Sign")
-          }
-          onClick={() => setMobileSignOpen((open) => !open)}
-        >
-          <Icon name="sign" size="1.5rem" />
-          {quickNavHost && quickNavHost.signingBadge > 0 && (
-            <span className="sign-menu__trigger-badge" aria-hidden>
-              {quickNavHost.signingBadge}
-            </span>
-          )}
-          <span className="mobile-bottom-button-label">
-            {t("signMenu.title", "Sign")}
-          </span>
-        </Button>
-      </SignMenu>
+        <Icon name="sign" size="1.5rem" />
+        <span className="mobile-bottom-button-label">{t("signMenu.title", "Sign")}</span>
+      </Button>
       <Button
         variant="tertiary"
         className="mobile-bottom-button"
         aria-label={t("quickAccess.allTools", "Tools")}
         onClick={() => {
-          leaveMyFiles();
           handleBackToTools();
           if (isMobile) {
             setActiveMobileView("tools");
@@ -547,9 +415,7 @@ export default function HomePage() {
         }}
       >
         <Icon name="layout-grid" size={"1.5rem"} />
-        <span className="mobile-bottom-button-label">
-          {t("quickAccess.allTools", "Tools")}
-        </span>
+        <span className="mobile-bottom-button-label">{t("quickAccess.allTools", "Tools")}</span>
       </Button>
       <Button
         variant="tertiary"
@@ -558,9 +424,7 @@ export default function HomePage() {
         onClick={() => navigate("/files")}
       >
         <Icon name="folder" size="1.5rem" />
-        <span className="mobile-bottom-button-label">
-          {t("quickAccess.files", "Files")}
-        </span>
+        <span className="mobile-bottom-button-label">{t("quickAccess.files", "Files")}</span>
       </Button>
       <Button
         variant="tertiary"
@@ -569,9 +433,7 @@ export default function HomePage() {
         onClick={openSettings}
       >
         <Icon name="settings" size="1.5rem" />
-        <span className="mobile-bottom-button-label">
-          {t("quickAccess.config", "Config")}
-        </span>
+        <span className="mobile-bottom-button-label">{t("quickAccess.config", "Config")}</span>
       </Button>
     </div>
   );
@@ -588,102 +450,58 @@ export default function HomePage() {
         onGoToStartupView={goToStartupView}
         onSelectTool={handleToolSelect}
         activeTool={selectedToolKey}
-        onCreateProcessingFolder={processingFolderCreation.open}
-        toolReasons={quickNavToolReasons}
       />
-      {/* Keep signing in the same tree across breakpoints to preserve drafts and placed signatures. */}
-      {isMobile && navigationState.workbench !== "signing" ? (
-        <div className="mobile-layout" data-files-mode={isWorkspaceHub}>
-          {/* The library brings its own tabs and folder path, so the
-              tools/workspace toggle would only cost it vertical space. Every
-              other view keeps the toggle. */}
-          {!isWorkspaceHub && (
-            <div className="mobile-toggle">
-              <div className="mobile-brand">
-                <LogoIcon className="mobile-brand-icon" />
-                <Wordmark alt={brandAltText} className="mobile-brand-text" />
-              </div>
-              <div
-                className="mobile-toggle-buttons"
-                role="tablist"
-                aria-label={t(
-                  "home.mobile.viewSwitcher",
-                  "Switch workspace view",
-                )}
+      {isMobile ? (
+        <div className="mobile-layout">
+          <div className="mobile-toggle">
+            <div className="mobile-brand">
+              <LogoIcon className="mobile-brand-icon" />
+              <Wordmark alt={brandAltText} className="mobile-brand-text" />
+            </div>
+            <div
+              className="mobile-toggle-buttons"
+              role="tablist"
+              aria-label={t("home.mobile.viewSwitcher", "Switch workspace view")}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeMobileView === "tools"}
+                className={`mobile-toggle-button ${activeMobileView === "tools" ? "active" : ""}`}
+                onClick={() => handleSelectMobileView("tools")}
               >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeMobileView === "tools"}
-                  className={`mobile-toggle-button ${activeMobileView === "tools" ? "active" : ""}`}
-                  onClick={() => handleSelectMobileView("tools")}
-                >
-                  {t("home.mobile.tools", "Tools")}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeMobileView === "workbench"}
-                  className={`mobile-toggle-button ${activeMobileView === "workbench" ? "active" : ""}`}
-                  onClick={() => handleSelectMobileView("workbench")}
-                >
-                  {t("home.mobile.workspace", "Workspace")}
-                </button>
-              </div>
+                {t("home.mobile.tools", "Tools")}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeMobileView === "workbench"}
+                className={`mobile-toggle-button ${activeMobileView === "workbench" ? "active" : ""}`}
+                onClick={() => handleSelectMobileView("workbench")}
+              >
+                {t("home.mobile.workspace", "Workspace")}
+              </button>
             </div>
-          )}
-          {isWorkspaceHub ? (
-            /* /files takes the whole viewport. Skipping the slider keeps
-                the FileManagerView from being trapped inside a 100vw
-                horizontal-scroll container (which truncated buttons and
-                created a stray side-scroll surface on touch). */
-            <div className="mobile-files-full">
-              <WorkbenchSlot
-                host={workbenchHost}
-                className="flex-1 min-h-0 flex"
-                style={{ minWidth: 0 }}
-              />
-            </div>
-          ) : (
-            <div className="mobile-slider-wrap">
-              <div ref={sliderRef} className="mobile-slider">
-                <div
-                  className="mobile-slide"
-                  aria-label={t(
-                    "home.mobile.toolsSlide",
-                    "Tool selection panel",
-                  )}
-                >
-                  <div className="mobile-slide-content">
-                    <RightSidebar />
-                  </div>
-                </div>
-                <div
-                  className="mobile-slide"
-                  aria-label={t(
-                    "home.mobile.workbenchSlide",
-                    "Workspace panel",
-                  )}
-                >
-                  <div className="mobile-slide-content">
-                    <WorkbenchSlot
-                      host={workbenchHost}
-                      className="flex-1 min-h-0 flex"
-                      style={{ minWidth: 0 }}
-                    />
-                  </div>
+          </div>
+          <div className="mobile-slider-wrap">
+            <div ref={sliderRef} className="mobile-slider">
+              <div className="mobile-slide" aria-label={t("home.mobile.toolsSlide", "Tool selection panel")}>
+                <div className="mobile-slide-content">
+                  <RightSidebar />
                 </div>
               </div>
-              {isTouch && showSwipeHint && (
-                <span className="mobile-swipe-hint" aria-hidden="true">
-                  {t(
-                    "home.mobile.swipeHint",
-                    "Swipe left or right to switch views",
-                  )}
-                </span>
-              )}
+              <div className="mobile-slide" aria-label={t("home.mobile.workbenchSlide", "Workspace panel")}>
+                <div className="mobile-slide-content">
+                  <WorkbenchSlot host={workbenchHost} className="flex-1 min-h-0 flex" style={{ minWidth: 0 }} />
+                </div>
+              </div>
             </div>
-          )}
+            {isTouch && showSwipeHint && (
+              <span className="mobile-swipe-hint" aria-hidden="true">
+                {t("home.mobile.swipeHint", "Swipe left or right to switch views")}
+              </span>
+            )}
+          </div>
           {mobileNavigation}
         </div>
       ) : (
@@ -699,20 +517,12 @@ export default function HomePage() {
         >
           {/* Always there, reading or editing: recent files, the open file's folder and
                 the bookmark/comment/attachment tabs. FileSidebar sits inside it as the
-                recent list (it owns opening and dropping files). Not in the signing hub. */}
-          {navigationState.workbench !== "signing" && (
+                recent list (it owns opening and dropping files). */}
+          {
             <ReaderLeftPanel
-              recent={
-                <FileSidebar
-                  ref={quickAccessRef}
-                  compact
-                  maxFiles={10}
-                  accountHoisted
-                  onOpenSettings={openSettings}
-                />
-              }
+              recent={<FileSidebar ref={quickAccessRef} compact maxFiles={10} />}
             />
-          )}
+          }
           <WorkbenchSlot host={workbenchHost} style={{ display: "contents" }} />
           {isMobile && mobileNavigation}
           {/* The reader's rail takes the slot the tool panel holds otherwise: the

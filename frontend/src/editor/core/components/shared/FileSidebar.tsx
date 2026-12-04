@@ -20,7 +20,6 @@ import { Button } from "@editor/ui/Button";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
 import { useFileState, useFileActions } from "@editor/contexts/file/fileHooks";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import {
   useNavigationState,
   useNavigationActions,
@@ -29,10 +28,6 @@ import {
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useFileHandler } from "@editor/hooks/useFileHandler";
 import { openFilesFromDisk } from "@editor/services/openFilesFromDisk";
-import { useAccountIdentity } from "@editor/hooks/useAccountIdentity";
-import { useFreeCreditsSummary } from "@editor/hooks/useFreeCreditsSummary";
-import { useOpenPlan } from "@editor/hooks/useOpenPlan";
-import { NavFooter } from "@editor/components/shared/navFooter/NavFooter";
 import {
   useIndexedDB,
   useIndexedDBRevision,
@@ -48,20 +43,12 @@ import {
   useFileSidebarGroups,
   type FileSidebarGroup,
 } from "@editor/components/shared/fileSidebarGrouping";
-import BulkUploadToServerModal from "@editor/components/shared/BulkUploadToServerModal";
-import { getFileOrigin } from "@editor/components/filesPage/fileOrigin";
 import { VersionHistoryModal } from "@editor/components/filesPage/VersionHistoryModal";
-import { DeleteFilesDialog } from "@editor/components/filesPage/DeleteFilesDialog";
 import { ClearRecentsDialog } from "@editor/components/shared/ClearRecentsDialog";
 import { RenameFileDialog } from "@editor/components/shared/RenameFileDialog";
 import { AddFromRecentModal } from "@editor/components/shared/AddFromRecentModal";
 import { duplicateStoredFile } from "@editor/utils/duplicateFile";
-import { SidebarChecklistSlot } from "@editor/components/shared/SidebarChecklistSlot";
 import { SidebarChat } from "@editor/components/chat/SidebarChat";
-import {
-  deleteServerFile,
-  type DeleteScope,
-} from "@editor/services/serverStorageDelete";
 import { fileStorage, onRecordUnreadable } from "@editor/services/fileStorage";
 import { renameStoredFile } from "@editor/services/renameStoredFile";
 import { downloadFileWithPolicy } from "@editor/services/exportWithPolicy";
@@ -88,9 +75,6 @@ const NO_POLICIES: never[] = [];
 const BULK_ADD_INDICATOR_MIN = 8;
 
 export interface FileSidebarProps {
-  onOpenSettings?: () => void;
-  /** The quick nav rail owns the account control, so the footer drops its own row. */
-  accountHoisted?: boolean;
   /** Override the Open-from-computer handler (e.g. upload to /files folder). */
   onUploadFiles?: (files: File[]) => void | Promise<void>;
   /** Embedded in another panel: just the file cards, no wordmark, actions or footer. */
@@ -513,8 +497,6 @@ function FileLibrarySection({
 const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
   function FileSidebar(
     {
-      onOpenSettings,
-      accountHoisted = false,
       onUploadFiles,
       extraActions,
       compact = false,
@@ -533,7 +515,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
       null,
     );
 
-    const { config } = useAppConfig();
     const { state } = useFileState();
     const { actions: fileActions } = useFileActions();
     const damagedRepair = useDamagedFileRepair();
@@ -546,11 +527,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
     const { activeFileId, setActiveFileId } = useViewer();
     const { addFiles } = useFileHandler();
     const indexedDB = useIndexedDB();
-
-    const { displayName, profilePictureUrl, isAnonymous } =
-      useAccountIdentity();
-    const credits = useFreeCreditsSummary();
-    const openPlan = useOpenPlan();
 
     const [allFileStubs, setAllFileStubs] = useState<StirlingFileStub[]>([]);
     // Keep unreadable records so a reload can retry their bytes.
@@ -574,16 +550,8 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
         setIngestsInFlight((n) => n - 1);
       }
     }, []);
-    const [saveToServerTarget, setSaveToServerTarget] = useState<
-      StirlingFileStub[] | null
-    >(null);
     const [versionHistoryTarget, setVersionHistoryTarget] =
       useState<StirlingFileStub | null>(null);
-    // Kebab "Delete" target when the file is on the cloud; drives the
-    // local/cloud/both choice dialog. Local-only files delete immediately.
-    const [deleteTarget, setDeleteTarget] = useState<StirlingFileStub | null>(
-      null,
-    );
     // Fixed when the dialog opens, so files added while it is up aren't cleared.
     const [clearTargets, setClearTargets] = useState<StirlingFileStub[] | null>(
       null,
@@ -591,10 +559,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
     const [renameTarget, setRenameTarget] = useState<StirlingFileStub | null>(
       null,
     );
-    // Storage gate: only offer Save-to-cloud when the server allows it and
-    // the user is signed in (guests have no cloud library).
-    const storageEnabled = config?.storageEnabled === true && !isAnonymous;
-
     // Only the newest read may publish: coalesced refreshes overlap when a scan
     // outlasts the window, and a slow one finishing last would otherwise
     // overwrite the newer library with the state it started from.
@@ -652,58 +616,11 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
       };
     }, []);
 
-    // Server copies require a deletion-scope choice; local-only files delete immediately.
     const handleSidebarDelete = useStableCallback(async (fileId: FileId) => {
-      const stub = allFileStubs.find((s) => s.id === fileId);
-      const hasCloud =
-        !!stub &&
-        typeof stub.remoteStorageId === "number" &&
-        stub.remoteOwnedByCurrentUser === true;
-      if (hasCloud && stub) {
-        setDeleteTarget(stub);
-        return;
-      }
       // Its superseded versions go too - see orphanedAncestorIds.
       const orphans = await fileStorage.orphanedAncestorIds([fileId]);
       await fileActions.removeFiles([fileId, ...orphans], true);
       await refreshStubs();
-    });
-
-    const handleConfirmSidebarDelete = useStableCallback(
-      async (scope: DeleteScope) => {
-        const stub = deleteTarget;
-        if (!stub) return;
-        if (
-          (scope === "cloud" || scope === "everywhere") &&
-          typeof stub.remoteStorageId === "number" &&
-          stub.remoteOwnedByCurrentUser === true
-        ) {
-          await deleteServerFile(stub.remoteStorageId);
-        }
-        if (scope === "device" || scope === "everywhere") {
-          const orphans = await fileStorage.orphanedAncestorIds([stub.id]);
-          await fileActions.removeFiles([stub.id, ...orphans], true);
-        } else if (scope === "cloud") {
-          // Local copy kept - drop the dead remote pointer so the cloud badge
-          // clears (the sidebar doesn't reconcile with the server itself).
-          const cleared = {
-            remoteStorageId: undefined,
-            remoteStorageUpdatedAt: undefined,
-            remoteOwnedByCurrentUser: undefined,
-            remoteSharedViaLink: false,
-            remoteHasShareLinks: undefined,
-          };
-          fileActions.updateStirlingFileStub(stub.id, cleared);
-          await fileStorage.updateFileMetadata(stub.id, cleared);
-        }
-        setDeleteTarget(null);
-        await refreshStubs();
-      },
-    );
-
-    const handleSaveToCloud = useStableCallback((fileId: FileId) => {
-      const stub = allFileStubs.find((s) => s.id === fileId);
-      if (stub) setSaveToServerTarget([stub]);
     });
 
     const handleVersionHistory = useStableCallback((fileId: FileId) => {
@@ -1021,7 +938,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
         (workbenchFileId
           ? state.files.byId[workbenchFileId]?.thumbnailUrl
           : undefined) || stub.thumbnailUrl;
-      const fileOrigin = getFileOrigin(stub);
       const dataUnavailable =
         stub.dataUnavailable === true || lostFileIds.has(stub.id);
       // Damage is detected while hydrating, so only workbench files carry it.
@@ -1063,9 +979,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
           onOpenInNewWindow={
             canOpenInNewWindow(stub) ? handleOpenInNewWindow : undefined
           }
-          onSaveToCloud={handleSaveToCloud}
-          canSaveToCloud={storageEnabled && fileOrigin !== "shared-with-me"}
-          isUploadedToCloud={fileOrigin === "cloud"}
           onVersionHistory={handleVersionHistory}
           hasVersionHistory={(stub.versionNumber ?? 1) > 1}
           primaryLabel={
@@ -1156,13 +1069,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
           onAdd={handleAddRecentFiles}
         />
 
-        <BulkUploadToServerModal
-          opened={Boolean(saveToServerTarget && saveToServerTarget.length > 0)}
-          onClose={() => setSaveToServerTarget(null)}
-          files={saveToServerTarget ?? []}
-          onUploaded={refreshStubs}
-        />
-
         <VersionHistoryModal
           opened={Boolean(versionHistoryTarget)}
           onClose={() => setVersionHistoryTarget(null)}
@@ -1177,32 +1083,12 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
           onSubmit={handleConfirmRename}
         />
 
-        <DeleteFilesDialog
-          opened={Boolean(deleteTarget)}
-          files={deleteTarget ? [deleteTarget] : []}
-          onClose={() => setDeleteTarget(null)}
-          onConfirm={handleConfirmSidebarDelete}
-        />
-
         <ClearRecentsDialog
           opened={clearTargets !== null}
           clearCount={clearTargets?.length ?? 0}
           openCount={openClearTargetIds.size}
           onClose={() => setClearTargets(null)}
           onConfirm={handleConfirmClearRecents}
-        />
-
-        {/* Getting-started checklist, floating above the footer (SaaS only). */}
-        <SidebarChecklistSlot />
-
-        <NavFooter
-          className="file-sidebar-footer-box"
-          displayName={displayName}
-          profilePictureUrl={profilePictureUrl}
-          onOpenSettings={onOpenSettings}
-          showAccount={!accountHoisted}
-          credits={credits}
-          onOpenPlan={openPlan ?? undefined}
         />
 
         <SidebarChat />

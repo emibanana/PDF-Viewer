@@ -124,12 +124,6 @@ export interface FileItemProps {
   onDuplicate?: (fileId: FileId) => void;
   /** Desktop only: open the file in its own window. Omit where unsupported. */
   onOpenInNewWindow?: (fileId: FileId) => void;
-  /** Save to cloud from the kebab menu. */
-  onSaveToCloud?: (fileId: FileId) => void;
-  /** Whether the upload-to-server menu item is offered (storage on, signed in). */
-  canSaveToCloud?: boolean;
-  /** File already lives on the server - shows a cloud badge + "Update" label. */
-  isUploadedToCloud?: boolean;
   /** Open the version-history modal. Only shown when hasVersionHistory. */
   onVersionHistory?: (fileId: FileId) => void;
   /** Whether this file has more than one version (drives the menu item). */
@@ -209,9 +203,6 @@ export const FileItem = React.memo(function FileItem({
   onRename,
   onDuplicate,
   onOpenInNewWindow,
-  onSaveToCloud,
-  canSaveToCloud = false,
-  isUploadedToCloud = false,
   onVersionHistory,
   hasVersionHistory = false,
 }: FileItemProps) {
@@ -363,20 +354,6 @@ export const FileItem = React.memo(function FileItem({
                 </span>
               </Tooltip>
             )}
-            {isUploadedToCloud && (
-              <Tooltip
-                label={t(
-                  "fileSidebar.fileItem.savedToServer",
-                  "Saved to server",
-                )}
-                withArrow
-                position="top"
-              >
-                <span className="file-sidebar-cloud-badge" data-no-select>
-                  <Icon name="cloud-check" size={"0.85rem"} />
-                </span>
-              </Tooltip>
-            )}
             <PolicyBadges policies={policies} />
           </span>
         </div>
@@ -514,31 +491,7 @@ export const FileItem = React.memo(function FileItem({
                 </FileMenuItem>
               )}
 
-              {((canSaveToCloud && onSaveToCloud) ||
-                (hasVersionHistory && onVersionHistory)) && <Menu.Divider />}
-
-              {canSaveToCloud &&
-                onSaveToCloud &&
-                (() => {
-                  const uploadLabel = isUploadedToCloud
-                    ? t(
-                        "fileSidebar.fileItem.updateOnServer",
-                        "Update on server",
-                      )
-                    : t(
-                        "fileSidebar.fileItem.uploadToServer",
-                        "Upload to server",
-                      );
-                  return (
-                    <FileMenuItem
-                      disabledReason={blockedReason(uploadLabel)}
-                      icon={<Icon name="cloud-upload" size={16} />}
-                      onClick={() => onSaveToCloud(fileId)}
-                    >
-                      {uploadLabel}
-                    </FileMenuItem>
-                  );
-                })()}
+              {hasVersionHistory && onVersionHistory && <Menu.Divider />}
 
               {hasVersionHistory && onVersionHistory && (
                 <FileMenuItem

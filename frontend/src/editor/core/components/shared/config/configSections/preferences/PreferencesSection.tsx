@@ -1,24 +1,16 @@
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsCard } from "@editor/components/shared/config/SettingsCard";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { AppearanceCard } from "@editor/components/shared/config/configSections/preferences/AppearanceCard";
 import { DefaultAppCard } from "@editor/components/shared/config/configSections/preferences/DefaultAppCard";
 import { EditorDefaultsCard } from "@editor/components/shared/config/configSections/preferences/EditorDefaultsCard";
 import { SoftwareUpdatesCard } from "@editor/components/shared/config/configSections/preferences/SoftwareUpdatesCard";
-import { hasSoftwareUpdates } from "@editor/components/shared/config/configSections/preferences/softwareUpdatesVisibility";
 import { HotkeysCard } from "@editor/components/shared/config/configSections/preferences/HotkeysCard";
-import type {
-  DesktopInstall,
-  DesktopUpdateModeControl,
-} from "@editor/components/shared/config/configSections/preferences/preferencesCardProps";
 import "@editor/components/shared/config/configSections/preferences/PreferencesSection.css";
 
 export interface PreferencesSectionProps {
   /** SaaS build: no update UI, and no update call. */
   hideUpdateSection?: boolean;
-  desktopInstall?: DesktopInstall;
-  desktopUpdateMode?: DesktopUpdateModeControl;
   /**
    * The Account and Two-factor cards. Core has no accounts, so the flavors that
    * do pass them in (AccountCards) rather than core reaching into proprietary.
@@ -47,19 +39,13 @@ function focusIsHotkeys(): boolean {
  */
 export default function PreferencesSection({
   hideUpdateSection = false,
-  desktopInstall,
-  desktopUpdateMode,
   accountSlot,
   editorDefaultsSlot,
 }: PreferencesSectionProps) {
   const { t } = useTranslation();
-  const { config } = useAppConfig();
   const startHotkeysOpen = focusIsHotkeys();
 
-  // Same condition the standalone section used: a version to report, or the
-  // desktop updater. Not mounting the card is what skips the update check.
-  const showUpdates =
-    !hideUpdateSection && hasSoftwareUpdates(config, desktopInstall);
+  const showUpdates = !hideUpdateSection;
 
   return (
     <div className="settings-section-container">
@@ -88,10 +74,7 @@ export default function PreferencesSection({
             id="softwareUpdates"
             title={t("settings.general.updates.title", "Software Updates")}
           >
-            <SoftwareUpdatesCard
-              desktopInstall={desktopInstall}
-              desktopUpdateMode={desktopUpdateMode}
-            />
+            <SoftwareUpdatesCard />
           </SettingsCard>
         )}
 

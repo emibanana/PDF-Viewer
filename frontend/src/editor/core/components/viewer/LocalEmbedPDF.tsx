@@ -13,7 +13,6 @@ import type { InitialDocumentOptions } from "@embedpdf/plugin-document-manager";
 import { EmbedPDF, useDocumentState } from "@embedpdf/core/react";
 import { useLocalPdfiumEngine } from "@editor/hooks/useLocalPdfiumEngine";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import {
   bindPdfViewerSource,
   withPdfViewerAccess,
@@ -1126,7 +1125,6 @@ export function LocalEmbedPDF({
   onRestoreEvent,
 }: LocalEmbedPDFProps) {
   const { t } = useTranslation();
-  const { config } = useAppConfig();
   const {
     source: urlSource,
     stage: stageUrlSource,
@@ -1135,7 +1133,7 @@ export function LocalEmbedPDF({
   const pdfAccess = usePdfAccess(file ?? urlSource ?? fileId);
   const permissionOverride =
     pdfAccess?.ownerAuthenticated === true ||
-    (pdfAccess?.honorOwnerPasswords ?? config?.honorOwnerPasswords) === false;
+    pdfAccess?.honorOwnerPasswords === false;
   const annotationsReadOnly = pdfEditingLocked(pdfAccess) || !enableAnnotations;
   const [pdfUrl, setPdfUrl] = useState<string | null>(() => url ?? null);
   const [, setAnnotations] = useState<
@@ -1346,7 +1344,7 @@ export function LocalEmbedPDF({
           fileKey: contentKey,
           password: pdfAccess?.password,
           honorOwnerPasswords:
-            pdfAccess?.honorOwnerPasswords ?? config?.honorOwnerPasswords,
+            pdfAccess?.honorOwnerPasswords,
         });
         return;
       }
@@ -1356,7 +1354,7 @@ export function LocalEmbedPDF({
         fileKey: contentKey,
         password: pdfAccess?.password,
         honorOwnerPasswords:
-          pdfAccess?.honorOwnerPasswords ?? config?.honorOwnerPasswords,
+          pdfAccess?.honorOwnerPasswords,
       });
     };
     const fail = (source: string) => (err: unknown) => {

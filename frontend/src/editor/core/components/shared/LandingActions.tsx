@@ -1,28 +1,22 @@
 import React from "react";
-import { Group, Tooltip } from "@mantine/core";
+import { Group } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { useFileActionTerminology } from "@editor/hooks/useFileActionTerminology";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { CreateProcessingFolderButton } from "@editor/components/policies/CreateProcessingFolderButton";
 
 type LandingActionsProps = {
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   onUploadClick: () => void;
-  onMobileUploadClick: () => void;
   onFileSelect: (event: React.ChangeEvent<HTMLInputElement>) => void;
 };
 
 export function LandingActions({
   fileInputRef,
   onUploadClick,
-  onMobileUploadClick,
   onFileSelect,
 }: LandingActionsProps) {
   const terminology = useFileActionTerminology();
-  const { config } = useAppConfig();
-  const isMobile = useIsMobile();
 
   return (
     <>
@@ -40,20 +34,6 @@ export function LandingActions({
 
         <CreateProcessingFolderButton />
 
-        {config?.enableMobileScanner && !isMobile && (
-          <Tooltip label={terminology.mobileUpload} position="bottom">
-            <Button
-              variant="secondary"
-              fat
-              aria-label={terminology.mobileUpload}
-              onClick={(e) => {
-                e.stopPropagation();
-                onMobileUploadClick();
-              }}
-              leftSection={<Icon name="qr-code" size="1.25rem" />}
-            />
-          </Tooltip>
-        )}
       </Group>
       <input
         ref={fileInputRef}

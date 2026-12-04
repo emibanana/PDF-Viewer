@@ -1,43 +1,20 @@
 import type { ToolId } from "@editor/types/toolId";
 import {
-  EMPTY_QUICK_NAV_ACCOUNT,
-  updateQuickNavAccount,
-  type QuickNavAccount,
-  type QuickNavAccountMenu,
-  type QuickNavAccountUpdate,
-} from "@editor/contexts/quickNavAccount";
-import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
-  useReducer,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-
-export type QuickNavEntryId = ToolId | "sharedSign";
-export type QuickNavToolReasons = Partial<Record<QuickNavEntryId, string>>;
-
-export type {
-  QuickNavIdentity,
-  QuickNavAccountAction,
-  QuickNavAccountHeader,
-  QuickNavAccountMenu,
-  QuickNavAccountShortcut,
-} from "@editor/contexts/quickNavAccount";
 
 export interface QuickNavViewData {
   readerMode: boolean;
   /** The library is a view of the editor app, and the rail marks it as its own place. */
   fileLibrary: boolean;
   activeTool: ToolId | null;
-  /** The app owns the panel; the rail's bell only reports its state. */
-  notificationsOpen: boolean;
-  /** Translated; absent means usable. */
-  toolReasons: QuickNavToolReasons;
 }
 
 export interface QuickNavHostActions {
@@ -45,23 +22,13 @@ export interface QuickNavHostActions {
   selectTool?: (toolId: ToolId) => void;
   setReaderMode?: (on: boolean) => void;
   showFileLibrary?: () => void;
-  createProcessingFolder?: () => void;
-  toggleNotifications?: () => void;
   goToDefaultState?: () => void;
   /** The view the user chose to launch into, where that differs from the default state. */
   goToStartupView?: () => void;
   requestNavigation?: (go: () => void) => void;
-  /**
-   * Absent unless the app says the hidden novelty features are enabled, which
-   * is the only gate the rail gets - see useBrandFlourish. `originRect` is the
-   * clicked control, for whatever flies out of it.
-   */
-  onBrandFlourish?: (originRect: DOMRect | null) => void;
-  /** Read when the avatar menu opens, so it reflects the session at that moment. */
-  accountMenu?: QuickNavAccountMenu;
 }
 
-interface QuickNavHostValue extends QuickNavAccount, QuickNavViewData {
+interface QuickNavHostValue extends QuickNavViewData {
   /** Sticky: one view unmounts before the next one registers. */
   appMounted: boolean;
   /** Screens without app chrome suppress the rail only while mounted. */
@@ -69,40 +36,20 @@ interface QuickNavHostValue extends QuickNavAccount, QuickNavViewData {
   setChromeless: (chromeless: boolean) => void;
   /** A ref, so a click reaches the app currently mounted. */
   actions: React.RefObject<QuickNavHostActions>;
-  updateAccount: (update: QuickNavAccountUpdate) => void;
   setViewData: (data: Partial<QuickNavViewData>) => void;
   setActions: (actions: QuickNavHostActions) => void;
 }
 
-const EMPTY_REASONS: QuickNavToolReasons = {};
-
 const EMPTY_VIEW: QuickNavViewData = {
-  toolReasons: EMPTY_REASONS,
   readerMode: false,
   fileLibrary: false,
   activeTool: null,
-  notificationsOpen: false,
 };
-
-function sameReasons(
-  next: QuickNavToolReasons,
-  prev: QuickNavToolReasons,
-): boolean {
-  const nextKeys = Object.keys(next);
-  if (nextKeys.length !== Object.keys(prev).length) return false;
-  return nextKeys.every(
-    (key) => next[key as QuickNavEntryId] === prev[key as QuickNavEntryId],
-  );
-}
 
 const QuickNavHostContext = createContext<QuickNavHostValue | null>(null);
 
 /** Outside both apps' providers, so each app registers what only it knows. */
 export function QuickNavHostProvider({ children }: { children: ReactNode }) {
-  const [account, updateAccount] = useReducer(
-    updateQuickNavAccount,
-    EMPTY_QUICK_NAV_ACCOUNT,
-  );
   const [view, setViewState] = useState({ ...EMPTY_VIEW, appMounted: false });
   const [chromeless, setChromelessState] = useState(false);
   const actions = useRef<QuickNavHostActions>({});
@@ -114,17 +61,12 @@ export function QuickNavHostProvider({ children }: { children: ReactNode }) {
         readerMode: next.readerMode ?? false,
         fileLibrary: next.fileLibrary ?? false,
         activeTool: next.activeTool ?? null,
-        notificationsOpen: next.notificationsOpen ?? false,
-        toolReasons: next.toolReasons ?? prev.toolReasons,
       };
       const unchanged =
         merged.appMounted === prev.appMounted &&
         merged.readerMode === prev.readerMode &&
         merged.fileLibrary === prev.fileLibrary &&
-        merged.activeTool === prev.activeTool &&
-        merged.notificationsOpen === prev.notificationsOpen &&
-        // Compared by value: the object is rebuilt every render.
-        sameReasons(merged.toolReasons, prev.toolReasons);
+        merged.activeTool === prev.activeTool;
       return unchanged ? prev : merged;
     });
   }, []);
@@ -139,20 +81,16 @@ export function QuickNavHostProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<QuickNavHostValue>(
     () => ({
-      ...account,
       ...view,
       chromeless,
       actions,
-      updateAccount,
       setViewData,
       setActions,
       setChromeless,
     }),
     [
-      account,
       view,
       chromeless,
-      updateAccount,
       setViewData,
       setActions,
       setChromeless,
@@ -177,29 +115,14 @@ export function useRegisterQuickNavView(
 ): void {
   const host = useQuickNavHost();
   const setViewData = host?.setViewData;
-  const {
-    readerMode,
-    fileLibrary,
-    activeTool,
-    notificationsOpen,
-    toolReasons,
-  } = data;
+  const { readerMode, fileLibrary, activeTool } = data;
   useEffect(() => {
     setViewData?.({
       readerMode,
       fileLibrary,
       activeTool,
-      notificationsOpen,
-      toolReasons,
     });
-  }, [
-    setViewData,
-    readerMode,
-    fileLibrary,
-    activeTool,
-    notificationsOpen,
-    toolReasons,
-  ]);
+  }, [setViewData, readerMode, fileLibrary, activeTool]);
 
   const setActions = host?.setActions;
 

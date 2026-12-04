@@ -11,13 +11,10 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { useAuth } from "@editor/auth/UseSession";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { useNavigationActions } from "@editor/contexts/NavigationContext";
 import { ViewerContext } from "@editor/contexts/ViewerContext";
-import { usePortalAccess } from "@editor/hooks/usePortalAccess";
 import { isProcessorGateOpen } from "@editor/hooks/processorSearchGate";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { useFileActions } from "@editor/contexts/file/fileHooks";
 import { fileStorage } from "@editor/services/fileStorage";
 import { FileDocIcon } from "@editor/components/shared/FileDocIcon";
@@ -85,27 +82,18 @@ const GROUP_ORDER: SuperSearchGroupId[] = [
   "processor",
 ];
 
-/** The editor's visibility gates, from app config + the session's flags. */
-export function useSuperSearchGates(): SuperSearchGates | null {
-  const authState = useAuth();
-  const { config } = useAppConfig();
-  // Through the seam, not authState: on SaaS the editor's Supabase session
-  // carries no permission flags, so reading it here hid every processor lane.
-  const portalAccessible = usePortalAccess();
-  return useMemo(
-    () =>
-      config
-        ? {
-            isAdmin: authState.isAdmin ?? config.isAdmin ?? false,
-            loginEnabled: config.enableLogin ?? false,
-            portalAccessible,
-            isAnonymous: authState.isAnonymous,
-            showSettingsWhenNoLogin: config.showSettingsWhenNoLogin ?? true,
-            mcpEnabled: config.mcpEnabled ?? false,
-          }
-        : null,
-    [authState.isAdmin, authState.isAnonymous, portalAccessible, config],
-  );
+/** The one local user: no login, no admin, no portal, no MCP. */
+const LOCAL_USER_GATES: SuperSearchGates = {
+  isAdmin: false,
+  loginEnabled: false,
+  portalAccessible: false,
+  isAnonymous: false,
+  showSettingsWhenNoLogin: true,
+  mcpEnabled: false,
+};
+
+export function useSuperSearchGates(): SuperSearchGates {
+  return LOCAL_USER_GATES;
 }
 
 /**

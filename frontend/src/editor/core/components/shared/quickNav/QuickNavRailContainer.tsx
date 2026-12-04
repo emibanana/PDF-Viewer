@@ -1,18 +1,9 @@
-import { useTranslation } from "react-i18next";
 import { NavSurface } from "@editor/ui/NavSurface";
-import { Icon } from "@editor/ui/Icon";
-import type {
-  QuickNavAccountMenu,
-  QuickNavIdentity,
-} from "@editor/contexts/QuickNavHostContext";
 import {
   QuickNavRailBase,
-  RailButton,
   type QuickNavRailBaseProps,
 } from "@editor/components/shared/quickNav/QuickNavRailBase";
 import { QuickNavRailAccount } from "@editor/components/shared/quickNav/QuickNavRailAccount";
-import { QuickNavRailNotifications } from "@editor/components/shared/quickNav/QuickNavRailNotifications";
-import { QuickNavRailFooterExtensions } from "@editor/components/shared/quickNav/QuickNavRailFooterExtensions";
 import "@editor/components/shared/quickNav/QuickNavRailContainer.css";
 
 export type {
@@ -24,59 +15,28 @@ export interface QuickNavRailContainerProps extends Omit<
   QuickNavRailBaseProps,
   "footer"
 > {
-  /** The rail owns the account control, so the sidebars drop their own row. */
+  /** Opens the settings page; the rail owns this control, so the sidebars drop their own row. */
   onOpenAccount?: () => void;
-  /** Where the account menu's shortcuts navigate; defaults to opening settings. */
-  onOpenAccountShortcut?: (to: string) => void;
-  resolveAccountMenu?: () => QuickNavAccountMenu | undefined;
-  /** Marks the avatar current for the whole settings page, which it now owns. */
+  /** Marks the control current for the whole settings page. */
   accountActive?: boolean;
-  /** Omitted in builds with no processor to invite anyone into. */
-  onInvite?: () => void;
-  onToggleNotifications?: () => void;
-  notificationsOpen?: boolean;
-  identity?: QuickNavIdentity | null;
 }
 
 /** The fixed-width column the rail sits in. */
 export function QuickNavRailContainer({
   onOpenAccount,
-  onOpenAccountShortcut,
-  resolveAccountMenu,
   accountActive = false,
-  onInvite,
-  onToggleNotifications,
-  notificationsOpen,
-  identity = null,
   ...railProps
 }: QuickNavRailContainerProps) {
-  const { t } = useTranslation();
   return (
     <div className="quick-nav-rail-container">
       <NavSurface className="quick-nav-rail-surface">
         <QuickNavRailBase
           {...railProps}
           footer={
-            // Always rendered: the bell lives here too, so gating the footer hides it.
             <div className="quick-nav-rail-footer">
-              <QuickNavRailFooterExtensions />
-              <QuickNavRailNotifications
-                onToggle={onToggleNotifications}
-                open={notificationsOpen}
-              />
-              {onInvite && (
-                <RailButton
-                  label={t("quickNav.invite", "Invite")}
-                  icon={<Icon name="user-plus" size="1.125rem" />}
-                  onClick={onInvite}
-                />
-              )}
               {onOpenAccount && (
                 <QuickNavRailAccount
                   onOpenSettings={onOpenAccount}
-                  onOpenShortcut={onOpenAccountShortcut ?? onOpenAccount}
-                  resolveMenu={resolveAccountMenu}
-                  identity={identity}
                   active={accountActive}
                 />
               )}

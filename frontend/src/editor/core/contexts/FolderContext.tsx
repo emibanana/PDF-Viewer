@@ -48,8 +48,6 @@ import {
 import { directoryKey } from "@editor/services/localFolderStorage";
 import { makeDiskDirectory } from "@editor/services/localFolderContents";
 import { useIndexedDB } from "@editor/contexts/IndexedDBContext";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
-import { useAuth } from "@editor/auth/UseSession";
 import { getFolderChain } from "@editor/utils/folderPath";
 
 interface FolderContextValue {
@@ -451,34 +449,6 @@ export function FolderProvider({ children }: FolderProviderProps) {
     }
   }, [bumpFolderRevision]);
 
-  // Pull from server on mount - the IDB cache is for instant paint only;
-  // we always reconcile with the server before letting the user mutate.
-  // Short-circuit when AppConfig already tells us storage is off (desktop,
-  // login disabled, or `storage.enabled=false`). The server-side
-  // ConfigController computes `storageEnabled = enableLogin && storage.isEnabled`
-  // so this single check covers all three failure modes - saves one
-  // guaranteed-to-403 round-trip per session.
-  const { config: appConfig } = useAppConfig();
-  const storageBackedByServer = appConfig?.storageEnabled === true;
-  // Guests (anonymous sessions) have no server-side storage, so a pull is a
-  // guaranteed 401 - skip it once we know the session is anonymous. This is
-  // what keeps the "must sign in" affordance toast-free: with no folder request
-  // fired, there's no error to surface. We gate on `isAnonymous` (which is
-  // false for a real signed-in user) rather than the auth `loading` flag, which
-  // can stay true for an authenticated session and would otherwise block the
-  // pull for legitimate users.
-  const { user, isAnonymous } = useAuth();
-  useEffect(() => {
-    // Only pull once we have a confirmed, non-anonymous user. Skipping while
-    // `user` is still null avoids a stray 401 in the brief window before an
-    // anonymous session resolves (at which point `isAnonymous` flips true and
-    // keeps us out). `isAnonymous` alone isn't enough because it defaults false
-    // before the session loads; the auth `loading` flag is unreliable (it can
-    // stay true for a valid signed-in session), so we key off the user object.
-    if (!storageBackedByServer || !user || isAnonymous) return;
-    void pullFromServer();
-  }, [pullFromServer, storageBackedByServer, user, isAnonymous]);
-
   const foldersById = useMemo(() => {
     const map = new Map<FolderId, FolderRecord>();
     for (const folder of folders) map.set(folder.id, folder);
@@ -694,7 +664,6 @@ export function FolderProvider({ children }: FolderProviderProps) {
     [
       currentFolderId,
       requireKind,
-      storageBackedByServer,
       bumpFolderRevision,
       runFolderMutation,
     ],

@@ -12,7 +12,6 @@ import {
   useNavigationState,
 } from "@editor/contexts/NavigationContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
-import { useAuth } from "@editor/auth/UseSession";
 import { useLocation } from "react-router-dom";
 import { fileStorage } from "@editor/services/fileStorage";
 import { alert } from "@editor/components/toast";
@@ -20,9 +19,6 @@ import { WORKBENCH_SESSION_RESTORE } from "@editor/constants/featureFlags";
 import { launchFilesPending } from "@editor/services/launchFiles";
 import {
   beginRestoredView,
-  clearWorkbenchSession,
-  fingerprintOwner,
-  resumeWorkbenchSession,
   endRestoredView,
   isSeedableView,
   originalIdOf,
@@ -130,30 +126,11 @@ export function WorkbenchSessionPersistence() {
   const { workbench } = useNavigationState();
   const { actions: navigationActions } = useNavigationActions();
   const { activeFileId, setActiveFileId } = useViewer();
-  const { user, loading: authLoading } = useAuth();
   const { pathname } = useLocation();
   // The file library is the one view its path names, so arriving on /files is the user
   // asking for it. A recorded document view must not displace that; the files it records
   // are still reopened underneath.
   const pathOwnsView = pathname.startsWith("/files");
-  const userId = user?.id != null ? String(user.id) : null;
-  // Fingerprinted, never stored raw - see fingerprintOwner. Computed asynchronously, so writes
-  // hold off until it lands rather than stamping the record "nobody's" and then failing its own
-  // ownership check.
-  const [owner, setOwner] = useState<string | null>(null);
-  useEffect(() => {
-    if (userId == null) {
-      setOwner(null);
-      return;
-    }
-    let cancelled = false;
-    void fingerprintOwner(userId).then((fingerprint) => {
-      if (!cancelled) setOwner(fingerprint);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
   const { t } = useTranslation();
   // Captured before the writer below can overwrite it with the empty boot state.
   const [saved] = useState(readWorkbenchSession);
@@ -172,8 +149,6 @@ export function WorkbenchSessionPersistence() {
 
   const write = useCallback(() => {
     if (!store || !restoreSettled.current) return;
-    // A known identity whose fingerprint has not landed yet: wait, do not stamp it as nobody's.
-    if (userId != null && owner == null) return;
     const state = store.getState();
     if (awaitingLaunchedFile.current && state.files.ids.length === 0) return;
     awaitingLaunchedFile.current = false;
@@ -188,12 +163,11 @@ export function WorkbenchSessionPersistence() {
         .map(toOriginal)
         .filter(isPresent),
       workbench,
-      userId: owner,
       activeFileId: activeFileId
         ? (toOriginal(activeFileId as FileId) ?? undefined)
         : undefined,
     });
-  }, [store, workbench, activeFileId, userId, owner]);
+  }, [store, workbench, activeFileId]);
 
   // Read by the file subscription, which must not resubscribe on every view change.
   const writeRef = useRef(write);
@@ -201,8 +175,6 @@ export function WorkbenchSessionPersistence() {
 
   useEffect(() => {
     if (!store) return;
-    // This mount is a new session: undo any suspension left by a sign-out in this page's lifetime.
-    resumeWorkbenchSession();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = store.subscribe(() => {
       if (store.getState().files.ids.length > 0)
@@ -223,8 +195,6 @@ export function WorkbenchSessionPersistence() {
 
   useEffect(() => {
     if (restoreStarted.current) return;
-    // Who is signed in decides whether this record is theirs to reopen, so settle that first.
-    if (authLoading) return;
     restoreStarted.current = true;
 
     const nothingToDo =
@@ -238,15 +208,6 @@ export function WorkbenchSessionPersistence() {
     }
 
     void (async () => {
-      // A tab can outlive a sign-out (the logout clears it, but a 401 bounce or an expiry does
-      // not), and the next person to sign in here must not open the last person's documents.
-      const currentOwner =
-        userId == null ? null : await fingerprintOwner(userId);
-      if ((saved.userId ?? null) !== currentOwner) {
-        clearWorkbenchSession();
-        restoreSettled.current = true;
-        return;
-      }
       const pending = await launchFilesPending();
       awaitingLaunchedFile.current =
         pending && store.getState().files.ids.length === 0;
@@ -339,8 +300,6 @@ export function WorkbenchSessionPersistence() {
     navigationActions,
     setActiveFileId,
     t,
-    authLoading,
-    userId,
     pathOwnsView,
   ]);
 

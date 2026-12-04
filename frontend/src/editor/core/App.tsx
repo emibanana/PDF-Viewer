@@ -9,8 +9,6 @@ import { LoadingFallback } from "@editor/components/shared/LoadingFallback";
 import { AppRoot } from "@editor/components/layout/AppRoot";
 import TourHost from "@editor/components/onboarding/TourHost";
 
-const MobileScannerPage = lazy(() => import("@editor/pages/MobileScannerPage"));
-const MobileSignPage = lazy(() => import("@editor/pages/MobileSignPage"));
 const MarkupsPopoutPage = lazy(() => import("@editor/pages/MarkupsPopoutPage"));
 
 // Import global styles
@@ -24,26 +22,6 @@ export default function App() {
   return (
     <Suspense fallback={<LoadingFallback />}>
       <Routes>
-        {/* Mobile scanner route - no backend needed, pure P2P WebRTC */}
-        <Route
-          path="/mobile-scanner"
-          element={
-            <PublicRouteProviders>
-              <MobileScannerPage />
-            </PublicRouteProviders>
-          }
-        />
-
-        {/* Mobile signature drawing - reached from the Sign tool QR code */}
-        <Route
-          path="/mobile-sign"
-          element={
-            <PublicRouteProviders>
-              <MobileSignPage />
-            </PublicRouteProviders>
-          }
-        />
-
         {/* The Markups List in its own window: a view of the main window's document, with no files of its own. */}
         <Route
           path="/markups-popout"

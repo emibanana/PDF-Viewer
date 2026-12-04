@@ -5,7 +5,6 @@ import {
   signatureStorageService,
   type StorageType,
 } from "@editor/services/signatureStorageService";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import type {
   SavedSignature,
   SavedSignaturePayload,
@@ -34,8 +33,6 @@ export const useSavedSignatures = () => {
   const [savedSignatures, setSavedSignatures] = useState<SavedSignature[]>([]);
   const [storageType, setStorageType] = useState<StorageType | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const { config } = useAppConfig();
-  const isAdmin = config?.isAdmin ?? false;
 
   // Load signatures and detect storage type on mount
   useEffect(() => {
@@ -249,7 +246,8 @@ export const useSavedSignatures = () => {
     byTypeCounts,
     storageType,
     isLoading,
-    isAdmin,
+    /** Only a server admin may share or delete shared signatures; there is no server. */
+    isAdmin: false,
   };
 };
 

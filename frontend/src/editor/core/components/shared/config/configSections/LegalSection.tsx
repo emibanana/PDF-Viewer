@@ -2,8 +2,6 @@ import React from "react";
 import { Anchor, Group, Paper, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
-import { useFooterInfo } from "@editor/hooks/useFooterInfo";
 
 interface LegalLink {
   key: string;
@@ -13,61 +11,17 @@ interface LegalLink {
 
 const LegalSection: React.FC = () => {
   const { t } = useTranslation();
-  const { config } = useAppConfig();
-  const { footerInfo } = useFooterInfo();
-
-  const privacyPolicy = config?.privacyPolicy ?? footerInfo?.privacyPolicy;
-  const termsAndConditions =
-    config?.termsAndConditions ?? footerInfo?.termsAndConditions;
-  const accessibilityStatement =
-    config?.accessibilityStatement ?? footerInfo?.accessibilityStatement;
-  const cookiePolicy = config?.cookiePolicy ?? footerInfo?.cookiePolicy;
-  const impressum = config?.impressum ?? footerInfo?.impressum;
-
-  const isValidLink = (link?: string) => link && link.trim().length > 0;
-
   const legalLinks: LegalLink[] = [
     {
       key: "privacy",
       label: t("legal.privacy", "Privacy Policy"),
-      href: isValidLink(privacyPolicy)
-        ? privacyPolicy!
-        : "https://www.stirling.com/privacy",
+      href: "https://www.stirling.com/privacy",
     },
     {
       key: "terms",
       label: t("legal.terms", "Terms and Conditions"),
-      href: isValidLink(termsAndConditions)
-        ? termsAndConditions!
-        : "https://www.stirling.com/terms",
+      href: "https://www.stirling.com/terms",
     },
-    ...(isValidLink(accessibilityStatement)
-      ? [
-          {
-            key: "accessibility",
-            label: t("legal.accessibility", "Accessibility"),
-            href: accessibilityStatement!,
-          },
-        ]
-      : []),
-    ...(isValidLink(cookiePolicy)
-      ? [
-          {
-            key: "cookie",
-            label: t("legal.cookie", "Cookie Policy"),
-            href: cookiePolicy!,
-          },
-        ]
-      : []),
-    ...(isValidLink(impressum)
-      ? [
-          {
-            key: "impressum",
-            label: t("legal.impressum", "Impressum"),
-            href: impressum!,
-          },
-        ]
-      : []),
   ];
 
   const renderLink = (link: LegalLink) => (

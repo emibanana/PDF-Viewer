@@ -68,7 +68,6 @@ export const I18N_STORAGE_KEYS = {
 export enum LanguageSource {
   Fallback = 0,
   Browser = 1,
-  ServerDefault = 2,
   User = 3,
 }
 

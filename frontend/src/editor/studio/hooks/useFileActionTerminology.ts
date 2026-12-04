@@ -10,7 +10,6 @@ export function useFileActionTerminology() {
     upload: t("fileUpload.open", "Open"),
     dropFilesHere: t("fileUpload.dropFilesHereOpen", "Drop files here or click the open button"),
     addFiles: t("fileUpload.openFile", "Open File"),
-    mobileUpload: t("landing.mobileUpload", "Upload from Mobile"),
     uploadFromComputer: t("landing.openFromComputer", "Open from computer"),
     download: t("save", "Save"),
     downloadAll: t("workbenchBar.saveAll", "Save All"),

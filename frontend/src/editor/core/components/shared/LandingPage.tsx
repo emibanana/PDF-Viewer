@@ -1,7 +1,6 @@
-import React, { useState } from "react";
+import React from "react";
 import { Container } from "@mantine/core";
 import { useFileHandler } from "@editor/hooks/useFileHandler";
-import MobileUploadModal from "@editor/components/shared/MobileUploadModal";
 import { openFilesFromDisk } from "@editor/services/openFilesFromDisk";
 import { Logo } from "@editor/ui/Logo";
 import { LandingActions } from "@editor/components/shared/LandingActions";
@@ -10,7 +9,6 @@ import "@editor/components/shared/LandingPage.css";
 const LandingPage = () => {
   const { addFiles } = useFileHandler();
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
-  const [mobileUploadModalOpen, setMobileUploadModalOpen] = useState(false);
 
   const handleNativeUploadClick = async () => {
     const files = await openFilesFromDisk({
@@ -30,12 +28,6 @@ const LandingPage = () => {
       await addFiles(files);
     }
     event.target.value = "";
-  };
-
-  const handleFilesReceivedFromMobile = async (files: File[]) => {
-    if (files.length > 0) {
-      await addFiles(files);
-    }
   };
 
   return (
@@ -61,17 +53,10 @@ const LandingPage = () => {
           <LandingActions
             fileInputRef={fileInputRef}
             onUploadClick={() => void handleNativeUploadClick()}
-            onMobileUploadClick={() => setMobileUploadModalOpen(true)}
             onFileSelect={handleFileSelect}
           />
         </div>
       </div>
-
-      <MobileUploadModal
-        opened={mobileUploadModalOpen}
-        onClose={() => setMobileUploadModalOpen(false)}
-        onFilesReceived={handleFilesReceivedFromMobile}
-      />
     </Container>
   );
 };

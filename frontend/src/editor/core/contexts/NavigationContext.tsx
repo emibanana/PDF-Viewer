@@ -117,10 +117,6 @@ export interface NavigationContextActions {
   ) => void;
   unregisterNavigationWarningHandlers: () => void;
   navigationWarningHandlersRef: React.RefObject<NavigationWarningHandlers | null>;
-  /** The path a view was last derived from. Lives here rather than in the page so a
-   *  remount (a share link, a login bounce, a Suspense boundary resolving) does not
-   *  read an unchanged path as a fresh arrival and re-derive over the user's choice. */
-  viewDerivedFromPathRef: React.RefObject<string | null>;
 }
 
 // Context state values
@@ -160,7 +156,6 @@ export const NavigationProvider: React.FC<{
     () => [...unsavedChangesCheckersRef.current].some((checker) => checker()),
     [],
   );
-  const viewDerivedFromPathRef = useRef<string | null>(null);
   const navigationWarningHandlersRef = useRef<NavigationWarningHandlers | null>(
     null,
   );
@@ -183,7 +178,7 @@ export const NavigationProvider: React.FC<{
         (state.workbench === "pageEditor" &&
           workbench !== "pageEditor" &&
           hasUnsavedChanges) ||
-        ((state.workbench === "viewer" || state.workbench === "signing") &&
+        (state.workbench === "viewer" &&
           workbench !== state.workbench &&
           hasUnsavedChanges) ||
         (state.workbench.startsWith("custom:") &&
@@ -253,7 +248,7 @@ export const NavigationProvider: React.FC<{
         (state.workbench === "pageEditor" &&
           workbench !== "pageEditor" &&
           hasUnsavedChanges) ||
-        ((state.workbench === "viewer" || state.workbench === "signing") &&
+        (state.workbench === "viewer" &&
           workbench !== state.workbench &&
           hasUnsavedChanges) ||
         (state.workbench.startsWith("custom:") &&
@@ -456,7 +451,6 @@ export const NavigationProvider: React.FC<{
       registerNavigationWarningHandlers,
       unregisterNavigationWarningHandlers,
       navigationWarningHandlersRef,
-      viewDerivedFromPathRef,
     }),
     [
       setWorkbench,
@@ -551,6 +545,5 @@ export const useNavigationGuard = () => {
     unregisterNavigationWarningHandlers:
       actions.unregisterNavigationWarningHandlers,
     navigationWarningHandlersRef: actions.navigationWarningHandlersRef,
-    viewDerivedFromPathRef: actions.viewDerivedFromPathRef,
   };
 };

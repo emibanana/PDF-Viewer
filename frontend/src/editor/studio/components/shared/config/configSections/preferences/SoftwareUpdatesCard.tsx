@@ -3,7 +3,6 @@ import { Group, Stack, Switch, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
-import type { SoftwareUpdatesCardProps } from "@editor/components/shared/config/configSections/preferences/preferencesCardProps";
 import { getAppVersion } from "@editor/services/appUpdate";
 import {
   checkForUpdateNow,
@@ -14,7 +13,7 @@ import {
 } from "@editor/services/appUpdateStore";
 
 /** The running version, a manual "Check for updates" and the switch for the startup check. */
-export function SoftwareUpdatesCard(_props: SoftwareUpdatesCardProps) {
+export function SoftwareUpdatesCard() {
   const { t } = useTranslation();
   const update = useAppUpdateState();
   const [version, setVersion] = useState<string | null>(null);
