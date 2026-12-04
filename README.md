@@ -148,4 +148,4 @@ Start with [AGENTS.md](AGENTS.md) and [docs/developer/FORK-FRONTEND-MAP.md](docs
 
 ## Licence
 
-PDF Viewer is MIT licensed. The upstream directories `frontend/src/editor/{desktop,proprietary,cloud,saas}` and `frontend/src/processor` carry the restrictive Stirling PDF User License; this product never uses code from them, and the build fails if it tries to.
+PDF Viewer is MIT licensed. The upstream directories that carried the restrictive Stirling PDF User License (`frontend/src/editor/{desktop,proprietary,cloud,saas}` and `frontend/src/processor`) have been deleted, and this product contains no code from them.

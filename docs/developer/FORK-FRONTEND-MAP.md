@@ -2,14 +2,15 @@
 
 Read this before touching `frontend/`. This fork is a local-only Windows desktop viewer with no backend. Product status lives in `docs/ROADMAP.md`.
 
-## Layers and the licence boundary
+## Layers
 
-| Path (under `frontend/src/`)                             | What it is                                 | Ours to edit?                                                                                                                                               |
-| -------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `editor/studio/`                                         | Our own layer, written from scratch (MIT). | Yes. Put new code here.                                                                                                                                     |
-| `editor/core/`                                           | Our editor UI: viewer, page editor, workbench, shared components. Began as Stirling-PDF code (MIT); we never merge from upstream. | Yes. Edit it directly. |
-| `editor/{desktop,proprietary,cloud,saas}/`, `processor/` | Upstream, restrictive licence.             | No. Never copy or port code from them. `scripts/licence-guard.mjs` fails the build if the studio bundle reaches them. They are excluded from our typecheck. |
-| `../src-tauri/`                                          | Rust host (MIT).                           | Yes.                                                                                                                                                        |
+| Path (under `frontend/src/`) | What it is                                                                                                       |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `editor/core/`               | The editor UI: viewer, page editor, workbench, shared components. Began as Stirling-PDF code (MIT); now ours.   |
+| `editor/studio/`             | Our layer on top of core: Tauri, Windows and viewer-specific code. A file here replaces the core file at its path. |
+| `../src-tauri/`              | Rust host.                                                                                                       |
+
+The upstream layers `editor/{desktop,proprietary,cloud,saas}/` and `processor/` carried a restrictive licence and nothing in core or studio reached them, so they were deleted. Never bring code from them back (for example from the Stirling-PDF repository): rewrite what you need. Core still has seams that only those layers used to fill; they are ordinary core code now and can be simplified when you touch them.
 
 ## How `@editor/*` resolves
 
@@ -19,9 +20,9 @@ In studio mode (`vite --mode studio`, `tsconfig.studio.vite.json`) `@editor/x` r
 
 | Check     | Command                                                                        | Notes                                                                                                                                                                               |
 | --------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Typecheck | `npx tsc --noEmit -p tsconfig.studio.vite.json` (or `task frontend:typecheck`) | The only typecheck that matters; it excludes the upstream-only layers. Do not use `tsconfig.core.vite.json`: it pulls in `cloud/` and reports hundreds of errors that are not ours. |
+| Typecheck | `npx tsc --noEmit -p tsconfig.studio.vite.json` (or `task frontend:typecheck`) | The only typecheck that matters; it resolves `@editor/*` studio first, then core. |
 | Lint      | `npx oxlint --config oxlint.config.ts --max-warnings=0`                        | Must be clean. Relative imports are banned except in `studio/**/*.test.*` (see below).                                                                                              |
-| Tests     | `npx vitest run --project core --project studio`                               | Do not run bare `vitest run`: the `processor` and `proprietary` projects belong to upstream-only code and fail.                                                                     |
+| Tests     | `npx vitest run --project core --project studio`                               | `vitest run` with no `--project` also runs the `scripts` project.                                                                     |
 | Format    | `npx prettier --write <files>`                                                 |                                                                                                                                                                                     |
 
 Studio tests import their subject relatively (`./merge`). The studio vitest project takes aliases from a tsconfig that excludes test files, so `@editor/*` does not resolve inside them; `oxlint.config.ts` has an override for that.

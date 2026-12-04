@@ -13,11 +13,6 @@
     "src/editor/core/**/*.test.ts*",
     "src/editor/core/**/*.spec.ts*",
     "src/editor/studio/**/*.test.ts*",
-    "src/editor/studio/**/*.spec.ts*",
-    "src/editor/desktop",
-    "src/editor/proprietary",
-    "src/editor/cloud",
-    "src/editor/saas",
-    "src/processor"
+    "src/editor/studio/**/*.spec.ts*"
   ]
 }

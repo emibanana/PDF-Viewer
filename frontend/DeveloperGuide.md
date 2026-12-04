@@ -10,7 +10,7 @@ Refer to the various `tsconfig.*.json` files to see the specific path alias orde
 
 The vast majority of the code is in the `src/editor/core` folder, which is the open-source app.
 Other builds, such as the desktop app, use `src/editor/core` as the base layer, and then override various files to change behaviour.
-If an import is `from '@editor/a/b'`, this will refer to `src/editor/core/a/b.ts` in the core build of the app, but may refer to `src/editor/desktop/a/b.ts` in the desktop app if that file exists.
+If an import is `from '@editor/a/b'`, this will refer to `src/editor/core/a/b.ts` in the core build of the app, but may refer to `src/editor/studio/a/b.ts` in the app build if that file exists.
 
 It is important to try to minimise the amount of overridden code in the app.
 Often, just one function needs to behave differently in a specific mode.
@@ -48,7 +48,7 @@ Building with this pattern minimises the duplicated code in the system and great
 ### Naming extension modules
 
 Extension modules and the functions/hooks they export should be named after **what they do**, not **which build overrides them**.
-Core code must never reference build targets (desktop, saas, etc.) by name — it should simply call a generic extension point and remain unaware of which layer is providing the implementation.
+Core code must never reference build targets (studio, etc.) by name — it should simply call a generic extension point and remain unaware of which layer is providing the implementation.
 
 ```ts
 // ✅ CORRECT - named after the behaviour, not the build

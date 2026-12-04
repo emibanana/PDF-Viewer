@@ -18,7 +18,7 @@ For desktop app development, see the [Tauri](#tauri) section below.
 `frontend/` is a workspace containing one or more apps. Today it holds the
 PDF editor under `frontend/`; new apps (the developer portal, etc.)
 will sit alongside it as siblings. Shared tooling — `package.json`, `node_modules`,
-`.storybook/`, oxlint, oxfmt — lives at `frontend/` so every app installs
+oxlint, oxfmt — lives at `frontend/` so every app installs
 once and lints with the same config.
 
 ## Environment Variables
@@ -26,13 +26,12 @@ once and lints with the same config.
 The editor's environment variables live in committed `.env` files at
 `frontend/`:
 
-- `.env` — used by all builds (core, proprietary, and as the base for desktop/SaaS)
-- `.env.desktop` — additional vars loaded in desktop (Tauri) mode
-- `.env.saas` — additional vars loaded in SaaS mode
+- `.env` — used by all builds
+- `.env.studio` — additional vars loaded by `vite --mode studio` (the app build)
 
 These files contain non-secret defaults and are checked into Git, so most dev work needs no further setup.
 
-To override values locally (API keys, machine-specific settings), create an uncommitted sibling `.env.local` / `.env.desktop.local` / `.env.saas.local`. Vite automatically layers these on top of the committed files.
+To override values locally (API keys, machine-specific settings), create an uncommitted sibling `.env.local` / `.env.studio.local`. Vite automatically layers these on top of the committed files.
 
 ## Docker Setup
 

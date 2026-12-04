@@ -123,7 +123,7 @@ export default defineConfig({
           // all-tool-pages-load.spec.ts). Locally, keep `vite` dev for HMR.
           command: process.env.CI
             ? `npx vite preview --port ${DEV_PORT} --strictPort`
-            : `npx vite --mode proprietary --port ${DEV_PORT} --strictPort`,
+            : `npx vite --mode studio --port ${DEV_PORT} --strictPort`,
           env: {
             VITE_ACCESSIBILITY_EDITING: "true",
           },

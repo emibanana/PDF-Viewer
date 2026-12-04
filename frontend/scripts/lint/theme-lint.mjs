@@ -749,7 +749,6 @@ const PRIMITIVE_LAYER = [
   /^src\/editor\/core\/theme\//,
   /^src\/editor\/core\/styles\/theme\.css$/,
   /^src\/editor\/core\/tokens\/tokens\.css$/,
-  /^src\/editor\/proprietary\/auth\/ui\/auth-theme\.css$/,
   /^src\/editor\/core\/ui\/accents\.css$/,
 ];
 function checkNoPrimitives() {

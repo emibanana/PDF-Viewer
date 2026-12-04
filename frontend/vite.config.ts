@@ -279,11 +279,9 @@ function compressStaticCopyPlugin(): PluginOption {
 // origin serves the page (correct for self-hosted Docker). Indexing signals
 // (canonical, JSON-LD, sitemap) need VITE_OG_BASE_URL specifically - see below.
 // Logic lives in scripts/og-prerender.mjs so it can be unit-tested without a full build.
-function prerenderOgPlugin(options: { isSaas: boolean; precompress: boolean; canonicalOrigin: string }): PluginOption {
-  const { isSaas, precompress, canonicalOrigin } = options;
-  // SaaS (stirling.com) prerenders the marketing cards from a dedicated
-  // manifest; every other flavour uses the tool-registry manifest.
-  const manifestFile = isSaas ? "public/og-metadata.saas.json" : "public/og-metadata.json";
+function prerenderOgPlugin(options: { precompress: boolean; canonicalOrigin: string }): PluginOption {
+  const { precompress, canonicalOrigin } = options;
+  const manifestFile = "public/og-metadata.json";
   return {
     name: "prerender-og",
     apply: "build" as const,
@@ -425,47 +423,11 @@ function subpathBareRedirectPlugin(subpath: string): PluginOption {
   };
 }
 
-// Licence guard for the PDF Viewer (studio) build. These directories carry the
-// restrictive Stirling PDF User License; the studio bundle must be built from
-// MIT code only (core + studio). Any module resolving into them fails the build.
-const RESTRICTED_SOURCE_DIRS = [
-  "/src/editor/desktop/",
-  "/src/editor/proprietary/",
-  "/src/editor/cloud/",
-  "/src/editor/saas/",
-  "/src/processor/",
-];
-
-function licenceGuardPlugin(): PluginOption {
-  return {
-    name: "studio-licence-guard",
-    enforce: "pre",
-    transform(_code, id) {
-      const normalised = id.split("?")[0].replace(/\\/g, "/");
-      const hit = RESTRICTED_SOURCE_DIRS.find((dir) => normalised.includes(dir));
-      if (hit) {
-        this.error(
-          `Licence guard: ${normalised} is under ${hit} (restricted Stirling PDF User License). The studio build may only use src/editor/core and src/editor/studio.`,
-        );
-      }
-      return null;
-    },
-  };
-}
-
-// NOTE: cloud/ is a SHARED layer, not a runnable build flavor — it's compiled
-// into the saas and desktop builds. It has no entry here and no vite tsconfig;
-// it is only typechecked standalone via src/editor/cloud/tsconfig.json
-// (task frontend:typecheck:cloud) to prove it carries no saas/desktop-only deps.
-const VALID_MODES = ["core", "proprietary", "saas", "desktop", "studio"] as const;
+const VALID_MODES = ["core", "studio"] as const;
 type BuildMode = (typeof VALID_MODES)[number];
 
 const TSCONFIG_MAP: Record<BuildMode, string> = {
   core: "./tsconfig.core.vite.json",
-  proprietary: "./tsconfig.proprietary.vite.json",
-  saas: "./tsconfig.saas.vite.json",
-  desktop: "./tsconfig.desktop.vite.json",
-  // PDF Viewer fork: our own MIT desktop layer (studio) on top of core.
   studio: "./tsconfig.studio.vite.json",
 };
 
@@ -478,23 +440,13 @@ export default defineConfig(async ({ mode, command }) => {
   // Relative to this config, not process.cwd(), so .env* load wherever vite is run from.
   const env = loadEnv(mode, import.meta.dirname, "");
 
-  // Effective mode: --mode > STIRLING_FLAVOR > ENABLE_SAAS > DISABLE_ADDITIONAL_FEATURES > proprietary.
-  const explicitMode = (VALID_MODES as readonly string[]).includes(mode) ? (mode as BuildMode) : null;
-  const flavor = (process.env.STIRLING_FLAVOR ?? "").toLowerCase();
-  const flavorMode: BuildMode | null = flavor === "core" || flavor === "proprietary" || flavor === "saas" ? flavor : null;
-  const effectiveMode: BuildMode =
-    explicitMode ??
-    flavorMode ??
-    (process.env.ENABLE_SAAS === "true"
-      ? "saas"
-      : process.env.DISABLE_ADDITIONAL_FEATURES === "true"
-        ? "core"
-        : "proprietary");
+  // The app is built with `--mode studio`; core is the same code without the studio overrides.
+  const effectiveMode: BuildMode = (VALID_MODES as readonly string[]).includes(mode) ? (mode as BuildMode) : "studio";
 
   const tsconfigProject = TSCONFIG_MAP[effectiveMode];
-  // desktop and studio are both embedded in a Tauri binary (no HTTP server,
-  // no Java backend serving fonts or proxying /api).
-  const isTauriBuild = effectiveMode === "desktop" || effectiveMode === "studio";
+  // The studio build is embedded in a Tauri binary (no HTTP server, no backend
+  // serving fonts or proxying /api).
+  const isTauriBuild = effectiveMode === "studio";
 
   // Subpath the app is served under (base becomes "/<runSubpath>/"). Empty = root.
   const runSubpath = (env.RUN_SUBPATH || "").replace(/^\/+|\/+$/g, "");
@@ -564,7 +516,6 @@ export default defineConfig(async ({ mode, command }) => {
       __DEV_WORKTREE_LABEL__: JSON.stringify(devWorktreeLabel),
     },
     plugins: [
-      ...(effectiveMode === "studio" ? [licenceGuardPlugin()] : []),
       embedpdfEnginesPlugin(),
       iconSvgr(),
       react(),
@@ -642,7 +593,6 @@ export default defineConfig(async ({ mode, command }) => {
       }),
       ...(isTauriBuild ? [] : [compressStaticCopyPlugin()]),
       prerenderOgPlugin({
-        isSaas: effectiveMode === "saas",
         precompress: !isTauriBuild,
         canonicalOrigin: env.VITE_OG_BASE_URL || "",
       }),

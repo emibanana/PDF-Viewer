@@ -1,6 +1,6 @@
 ## This repository is a fork from Stirling-PDF
 
-The Java backend, Gradle build and Docker setup have been deleted; some sections below are still upstream text, so trust the docs linked here first. Our work is in `frontend/src/editor/core/` (the editor UI; it began as upstream code and is now maintained here, with no upstream merges), `frontend/src/editor/studio/` and `frontend/src-tauri/`. Never copy code from the `desktop`, `proprietary`, `cloud`, `saas` or `processor` layers (restrictive licence).
+The Java backend, Gradle build and Docker setup have been deleted; some sections below are still upstream text, so trust the docs linked here first. Our work is in `frontend/src/editor/core/` (the editor UI; it began as upstream code and is now maintained here, with no upstream merges), `frontend/src/editor/studio/` and `frontend/src-tauri/`. The upstream `desktop`, `proprietary`, `cloud`, `saas` and `processor` layers (restrictive licence) have been deleted. Never bring code from them back, for example from the Stirling-PDF repository: rewrite what you need.
 
 Read on demand, only for the area you are touching:
 
@@ -11,7 +11,6 @@ Read on demand, only for the area you are touching:
 - Build tools and dependencies a PC may lack are installed per user under `%USERPROFILE%\tools\<name>` by a `scripts/windows/` installer and wired in through `dev-env.ps1`, which every build script dot-sources. Never ask for admin or persist PATH. Details: `docs/developer/FORK-FRONTEND-MAP.md`
 - Units: metric only (m, cm, mm, km). Never add imperial units, presets or labels; a file's imperial `/VP` scale is ignored on read. Details: `docs/developer/FORK-FRONTEND-MAP.md`
 - Publishing a release (the in-app updater downloads and runs it): the GitHub release must be published (not a draft or pre-release), its tag a plain `vX.Y.Z` that matches the app version, and it must carry an asset named `PDF-Viewer_<version>_x64_user.msi` (the per-user MSI from `build-msi.ps1 -Scope user`). Without that asset the updater falls back to opening the release page. Details and the other constraints: `docs/developer/FORK-FRONTEND-MAP.md`
-- Licence boundary: the `desktop`, `proprietary`, `cloud`, `saas` and `processor` upstream layers carry a restrictive licence and are not ours to copy from
 
 Frontend checks that matter (from `frontend/`): `npx tsc --noEmit -p tsconfig.studio.vite.json`, `npx oxlint --config oxlint.config.ts --max-warnings=0`, `npx vitest run --project core --project studio`. Keep the relevant doc above updated when you learn something the next agent would otherwise have to rediscover.
 
@@ -114,8 +113,7 @@ The frontend is organized with a clear separation of concerns:
   - **`core/data/`**: Static data (tool taxonomy, etc.)
   - **`core/services/`**: Business logic services (PDF processing, storage, etc.)
 
-- **`frontend/src/editor/desktop/`**: Desktop-specific (Tauri) code
-- **`frontend/src/editor/proprietary/`**: Proprietary/licensed features
+- **`frontend/src/editor/studio/`**: Our layer on top of core: Tauri, Windows and viewer-specific code; a file here replaces the core file at the same path
 - **`frontend/src-tauri/`**: Tauri (Rust) native desktop application code
 - **`frontend/public/`**: Static assets served directly
   - `public/locales/`: Translation JSON files
@@ -160,7 +158,7 @@ Never sleep in tests (`page.waitForTimeout`, `Thread.sleep`, etc.) - it causes f
 - **File Persistence**:
   - Uses IndexedDB for client-side file storage and caching (with thumbnails)
 - **Fail Closed**: When a credential, owner, team or scope is missing or can't be resolved, refuse or use the narrowest option (the caller's own identity or personal scope). Never substitute a broader principal's credentials (the server's, an admin's or a service account's), treat an unknown caller as trusted, or widen scope. Open access (login disabled, desktop local mode, SaaS guests, share links) must come from explicit configuration or identity, never from a null or a failed request
-- **Import Paths**: ALWAYS use `@editor/*` for imports - never use `@editor-core/*` or `@editor-proprietary/*` unless explicitly wrapping/extending a lower layer
+- **Import Paths**: ALWAYS use `@editor/*` for imports - never use `@editor-core/*` unless a studio file explicitly wraps the core file it replaces
 - **FileContext**: All file operations MUST go through FileContext - never bypass with direct File handling
 - **Memory Management**: Manual cleanup required for PDF.js documents and blob URLs - don't remove cleanup code
 - **Tool Development**: New tools should follow `useToolOperation` hook pattern (see `useCompressOperation.ts`)

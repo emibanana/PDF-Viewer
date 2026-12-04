@@ -1,14 +1,13 @@
 /**
- * Ensures `.env.local` (and mode-specific `.env.desktop.local` / `.env.saas.local`)
+ * Ensures `.env.local` (and mode-specific `.env.studio.local`)
  * files exist so developers have a place to put overrides (API keys, machine-specific
- * settings) without touching the committed `.env` / `.env.desktop` / `.env.saas` files.
+ * settings) without touching the committed `.env` / `.env.studio` files.
  *
  * Vite automatically layers these `.local` files on top of the committed ones.
  *
  * Usage:
  *   tsx scripts/setup-env.mts              # ensures .env.local
- *   tsx scripts/setup-env.mts --desktop    # also ensures .env.desktop.local
- *   tsx scripts/setup-env.mts --saas       # also ensures .env.saas.local
+ *   tsx scripts/setup-env.mts --studio     # also ensures .env.studio.local
  *
  * Why .mts (and not .ts)?
  *   This script needs `import.meta.url` to resolve paths relative to itself,
@@ -29,8 +28,7 @@ import { fileURLToPath } from "url";
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, "..");
 const args = process.argv.slice(2);
-const isDesktop = args.includes("--desktop");
-const isSaas = args.includes("--saas");
+const isStudio = args.includes("--studio");
 
 function template(parent: string): string {
   return [
@@ -52,5 +50,4 @@ function ensureLocalFile(localFile: string, parentFile: string): void {
 }
 
 ensureLocalFile(".env.local", ".env");
-if (isDesktop) ensureLocalFile(".env.desktop.local", ".env.desktop");
-if (isSaas) ensureLocalFile(".env.saas.local", ".env.saas");
+if (isStudio) ensureLocalFile(".env.studio.local", ".env.studio");

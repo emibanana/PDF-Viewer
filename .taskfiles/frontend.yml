@@ -116,8 +116,7 @@ tasks:
     desc: "Lint stylesheets for duplicate selectors"
     deps: [install]
     cmds:
-      # Covers the whole editor tree, including the portal/processor layer and
-      # public/css. Vendored CSS and build output are excluded via ignoreFiles
+      # Covers the whole editor tree and public/css. Vendored CSS and build output are excluded via ignoreFiles
       # in stylelint.config.mjs.
       - npx stylelint "{src,public}/**/*.css"
 
@@ -191,13 +190,6 @@ tasks:
       - task: typecheck:_run
         vars: { PROJECT: scripts/tsconfig.json }
 
-  typecheck:storybook:
-    desc: "Typecheck Storybook config and stories"
-    deps: [prepare]
-    cmds:
-      - task: typecheck:_run
-        vars: { PROJECT: .storybook/tsconfig.json }
-
   typecheck:all:
     desc: "Typecheck everything the app builds from"
     cmds:
@@ -231,7 +223,6 @@ tasks:
       - task: format:check
       - task: build
       - task: test
-      - task: storybook:build
 
   # ============================================================
   # Test
