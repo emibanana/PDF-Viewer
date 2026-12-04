@@ -16,7 +16,9 @@ export interface SnapSegment {
   curve: boolean;
 }
 
-export type SnapKind = "endpoint" | "intersection" | "midpoint" | "nearest";
+export type Axis = "horizontal" | "vertical";
+
+export type SnapKind ="endpoint" | "intersection" | "midpoint" | "nearest";
 
 export type SnapModes = Record<SnapKind, boolean>;
 
@@ -124,16 +126,34 @@ function closest(candidates: Candidate[]): Candidate | null {
   return best;
 }
 
+/** Where segment `s` crosses the horizontal or vertical line through `p`; null when parallel to it or short of it. */
+function crossAxis(s: SnapSegment, p: SnapPoint, axis: Axis): SnapPoint | null {
+  const horizontal = axis === "horizontal";
+  const from = horizontal ? s.a.y : s.a.x;
+  const span = horizontal ? s.b.y - s.a.y : s.b.x - s.a.x;
+  if (Math.abs(span) < 1e-9) return null;
+  const t = ((horizontal ? p.y : p.x) - from) / span;
+  if (t < 0 || t > 1) return null;
+  const x = s.a.x + (s.b.x - s.a.x) * t;
+  const y = s.a.y + (s.b.y - s.a.y) * t;
+  return horizontal ? { x, y: p.y } : { x: p.x, y };
+}
+
 /**
  * The snap point for `p` within `radius` page points. A corner or crossing beats a midpoint,
  * which beats any point along a line, so a click near a vertex lands on it rather than on the
  * line running through it. Null when nothing is in reach or every mode is off.
+ *
+ * With `axis` the result stays on the horizontal or vertical line through `p` (Shift while
+ * drawing): a feature within reach is projected onto that line, and a line the axis crosses
+ * snaps where it crosses.
  */
 export function findSnap(
   index: SnapIndex,
   p: SnapPoint,
   radius: number,
   modes: SnapModes = ALL_SNAP_MODES,
+  axis?: Axis,
 ): SnapResult | null {
   const ids = candidateIds(index, p, radius);
   if (ids.length === 0) return null;
@@ -145,9 +165,12 @@ export function findSnap(
     .filter((entry) => entry.distance <= radius);
   if (near.length === 0) return null;
 
+  const onAxis = (point: SnapPoint): SnapPoint =>
+    axis === "horizontal" ? { x: point.x, y: p.y } : axis === "vertical" ? { x: p.x, y: point.y } : point;
   const reach = (point: SnapPoint): Candidate[] => {
-    const distance = Math.hypot(point.x - p.x, point.y - p.y);
-    return distance <= radius ? [{ point, distance }] : [];
+    const landed = onAxis(point);
+    const distance = Math.hypot(landed.x - p.x, landed.y - p.y);
+    return distance <= radius && Math.hypot(point.x - p.x, point.y - p.y) <= radius ? [{ point: landed, distance }] : [];
   };
 
   if (modes.endpoint) {
@@ -178,7 +201,16 @@ export function findSnap(
   }
 
   if (modes.nearest) {
-    const best = closest(near.map(({ point, distance }) => ({ point, distance })));
+    const best = closest(
+      near.flatMap(({ segment, point, distance }) => {
+        if (!axis) return [{ point, distance }];
+        // A line the axis crosses snaps at the crossing; one running along the axis, at its nearest point.
+        const crossing = crossAxis(segment, p, axis);
+        if (crossing) return reach(crossing);
+        const parallel = Math.abs(axis === "horizontal" ? segment.b.y - segment.a.y : segment.b.x - segment.a.x) < 1e-9;
+        return parallel ? reach(point) : [];
+      }),
+    );
     if (best) return { point: best.point, kind: "nearest" };
   }
   return null;

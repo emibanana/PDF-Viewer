@@ -5,12 +5,13 @@ import { getMarkupsUiState } from "@editor/services/markups/markupsUiStore";
 import {
   buildSnapIndex,
   findSnap,
+  type Axis,
   type SnapIndex,
   type SnapKind,
   type SnapPoint,
 } from "@editor/services/markups/snapGeometry";
 import { segmentsFromOperatorList } from "@editor/services/markups/snapPaths";
-import { orthogonalFrom } from "@editor/services/markups/measureDraft";
+import { orthogonalAxis, orthogonalFrom } from "@editor/services/markups/measureDraft";
 
 /** How far from the pointer, in screen pixels, a snap point still pulls it in. */
 export const SNAP_RADIUS_PX = 12;
@@ -150,7 +151,7 @@ function freeMarker<T extends SnapPoint>(pageIndex: number, pos: T): T {
  * shows where the point landed. A page that is not read yet is read now and snaps from the
  * next event on.
  */
-export function snapPosition<T extends SnapPoint>(pageIndex: number, pos: T, bypass = false): T {
+export function snapPosition<T extends SnapPoint>(pageIndex: number, pos: T, bypass = false, axis?: Axis): T {
   const ui = getMarkupsUiState();
   if (!ui.snapEnabled || bypass) return freeMarker(pageIndex, pos);
   const index = indexes.get(pageIndex);
@@ -158,7 +159,7 @@ export function snapPosition<T extends SnapPoint>(pageIndex: number, pos: T, byp
     void loadPage(pageIndex);
     return freeMarker(pageIndex, pos);
   }
-  const hit = findSnap(index, pos, SNAP_RADIUS_PX / zoom, ui.snapModes);
+  const hit = findSnap(index, pos, SNAP_RADIUS_PX / zoom, ui.snapModes, axis);
   if (!hit) return freeMarker(pageIndex, pos);
   setSnapMarker({ pageIndex, point: hit.point, kind: hit.kind });
   return { ...pos, x: hit.point.x, y: hit.point.y };
@@ -166,8 +167,9 @@ export function snapPosition<T extends SnapPoint>(pageIndex: number, pos: T, byp
 
 /**
  * The point a pointer at `pos` stands for while drawing a line from `anchor`: Shift pulls it onto
- * the horizontal or vertical through the anchor, Alt skips snapping, otherwise it snaps. Every
- * tool that lays points (measurements, calibration) goes through this, so they behave alike.
+ * the horizontal or vertical through the anchor and snaps to what lies along that line, Alt skips
+ * snapping, otherwise it snaps. Every tool that lays points (measurements, calibration) goes
+ * through this, so they behave alike.
  */
 export function resolvePoint<T extends SnapPoint>(
   pageIndex: number,
@@ -175,7 +177,9 @@ export function resolvePoint<T extends SnapPoint>(
   anchor: SnapPoint | null,
   modifiers?: { shiftKey?: boolean; altKey?: boolean },
 ): T {
-  if (modifiers?.shiftKey && anchor) return snapPosition(pageIndex, orthogonalFrom(anchor, pos), true);
+  if (modifiers?.shiftKey && anchor) {
+    return snapPosition(pageIndex, orthogonalFrom(anchor, pos), modifiers.altKey, orthogonalAxis(anchor, pos));
+  }
   return snapPosition(pageIndex, pos, modifiers?.altKey);
 }
 

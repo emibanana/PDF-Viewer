@@ -134,7 +134,12 @@ export function draftShape(draft: MeasureDraft, scale: MeasureScale | null, prec
  * to: what Shift does while drawing.
  */
 export function orthogonalFrom<T extends MarkupPoint>(anchor: MarkupPoint, pos: T): T {
-  return Math.abs(pos.x - anchor.x) >= Math.abs(pos.y - anchor.y) ? { ...pos, y: anchor.y } : { ...pos, x: anchor.x };
+  return orthogonalAxis(anchor, pos) === "horizontal" ? { ...pos, y: anchor.y } : { ...pos, x: anchor.x };
+}
+
+/** The axis through `anchor` that Shift locks to: the one the pointer is nearer to. */
+export function orthogonalAxis(anchor: MarkupPoint, pos: MarkupPoint): "horizontal" | "vertical" {
+  return Math.abs(pos.x - anchor.x) >= Math.abs(pos.y - anchor.y) ? "horizontal" : "vertical";
 }
 
 /** Corners of the rectangle between two opposite corners, in drawing order; `square` makes the sides equal. */

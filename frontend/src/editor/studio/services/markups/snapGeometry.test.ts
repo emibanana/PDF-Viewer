@@ -40,6 +40,22 @@ describe("findSnap", () => {
     expect(findSnap(index, { x: 80, y: 4 }, 10, { ...ALL_SNAP_MODES, nearest: false })).toBeNull();
   });
 
+  it("with an axis, snaps where the axis crosses a line", () => {
+    expect(findSnap(index, { x: 53, y: 40 }, 10, ALL_SNAP_MODES, "horizontal")).toEqual({
+      point: { x: 50, y: 40 },
+      kind: "nearest",
+    });
+    expect(findSnap(index, { x: 40, y: 53 }, 10, ALL_SNAP_MODES, "vertical")).toBeNull();
+  });
+
+  it("with an axis, keeps a feature's coordinate along the axis and the pointer's across it", () => {
+    expect(findSnap(index, { x: 97, y: 3 }, 10, ALL_SNAP_MODES, "horizontal")).toEqual({
+      point: { x: 100, y: 3 },
+      kind: "endpoint",
+    });
+    expect(findSnap(index, { x: 80, y: 40 }, 10, ALL_SNAP_MODES, "horizontal")).toBeNull();
+  });
+
   it("does not treat the inside of a flattened curve as an endpoint or midpoint", () => {
     const curve: SnapSegment[] = [
       { ...line(0, 0, 10, 10), endB: false, curve: true },
