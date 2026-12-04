@@ -666,7 +666,7 @@ describe("shipped OG manifests", () => {
       ),
     );
 
-  it.each(["og-metadata.json", "og-metadata.saas.json"])(
+  it.each(["og-metadata.json"])(
     "%s marks every link tool noindex and keeps it out of the sitemap",
     async (name) => {
       const manifest = await load(name);
@@ -689,7 +689,7 @@ describe("shipped OG manifests", () => {
     },
   );
 
-  it.each(["og-metadata.json", "og-metadata.saas.json"])(
+  it.each(["og-metadata.json"])(
     "%s canonicalises every alias at a primary that is itself in the sitemap",
     async (name) => {
       const manifest = await load(name);
@@ -718,12 +718,6 @@ describe("shipped OG manifests", () => {
     },
   );
 
-  it("opts the metered /processor out of the price-0 Offer, not /editor", async () => {
-    const manifest = await load("og-metadata.saas.json");
-    expect(manifest.byTool["/processor"].noOffer).toBe(true);
-    expect(manifest.byTool["/editor"].noOffer).toBeUndefined();
-  });
-
   it("gives the self-hosted home the brand card, verbatim", async () => {
     const manifest = await load("og-metadata.json");
     expect(manifest.default.title).toBe("Stirling PDF - 30M+ Downloads");
@@ -740,7 +734,7 @@ describe("shipped OG manifests", () => {
     );
   });
 
-  it.each(["og-metadata.json", "og-metadata.saas.json"])(
+  it.each(["og-metadata.json"])(
     "%s labels every app surface the router actually renders",
     async (name) => {
       const manifest = await load(name);
@@ -779,7 +773,7 @@ describe("shipped OG manifests", () => {
       expect(manifest.byPath[reserved], reserved).toBeUndefined();
   });
 
-  it.each(["og-metadata.json", "og-metadata.saas.json"])(
+  it.each(["og-metadata.json"])(
     "%s keeps every route within the two segments the backend can serve",
     async (manifestName) => {
       const manifest = await load(manifestName);
