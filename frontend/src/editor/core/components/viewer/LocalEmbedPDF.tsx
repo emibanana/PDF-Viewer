@@ -942,7 +942,7 @@ function DocumentViewport({
         {onScrollbarWidthChange && (
           <ScrollbarWidthReporter onChange={onScrollbarWidthChange} />
         )}
-        <SinglePageView />
+        <SinglePageView documentId={documentId} />
         <Scroller
           documentId={documentId}
           renderPage={({ width, height, pageIndex }) => (

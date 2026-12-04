@@ -11,9 +11,6 @@ import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { Group } from "@mantine/core";
 import { useSidebarContext } from "@editor/contexts/SidebarContext";
 import { useDocumentMeta } from "@editor/hooks/useDocumentMeta";
-import { getToolOgImage } from "@editor/data/ogImage";
-import urlSeoOverrides from "@editor/data/urlSeoOverrides.json";
-import { useBaseUrl } from "@editor/hooks/useBaseUrl";
 import { useIsMobile, useIsTouch } from "@editor/hooks/useIsMobile";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { LogoIcon } from "@editor/components/shared/LogoIcon";
@@ -97,7 +94,7 @@ function readSwipeHintSeen(): boolean {
 type MobileView = "tools" | "workbench";
 
 export default function HomePage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const policiesEnabled = usePoliciesEnabled();
   const { sidebarRefs } = useSidebarContext();
 
@@ -487,47 +484,16 @@ export default function HomePage() {
     }
   }, [isMobile, activeMobileView, selectedTool, setLeftPanelView]);
 
-  const baseUrl = useBaseUrl();
-
-  // Update document meta when tool changes. Convert aliases (e.g. /pdf-to-word)
-  // all share the one `convert` tool, so prefer a per-URL SEO override when the
-  // path has one - this keeps the hydrated title/description matching the
-  // keyword-targeted copy that crawlers see in the prerendered HTML.
   const appName = config?.appNameNavbar || "Stirling PDF";
-  // The override copy is English-only (it mirrors the prerendered HTML), so
-  // every other locale keeps its translated tool name and description.
-  const isEnglish = (i18n.resolvedLanguage || i18n.language || "").startsWith(
-    "en",
-  );
-  const seoOverride = isEnglish
-    ? (
-        urlSeoOverrides as Record<
-          string,
-          { title: string; description: string }
-        >
-      )[location.pathname]
-    : undefined;
   const defaultDescription = t(
     "app.description",
     "A free, private PDF editor you can run on any infrastructure.",
   );
-  const metaTitle = seoOverride
-    ? `${seoOverride.title} - ${appName}`
-    : selectedTool
-      ? `${selectedTool.name} - ${appName}`
-      : appName;
-  const metaDescription =
-    seoOverride?.description || selectedTool?.description || defaultDescription;
+  const metaTitle = selectedTool ? `${selectedTool.name} - ${appName}` : appName;
+  const metaDescription = selectedTool?.description || defaultDescription;
   useDocumentMeta({
     title: metaTitle,
     description: metaDescription,
-    ogTitle: metaTitle,
-    ogDescription: metaDescription,
-    ogImage: getToolOgImage(baseUrl, selectedToolKey),
-    ogUrl:
-      seoOverride || selectedTool
-        ? `${baseUrl}${window.location.pathname}`
-        : baseUrl,
   });
 
   const mobileNavigation = (

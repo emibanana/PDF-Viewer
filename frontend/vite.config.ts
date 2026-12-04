@@ -222,9 +222,7 @@ function compressStaticCopyPlugin(): PluginOption {
       const distDir = path.resolve(__dirname, "dist");
 
       // The plugin's include list skips .wasm and viteStaticCopy output never
-      // reaches it, so the walk has to cover the rest of dist. HTML, sitemap.xml
-      // and robots.txt stay with the prerender hook, which rewrites them in a
-      // concurrent closeBundle.
+      // reaches it, so the walk has to cover the rest of dist.
       const files: string[] = [];
       const walk = async (dir: string) => {
         let entries;
@@ -260,133 +258,6 @@ function compressStaticCopyPlugin(): PluginOption {
           .filter((name) => name.endsWith(".ttf") && !keptFonts.test(name))
           .map((name) => fs.rm(path.join(fontsDir, name), { force: true })),
       );
-    },
-  };
-}
-
-// Bake per-route Open Graph / Twitter Card tags into static HTML at build time.
-//
-// The SPA sets these client-side for real browsers, but link-unfurling crawlers
-// (Slack, Facebook, X, LinkedIn, iMessage, ...) do not run JavaScript. Prerendering
-// flat per-route files (e.g. dist/compress.html) means every static host - Cloudflare
-// Pages, Docker's bundled static dir, desktop - serves correct previews with NO
-// server-side rendering. Cloudflare Pages serves `compress.html` at `/compress`
-// automatically (clean URLs), and the Spring backend serves the same file.
-//
-// Absolute URLs (best for Facebook/X) are used when the deploy origin is known:
-// VITE_OG_BASE_URL (custom domain) or CF_PAGES_URL (set automatically by Cloudflare
-// Pages). Otherwise URLs stay root-relative, which still resolves against whatever
-// origin serves the page (correct for self-hosted Docker). Indexing signals
-// (canonical, JSON-LD, sitemap) need VITE_OG_BASE_URL specifically - see below.
-// Logic lives in scripts/og-prerender.mjs so it can be unit-tested without a full build.
-function prerenderOgPlugin(options: { precompress: boolean; canonicalOrigin: string }): PluginOption {
-  const { precompress, canonicalOrigin } = options;
-  const manifestFile = "public/og-metadata.json";
-  return {
-    name: "prerender-og",
-    apply: "build" as const,
-    async closeBundle() {
-      const { prerenderOg, buildSitemap, resolveDeployBases } =
-        // oxlint-disable-next-line no-restricted-imports -- vite config runs before path aliases resolve, so a relative import is required here
-        await import("./scripts/og-prerender.mjs");
-      const deployOrigin = process.env.CF_PAGES_URL || "";
-      // Absolute deploy base for nested routes' <base href> (matches vite `base`).
-      const subpath = (process.env.RUN_SUBPATH || "").replace(/^\/+|\/+$/g, "");
-      const baseHref = subpath ? `/${subpath}/` : "/";
-      const { ogBase, canonicalBase } = resolveDeployBases({
-        canonicalOrigin,
-        deployOrigin,
-        baseHref,
-      });
-      if (!canonicalBase && ogBase) {
-        console.warn(
-          "[prerender-og] VITE_OG_BASE_URL is unset: falling back to CF_PAGES_URL " +
-            `(${ogBase}) for social-card URLs only. No canonical links, JSON-LD ` +
-            "or sitemap will be emitted - set VITE_OG_BASE_URL to the public " +
-            "origin to enable them.",
-        );
-      }
-      let manifest;
-      try {
-        manifest = JSON.parse(await fs.readFile(path.resolve(__dirname, manifestFile), "utf8"));
-      } catch {
-        console.warn(
-          `[prerender-og] ${manifestFile} missing; skipping OG prerender. ` + "Run `node scripts/generate-og-metadata.mjs`.",
-        );
-        return;
-      }
-      const distDir = path.resolve(__dirname, "dist");
-      const count = await prerenderOg({
-        distDir,
-        manifest,
-        ogBase,
-        canonicalBase,
-        baseHref,
-      });
-      console.log(
-        `[prerender-og] wrote ${count} prerendered route pages` +
-          (ogBase ? ` (absolute URLs, base=${ogBase})` : " (root-relative URLs)"),
-      );
-
-      // prerenderOg rewrote index.html, so the bundler's siblings for the
-      // original shell are stale.
-      await Promise.all(["index.html.br", "index.html.gz"].map((name) => fs.rm(path.join(distDir, name), { force: true })));
-
-      const lateFiles: string[] = [path.join(distDir, "index.html")];
-
-      // Sitemaps are an indexing instruction, so they need the canonical origin,
-      // not just any absolute one. Self-hosted and preview builds skip it.
-      const sitemap = buildSitemap(manifest, { canonicalBase });
-      if (sitemap) {
-        const sitemapPath = path.join(distDir, "sitemap.xml");
-        await fs.writeFile(sitemapPath, sitemap);
-        lateFiles.push(sitemapPath);
-        // Point robots.txt at the sitemap (best-effort; robots.txt may be absent).
-        // Static hosts only: packaged builds exclude dist/robots.txt and serve it
-        // from RobotsController, gated on system.googlevisibility.
-        const robotsPath = path.join(distDir, "robots.txt");
-        try {
-          let robots = await fs.readFile(robotsPath, "utf8");
-          if (!/^\s*Sitemap:/im.test(robots)) {
-            robots = robots.replace(/\s*$/, "\n") + `Sitemap: ${canonicalBase}/sitemap.xml\n`;
-            await fs.writeFile(robotsPath, robots);
-          }
-        } catch {
-          // no robots.txt in dist - nothing to link
-        }
-        console.log(`[prerender-og] wrote sitemap.xml (base=${canonicalBase})`);
-      }
-      // Rewritten above when the sitemap points at it.
-      const robotsPath = path.join(distDir, "robots.txt");
-      try {
-        await fs.access(robotsPath);
-        lateFiles.push(robotsPath);
-      } catch {
-        // absent
-      }
-      // These are written here, and closeBundle hooks run concurrently, so the
-      // walk in the other plugin cannot compress them reliably.
-      const walkHtml = async (dir: string) => {
-        let entries;
-        try {
-          entries = await fs.readdir(dir, { withFileTypes: true });
-        } catch {
-          return;
-        }
-        for (const entry of entries) {
-          const p = path.join(dir, entry.name);
-          if (entry.isDirectory()) await walkHtml(p);
-          else if (entry.name.endsWith(".html") && entry.name !== "index.html") lateFiles.push(p);
-        }
-      };
-      await walkHtml(distDir);
-      // The HTML, sitemap and robots.txt written above skip the other plugin's
-      // walk, so they are compressed here (desktop is embedded and compressed by
-      // Tauri). The siblings only serve static hosts: Jetty gzips the Spring
-      // responses in memory, so it never reads them.
-      if (precompress) {
-        await compressFiles(lateFiles, distDir);
-      }
     },
   };
 }
@@ -592,10 +463,6 @@ export default defineConfig(async ({ mode, command }) => {
         ],
       }),
       ...(isTauriBuild ? [] : [compressStaticCopyPlugin()]),
-      prerenderOgPlugin({
-        precompress: !isTauriBuild,
-        canonicalOrigin: env.VITE_OG_BASE_URL || "",
-      }),
     ],
     // Worker bundles are a separate Rollup pass and do NOT inherit `plugins`,
     // so without this `@editor/*` resolves in the app and fails in a worker.

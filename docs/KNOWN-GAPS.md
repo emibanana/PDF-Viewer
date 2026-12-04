@@ -13,5 +13,4 @@ What is unverified or left behind after the markup fixes and the core cleanup.
 ## Left in the tree
 - 203 Playwright `*.spec.ts` files (~52k lines) are not run by any task and have not been reviewed; many cover removed features.
 - Dead branches remain inside still-imported core files (login, onboarding, OneDrive picker, accounts, analytics). Dependencies they use (msal, posthog-js, axios) stay until those are cut.
-- `og-metadata.json` and `urlSeoOverrides.json` are stale (removed tools); the OG check reports them.
 - Stories and Storybook are gone, so there is no component playground.
