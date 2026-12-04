@@ -369,10 +369,7 @@ function TrackRowImpl({
     <section
       ref={setZoneRef}
       style={geometry.cssVars}
-      className={[
-        styles.track,
-        trackDragging ? styles.trackDragging : "",
-      ]
+      className={[styles.track, trackDragging ? styles.trackDragging : ""]
         .filter(Boolean)
         .join(" ")}
       data-track-file-id={track.fileId}

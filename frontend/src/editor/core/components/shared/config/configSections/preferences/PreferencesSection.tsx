@@ -58,18 +58,25 @@ export default function PreferencesSection({
 
   // Same condition the standalone section used: a version to report, or the
   // desktop updater. Not mounting the card is what skips the update check.
-  const showUpdates = !hideUpdateSection && hasSoftwareUpdates(config, desktopInstall);
+  const showUpdates =
+    !hideUpdateSection && hasSoftwareUpdates(config, desktopInstall);
 
   return (
     <div className="settings-section-container">
       <div className="preferences-section">
         {accountSlot}
 
-        <SettingsCard id="appearance" title={t("settings.preferences.appearance", "Appearance")}>
+        <SettingsCard
+          id="appearance"
+          title={t("settings.preferences.appearance", "Appearance")}
+        >
           <AppearanceCard />
         </SettingsCard>
 
-        <SettingsCard id="editorDefaults" title={t("settings.preferences.editorDefaults", "Editor defaults")}>
+        <SettingsCard
+          id="editorDefaults"
+          title={t("settings.preferences.editorDefaults", "Editor defaults")}
+        >
           <EditorDefaultsCard />
           {editorDefaultsSlot}
         </SettingsCard>
@@ -77,8 +84,14 @@ export default function PreferencesSection({
         <DefaultAppCard />
 
         {showUpdates && (
-          <SettingsCard id="softwareUpdates" title={t("settings.general.updates.title", "Software Updates")}>
-            <SoftwareUpdatesCard desktopInstall={desktopInstall} desktopUpdateMode={desktopUpdateMode} />
+          <SettingsCard
+            id="softwareUpdates"
+            title={t("settings.general.updates.title", "Software Updates")}
+          >
+            <SoftwareUpdatesCard
+              desktopInstall={desktopInstall}
+              desktopUpdateMode={desktopUpdateMode}
+            />
           </SettingsCard>
         )}
 

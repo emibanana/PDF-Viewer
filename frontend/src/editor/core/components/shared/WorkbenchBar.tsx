@@ -2,7 +2,13 @@ import { usePdfAccess } from "@editor/hooks/usePdfAccess";
 import { pdfAllows } from "@editor/services/pdfPermissions";
 
 import { PdfPermissionFlag } from "@embedpdf/models";
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useTranslation } from "react-i18next";
@@ -17,12 +23,21 @@ import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
 import ViewerShareButton from "@editor/components/viewer/ViewerShareButton";
 import { useSharingEnabled } from "@editor/hooks/useSharingEnabled";
 import { usePolicyFileBadges } from "@editor/hooks/usePolicyFileBadges";
-import { POLICY_IN_FLIGHT_STATUSES, usePolicyRuns } from "@editor/components/policies/policyRunStore";
-import { WorkbenchBarButtonConfig, WorkbenchBarRenderContext, WorkbenchBarSection } from "@editor/types/workbenchBar";
+import {
+  POLICY_IN_FLIGHT_STATUSES,
+  usePolicyRuns,
+} from "@editor/components/policies/policyRunStore";
+import {
+  WorkbenchBarButtonConfig,
+  WorkbenchBarRenderContext,
+  WorkbenchBarSection,
+} from "@editor/types/workbenchBar";
 import WorkbenchBarDesktopActions from "@editor/components/shared/workbenchBar/WorkbenchBarDesktopActions";
 import WorkbenchBarMobileActions from "@editor/components/shared/workbenchBar/WorkbenchBarMobileActions";
 import WorkbenchBarToolbarHandle from "@editor/components/shared/workbenchBar/WorkbenchBarToolbarHandle";
-import OverflowToolbar, { type OverflowItem } from "@editor/components/shared/workbenchBar/OverflowToolbar";
+import OverflowToolbar, {
+  type OverflowItem,
+} from "@editor/components/shared/workbenchBar/OverflowToolbar";
 import { renderWithTooltip } from "@editor/components/shared/workbenchBar/workbenchBarTooltip";
 import { WorkbenchBarActionsProps } from "@editor/components/shared/workbenchBar/types";
 import { useIsMobile, useIsPhone } from "@editor/hooks/useIsMobile";
@@ -49,11 +64,13 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   const { t } = useTranslation();
   const strip = useTitleBarStrip();
   const searchScopes = useEditorSearchScopes();
-  const { buttons, actions, allButtonsDisabled, viewFileActions } = useWorkbenchBar();
+  const { buttons, actions, allButtonsDisabled, viewFileActions } =
+    useWorkbenchBar();
   const { toolPanelMode, leftPanelView } = useToolWorkflow();
   const isCustomView = !isBaseWorkbench(currentView);
 
-  const disableForFullscreen = toolPanelMode === "fullscreen" && leftPanelView === "toolPicker";
+  const disableForFullscreen =
+    toolPanelMode === "fullscreen" && leftPanelView === "toolPicker";
   const { sharingEnabled } = useSharingEnabled();
   const viewerContext = React.useContext(ViewerContext);
   const isMobile = useIsMobile();
@@ -69,12 +86,16 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   const workbenchSave = useWorkbenchSave();
   // Block print/export while any file the export would touch is under active
   // policy enforcement.
-  const enforcingFileId = workbenchSave.targetIds.find((id) => (policyFileBadges.get(id) ?? []).some((p) => p.enforcing));
+  const enforcingFileId = workbenchSave.targetIds.find((id) =>
+    (policyFileBadges.get(id) ?? []).some((p) => p.enforcing),
+  );
   const policyEnforcing = enforcingFileId != null;
   const policyRuns = usePolicyRuns();
   const enforcingRun = policyEnforcing
     ? policyRuns.find(
-        (r) => r.fileId === enforcingFileId && (POLICY_IN_FLIGHT_STATUSES as readonly string[]).includes(r.status),
+        (r) =>
+          r.fileId === enforcingFileId &&
+          (POLICY_IN_FLIGHT_STATUSES as readonly string[]).includes(r.status),
       )
     : undefined;
   const enforcingProgress =
@@ -88,25 +109,43 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
 
   // Registered into the bar's own row rather than the tool row below it. Already
   // sorted by order when registered.
-  const barRowButtons = useMemo(() => buttons.filter((btn) => btn.section === "bar" && (btn.visible ?? true)), [buttons]);
+  const barRowButtons = useMemo(
+    () =>
+      buttons.filter((btn) => btn.section === "bar" && (btn.visible ?? true)),
+    [buttons],
+  );
 
   // Beside the view switcher rather than among the actions: what the view is showing
   // reads as part of the view, not as something to do to it.
   const barLeadButtons = useMemo(
-    () => buttons.filter((btn) => btn.section === "bar-lead" && (btn.visible ?? true)),
+    () =>
+      buttons.filter(
+        (btn) => btn.section === "bar-lead" && (btn.visible ?? true),
+      ),
     [buttons],
   );
 
   // Pinned to the tool row's edges, clear of the centred lanes.
   const rowStartButtons = useMemo(
-    () => buttons.filter((btn) => btn.section === "row-start" && (btn.visible ?? true)),
+    () =>
+      buttons.filter(
+        (btn) => btn.section === "row-start" && (btn.visible ?? true),
+      ),
     [buttons],
   );
-  const rowEndButtons = useMemo(() => buttons.filter((btn) => btn.section === "row-end" && (btn.visible ?? true)), [buttons]);
+  const rowEndButtons = useMemo(
+    () =>
+      buttons.filter(
+        (btn) => btn.section === "row-end" && (btn.visible ?? true),
+      ),
+    [buttons],
+  );
 
   const sectionsWithButtons = useMemo(() => {
     return SECTION_ORDER.map((section) => {
-      const sectionButtons = buttons.filter((btn) => (btn.section ?? "top") === section && (btn.visible ?? true));
+      const sectionButtons = buttons.filter(
+        (btn) => (btn.section ?? "top") === section && (btn.visible ?? true),
+      );
       return { section, buttons: sectionButtons };
     }).filter((entry) => entry.buttons.length > 0);
   }, [buttons]);
@@ -118,7 +157,8 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
 
   const printAccess = usePdfAccess(activeFileId);
   const canPrint =
-    pdfAllows(printAccess, PdfPermissionFlag.Print) && pdfAllows(printAccess, PdfPermissionFlag.PrintHighQuality);
+    pdfAllows(printAccess, PdfPermissionFlag.Print) &&
+    pdfAllows(printAccess, PdfPermissionFlag.PrintHighQuality);
   const printDisabledReason =
     printAccess?.encrypted && !canPrint
       ? pdfAllows(printAccess, PdfPermissionFlag.Print)
@@ -126,7 +166,10 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
             "encryptedPdfUnlock.lowQualityPrintUnsupported",
             "This PDF allows low-quality printing only, which this viewer does not support.",
           )
-        : t("encryptedPdfUnlock.printRestricted", "Printing is restricted. Verify permissions in Manage protection.")
+        : t(
+            "encryptedPdfUnlock.printRestricted",
+            "Printing is restricted. Verify permissions in Manage protection.",
+          )
       : undefined;
   const handlePrint = useCallback(() => {
     viewerContext?.printActions?.print?.();
@@ -143,7 +186,8 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
     }
   }, [currentView, viewFileActions, fileActions, closeViewerDocument]);
 
-  const actionsDisabled = totalItems === 0 || allButtonsDisabled || disableForFullscreen;
+  const actionsDisabled =
+    totalItems === 0 || allButtonsDisabled || disableForFullscreen;
 
   // Shared by the mobile overflow menu and the desktop icon cluster so the two
   // stay in step; each renders the same actions in its own shape.
@@ -164,12 +208,17 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
     onClose: handleClose,
   };
 
-  const toggleMobileTools = useCallback(() => setMobileToolsExpanded((v) => !v), []);
+  const toggleMobileTools = useCallback(
+    () => setMobileToolsExpanded((v) => !v),
+    [],
+  );
 
   const renderButton = useCallback(
     (btn: WorkbenchBarButtonConfig) => {
       const action = actions[btn.id];
-      const disabled = Boolean(btn.disabled || allButtonsDisabled || disableForFullscreen);
+      const disabled = Boolean(
+        btn.disabled || allButtonsDisabled || disableForFullscreen,
+      );
       const isActive = Boolean(btn.active);
 
       const triggerAction = () => {
@@ -190,7 +239,9 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
 
       if (!btn.icon) return null;
 
-      const ariaLabel = btn.ariaLabel || (typeof btn.tooltip === "string" ? btn.tooltip : btn.id);
+      const ariaLabel =
+        btn.ariaLabel ||
+        (typeof btn.tooltip === "string" ? btn.tooltip : btn.id);
       const buttonNode = (
         <ActionIcon
           variant={isActive ? "primary" : "quiet"}
@@ -221,7 +272,9 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
     const MIN_SEARCH_WIDTH = 320;
     const measure = () => {
       const viewsEl = bar.querySelector<HTMLElement>(".workbench-bar-views");
-      const globalsEl = bar.querySelector<HTMLElement>(".workbench-bar-globals");
+      const globalsEl = bar.querySelector<HTMLElement>(
+        ".workbench-bar-globals",
+      );
       const viewsWidth = viewsEl?.offsetWidth ?? 0;
       const globalsWidth = globalsEl?.offsetWidth ?? 0;
       const singleRowBar = bar.dataset.singleRow === "true";
@@ -229,8 +282,10 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
       // the column gaps flanking the search. The tool icons share a single row
       // but fold into their "…" menu, so only that trigger is reserved for them.
       const reserved = singleRowBar ? OVERFLOW_TRIGGER_RESERVE : 0;
-      const available = bar.clientWidth - viewsWidth - globalsWidth - reserved - 16 - 16;
-      const wrapped = available < (singleRowBar ? MIN_SEARCH_SINGLE_ROW : MIN_SEARCH_WIDTH);
+      const available =
+        bar.clientWidth - viewsWidth - globalsWidth - reserved - 16 - 16;
+      const wrapped =
+        available < (singleRowBar ? MIN_SEARCH_SINGLE_ROW : MIN_SEARCH_WIDTH);
       const compact = bar.clientWidth < COMPACT_GLOBALS_WIDTH;
       setCompactGlobals((prev) => (prev === compact ? prev : compact));
       bar.dataset.wrapped = String(wrapped);
@@ -239,10 +294,16 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
       // an unclamped value would paint the pill over the adjacent cluster.
       const slotEl = bar.querySelector<HTMLElement>(".workbench-bar-search");
       const pillEl = slotEl?.querySelector<HTMLElement>(".super-search");
-      const slack = Math.max(0, ((slotEl?.offsetWidth ?? 0) - (pillEl?.offsetWidth ?? 0)) / 2);
+      const slack = Math.max(
+        0,
+        ((slotEl?.offsetWidth ?? 0) - (pillEl?.offsetWidth ?? 0)) / 2,
+      );
       const centred = (globalsWidth - viewsWidth) / 2;
       const offset = Math.min(slack, Math.max(-slack, centred));
-      bar.style.setProperty("--workbench-bar-search-offset", wrapped ? "0px" : `${offset}px`);
+      bar.style.setProperty(
+        "--workbench-bar-search-offset",
+        wrapped ? "0px" : `${offset}px`,
+      );
     };
     const ro = new ResizeObserver(measure);
     ro.observe(bar);
@@ -290,19 +351,29 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   // element its layout can rearrange; a phone's row scrolls them as one strip.
   const lanes = (
     <>
-      {!isMobile && <div className="workbench-bar-row-start">{rowStartButtons.map(renderRowButton)}</div>}
+      {!isMobile && (
+        <div className="workbench-bar-row-start">
+          {rowStartButtons.map(renderRowButton)}
+        </div>
+      )}
       <div className="workbench-bar-center-scroll">
         {/* A phone's row scrolls, so its edge controls scroll with it. */}
         {isMobile && rowStartButtons.map(renderRowButton)}
-        {sectionsWithButtons.map(({ section, buttons: sectionButtons }, idx) => (
-          <React.Fragment key={section}>
-            {idx > 0 && <div className="workbench-bar-divider" />}
-            {sectionButtons.map(renderRowButton)}
-          </React.Fragment>
-        ))}
+        {sectionsWithButtons.map(
+          ({ section, buttons: sectionButtons }, idx) => (
+            <React.Fragment key={section}>
+              {idx > 0 && <div className="workbench-bar-divider" />}
+              {sectionButtons.map(renderRowButton)}
+            </React.Fragment>
+          ),
+        )}
         {isMobile && rowEndButtons.map(renderRowButton)}
       </div>
-      {!isMobile && !singleRow && <div className="workbench-bar-row-end">{rowEndButtons.map(renderRowButton)}</div>}
+      {!isMobile && !singleRow && (
+        <div className="workbench-bar-row-end">
+          {rowEndButtons.map(renderRowButton)}
+        </div>
+      )}
     </>
   );
 
@@ -323,13 +394,24 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   }, [singleRow, renderButton, rowStartButtons, sectionsWithButtons]);
 
   // Tool buttons - second row, only rendered when buttons exist.
-  const hasToolButtons = sectionsWithButtons.length > 0 || rowStartButtons.length > 0;
+  const hasToolButtons =
+    sectionsWithButtons.length > 0 || rowStartButtons.length > 0;
   const toolRow = singleRow ? (
-    hasToolButtons ? <OverflowToolbar className="workbench-bar-center" items={overflowItems} /> : null
-  ) : sectionsWithButtons.length > 0 || rowStartButtons.length > 0 || rowEndButtons.length > 0 ? (
-    <div className={`workbench-bar-center${isMobile && mobileToolsExpanded ? " workbench-bar-center--expanded" : ""}`}>
+    hasToolButtons ? (
+      <OverflowToolbar className="workbench-bar-center" items={overflowItems} />
+    ) : null
+  ) : sectionsWithButtons.length > 0 ||
+    rowStartButtons.length > 0 ||
+    rowEndButtons.length > 0 ? (
+    <div
+      className={`workbench-bar-center${isMobile && mobileToolsExpanded ? " workbench-bar-center--expanded" : ""}`}
+    >
       {isMobile ? lanes : <div className="workbench-bar-lanes">{lanes}</div>}
-      <WorkbenchBarToolbarHandle isMobile={isMobile} expanded={mobileToolsExpanded} onToggleExpanded={toggleMobileTools} />
+      <WorkbenchBarToolbarHandle
+        isMobile={isMobile}
+        expanded={mobileToolsExpanded}
+        onToggleExpanded={toggleMobileTools}
+      />
     </div>
   ) : null;
 
@@ -346,17 +428,28 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
           </div>
         );
       })}
-      {barRowButtons.length > 0 && <div className="workbench-bar-divider workbench-bar-globals-sep" />}
+      {barRowButtons.length > 0 && (
+        <div className="workbench-bar-divider workbench-bar-globals-sep" />
+      )}
       {/* Share (viewer only; opens the same modal as My Files "Manage sharing") */}
-      {currentView === "viewer" && sharingEnabled && <ViewerShareButton disabled={actionsDisabled} />}
+      {currentView === "viewer" && sharingEnabled && (
+        <ViewerShareButton disabled={actionsDisabled} />
+      )}
 
       {isMobile || compactGlobals ? (
         <WorkbenchBarMobileActions {...globalActionProps} />
       ) : (
-        <WorkbenchBarDesktopActions {...globalActionProps} enforcingProgress={enforcingProgress} />
+        <WorkbenchBarDesktopActions
+          {...globalActionProps}
+          enforcingProgress={enforcingProgress}
+        />
       )}
       {/* The document menu closes the row. */}
-      {singleRow && rowEndButtons.length > 0 && <div className="workbench-bar-row-end">{rowEndButtons.map(renderRowButton)}</div>}
+      {singleRow && rowEndButtons.length > 0 && (
+        <div className="workbench-bar-row-end">
+          {rowEndButtons.map(renderRowButton)}
+        </div>
+      )}
       {isPhone && (
         <>
           {/* Last in the globals, so it is the rightmost control. */}
@@ -376,7 +469,12 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
         {strip.viewsSlot && createPortal(viewsCluster, strip.viewsSlot)}
         {strip.globalsSlot && createPortal(globalsCluster, strip.globalsSlot)}
         {toolRow && (
-          <div ref={barRef} className="workbench-bar" data-wrapped="false" data-portaled="true">
+          <div
+            ref={barRef}
+            className="workbench-bar"
+            data-wrapped="false"
+            data-portaled="true"
+          >
             {toolRow}
           </div>
         )}

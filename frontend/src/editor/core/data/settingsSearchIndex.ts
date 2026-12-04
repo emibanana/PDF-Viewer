@@ -109,14 +109,26 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
     anchor: "frontendThirdPartyLicenses",
     labelKey: "settings.licenses.frontendLabel",
     labelFallback: "Frontend Licenses",
-    keywords: ["licence", "license", "attribution", "dependencies", "open source"],
+    keywords: [
+      "licence",
+      "license",
+      "attribution",
+      "dependencies",
+      "open source",
+    ],
   },
   {
     section: "about",
     anchor: "backendThirdPartyLicenses",
     labelKey: "settings.licenses.backendLabel",
     labelFallback: "Backend Licenses",
-    keywords: ["licence", "license", "attribution", "dependencies", "open source"],
+    keywords: [
+      "licence",
+      "license",
+      "attribution",
+      "dependencies",
+      "open source",
+    ],
   },
   // --- AI engine: one row per card the four folded rows became.
   {
@@ -167,7 +179,14 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
     anchor: "account",
     labelKey: "account.accountSettings",
     labelFallback: "Account",
-    keywords: ["account", "password", "username", "profile", "mfa", "two factor"],
+    keywords: [
+      "account",
+      "password",
+      "username",
+      "profile",
+      "mfa",
+      "two factor",
+    ],
   },
   {
     section: "adminGeneral",
@@ -237,7 +256,14 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
     anchor: "pdfPermissions",
     labelKey: "admin.settings.security.honorOwnerPasswords.label",
     labelFallback: "Honor PDF permissions",
-    keywords: ["pdf", "owner", "password", "permissions", "restrictions", "honorOwnerPasswords"],
+    keywords: [
+      "pdf",
+      "owner",
+      "password",
+      "permissions",
+      "restrictions",
+      "honorOwnerPasswords",
+    ],
   },
   {
     section: "adminSecurity",

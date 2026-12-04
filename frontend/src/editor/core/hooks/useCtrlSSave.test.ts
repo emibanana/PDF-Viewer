@@ -3,7 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCtrlSSave } from "@editor/hooks/useCtrlSSave";
 
 function press(init: KeyboardEventInit, target: EventTarget = document.body) {
-  const event = new KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true, cancelable: true, ...init });
+  const event = new KeyboardEvent("keydown", {
+    key: "s",
+    ctrlKey: true,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
   target.dispatchEvent(event);
   return event;
 }
@@ -38,7 +44,9 @@ describe("useCtrlSSave", () => {
 
   it("runs one more save after the current one when pressed again meanwhile", async () => {
     let release = () => {};
-    const save = vi.fn(() => new Promise<void>((resolve) => (release = resolve)));
+    const save = vi.fn(
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
     renderHook(() => useCtrlSSave(save, true));
     press({});
     await vi.advanceTimersByTimeAsync(500);

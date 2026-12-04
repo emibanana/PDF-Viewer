@@ -1,4 +1,7 @@
-import { PdfAnnotationBorderStyle, PdfAnnotationLineEnding } from "@embedpdf/models";
+import {
+  PdfAnnotationBorderStyle,
+  PdfAnnotationLineEnding,
+} from "@embedpdf/models";
 
 export type LineStyleKind = "solid" | "dashed" | "dotted";
 

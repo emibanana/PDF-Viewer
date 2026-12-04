@@ -205,9 +205,7 @@ export const useToolOperation = <TParams>(
 
   const editsInBrowser = useCallback(
     (endpoint: string | undefined) =>
-      !endpoint &&
-      config.endpoint === undefined &&
-      !!config.customProcessor,
+      !endpoint && config.endpoint === undefined && !!config.customProcessor,
     [config.customProcessor, config.endpoint],
   );
 

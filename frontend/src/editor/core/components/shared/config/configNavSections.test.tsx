@@ -19,7 +19,9 @@ function page(sections: ReturnType<typeof extendPreferences>) {
 
 describe("extendPreferences", () => {
   it("keeps what earlier layers passed when a later one adds its own", () => {
-    const base = [createPreferencesNavSection(t, { editorDefaultsSlot: "defaults" })];
+    const base = [
+      createPreferencesNavSection(t, { editorDefaultsSlot: "defaults" }),
+    ];
     const withAccount = extendPreferences(base, { accountSlot: "account" });
     const withUpdates = extendPreferences(withAccount, {
       hideUpdateSection: true,
@@ -39,7 +41,9 @@ describe("extendPreferences", () => {
       {},
       Wrapper,
     );
-    const extended = extendPreferences(wrapped, { editorDefaultsSlot: "defaults" });
+    const extended = extendPreferences(wrapped, {
+      editorDefaultsSlot: "defaults",
+    });
 
     expect(page(extended).type).toBe(Wrapper);
     expect(page(extended).props.accountSlot).toBe("account");

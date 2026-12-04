@@ -1,4 +1,10 @@
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Popover } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
@@ -26,11 +32,10 @@ const FALLBACK_WIDTH = 24;
 const TOLERANCE = 2;
 
 /** Last items fold first, so the leading controls stay put as the row narrows. */
-export function visibleCount(
-  widths: readonly number[],
-  room: number,
-): number {
-  const total = widths.reduce((sum, w) => sum + w, 0) + GAP * Math.max(0, widths.length - 1);
+export function visibleCount(widths: readonly number[], room: number): number {
+  const total =
+    widths.reduce((sum, w) => sum + w, 0) +
+    GAP * Math.max(0, widths.length - 1);
   if (total <= room + TOLERANCE) return widths.length;
   const budget = room - MORE_WIDTH - GAP;
   let used = 0;
@@ -47,7 +52,8 @@ export function visibleCount(
 function trimDividers(items: readonly OverflowItem[]): OverflowItem[] {
   const out: OverflowItem[] = [];
   for (const item of items) {
-    if (item.divider && (out.length === 0 || out[out.length - 1].divider)) continue;
+    if (item.divider && (out.length === 0 || out[out.length - 1].divider))
+      continue;
     out.push(item);
   }
   while (out.length > 0 && out[out.length - 1].divider) out.pop();
@@ -65,7 +71,10 @@ function trimDividers(items: readonly OverflowItem[]): OverflowItem[] {
  * controls that open their own portalled menus working: a click inside those
  * menus does not count as outside.
  */
-export default function OverflowToolbar({ items, className }: OverflowToolbarProps) {
+export default function OverflowToolbar({
+  items,
+  className,
+}: OverflowToolbarProps) {
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
   const widthsRef = useRef(new Map<string, number>());
@@ -76,14 +85,17 @@ export default function OverflowToolbar({ items, className }: OverflowToolbarPro
   const itemWidths = useMemo(
     () =>
       items.map((item) =>
-        item.divider ? DIVIDER_WIDTH : (widthsRef.current.get(item.id) ?? FALLBACK_WIDTH),
+        item.divider
+          ? DIVIDER_WIDTH
+          : (widthsRef.current.get(item.id) ?? FALLBACK_WIDTH),
       ),
     // measureTick is the signal that widthsRef changed.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [items, measureTick],
   );
   const naturalWidth =
-    itemWidths.reduce((sum, w) => sum + w, 0) + GAP * Math.max(0, itemWidths.length - 1);
+    itemWidths.reduce((sum, w) => sum + w, 0) +
+    GAP * Math.max(0, itemWidths.length - 1);
 
   const shown = room == null ? items.length : visibleCount(itemWidths, room);
   const visible = trimDividers(items.slice(0, shown));
@@ -95,7 +107,8 @@ export default function OverflowToolbar({ items, className }: OverflowToolbarPro
     if (!root) return undefined;
     const readRoom = () => {
       const style = getComputedStyle(root);
-      const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      const padding =
+        parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
       const next = Math.floor(root.clientWidth - padding);
       setRoom((prev) => (prev === next ? prev : next));
     };
@@ -121,24 +134,37 @@ export default function OverflowToolbar({ items, className }: OverflowToolbarPro
       if (changed) setMeasureTick((tick) => tick + 1);
     };
     const observer = new ResizeObserver(measure);
-    root.querySelectorAll("[data-overflow-id]").forEach((el) => observer.observe(el));
+    root
+      .querySelectorAll("[data-overflow-id]")
+      .forEach((el) => observer.observe(el));
     measure();
     return () => observer.disconnect();
   }, [shown, items]);
 
-  const closeAfterAction = useCallback((event: React.MouseEvent<HTMLElement>) => {
-    const button = (event.target as HTMLElement).closest("button");
-    if (button && !button.hasAttribute("aria-haspopup") && !button.hasAttribute("aria-expanded")) {
-      setOpened(false);
-    }
-  }, []);
+  const closeAfterAction = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      const button = (event.target as HTMLElement).closest("button");
+      if (
+        button &&
+        !button.hasAttribute("aria-haspopup") &&
+        !button.hasAttribute("aria-expanded")
+      ) {
+        setOpened(false);
+      }
+    },
+    [],
+  );
 
   const moreLabel = t("workbenchBar.moreActions", "More actions");
   const renderItem = (item: OverflowItem) =>
     item.divider ? (
       <div key={item.id} className="workbench-bar-divider" />
     ) : (
-      <div key={item.id} className="workbench-bar-overflow-item" data-overflow-id={item.id}>
+      <div
+        key={item.id}
+        className="workbench-bar-overflow-item"
+        data-overflow-id={item.id}
+      >
         {item.node}
       </div>
     );
@@ -146,8 +172,12 @@ export default function OverflowToolbar({ items, className }: OverflowToolbarPro
   return (
     <div
       ref={rootRef}
-      className={["workbench-bar-overflow", className].filter(Boolean).join(" ")}
-      style={{ "--overflow-natural": `${naturalWidth}px` } as React.CSSProperties}
+      className={["workbench-bar-overflow", className]
+        .filter(Boolean)
+        .join(" ")}
+      style={
+        { "--overflow-natural": `${naturalWidth}px` } as React.CSSProperties
+      }
     >
       <div className="workbench-bar-overflow-row">
         {visible.map(renderItem)}
@@ -163,7 +193,13 @@ export default function OverflowToolbar({ items, className }: OverflowToolbarPro
           >
             <Popover.Target>
               <div className="workbench-bar-overflow-more" data-overflow-more>
-                <Tooltip content={moreLabel} position="bottom" offset={6} arrow disabled={opened}>
+                <Tooltip
+                  content={moreLabel}
+                  position="bottom"
+                  offset={6}
+                  arrow
+                  disabled={opened}
+                >
                   <ActionIcon
                     variant={hiddenActive ? "primary" : "quiet"}
                     className="workbench-bar-action-icon"
@@ -178,7 +214,10 @@ export default function OverflowToolbar({ items, className }: OverflowToolbarPro
                 </Tooltip>
               </div>
             </Popover.Target>
-            <Popover.Dropdown className="workbench-bar-overflow-dropdown" onClick={closeAfterAction}>
+            <Popover.Dropdown
+              className="workbench-bar-overflow-dropdown"
+              onClick={closeAfterAction}
+            >
               <OutsideClose onClose={() => setOpened(false)} />
               {hidden.map(renderHidden)}
             </Popover.Dropdown>
@@ -208,9 +247,19 @@ function OutsideClose({ onClose }: { onClose: () => void }) {
     const handler = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null;
       if (!target) return;
-      if (ref.current?.closest(".workbench-bar-overflow-dropdown")?.contains(target)) return;
+      if (
+        ref.current
+          ?.closest(".workbench-bar-overflow-dropdown")
+          ?.contains(target)
+      )
+        return;
       if (target.closest("[data-overflow-more]")) return;
-      if (target.closest("[data-portal], .mantine-Menu-dropdown, .mantine-Popover-dropdown")) return;
+      if (
+        target.closest(
+          "[data-portal], .mantine-Menu-dropdown, .mantine-Popover-dropdown",
+        )
+      )
+        return;
       onClose();
     };
     const onKey = (event: KeyboardEvent) => {

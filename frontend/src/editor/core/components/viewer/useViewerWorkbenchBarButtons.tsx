@@ -28,9 +28,7 @@ import {
 } from "@editor/contexts/RedactionContext";
 import { useMarkupBarButtons } from "@editor/components/viewer/markups/useMarkupBarButtons";
 import { useReviewMode } from "@editor/tools/pdfTextEditor/store/reviewMode";
-import {
-  useEditOrReview,
-} from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
+import { useEditOrReview } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 
 export function useViewerWorkbenchBarButtons() {
   const { t, i18n } = useTranslation();

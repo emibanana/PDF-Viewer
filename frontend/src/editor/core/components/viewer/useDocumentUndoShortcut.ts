@@ -4,10 +4,20 @@ import type { HistoryAPI } from "@editor/components/viewer/viewerTypes";
 /** What each text field held when it took focus, or when Enter last committed it. */
 const baseline = new WeakMap<Element, string>();
 
-function isTextField(target: Element): target is HTMLInputElement | HTMLTextAreaElement {
+function isTextField(
+  target: Element,
+): target is HTMLInputElement | HTMLTextAreaElement {
   if (target instanceof HTMLTextAreaElement) return true;
   if (!(target instanceof HTMLInputElement)) return false;
-  return !["checkbox", "radio", "range", "button", "submit", "color", "file"].includes(target.type);
+  return ![
+    "checkbox",
+    "radio",
+    "range",
+    "button",
+    "submit",
+    "color",
+    "file",
+  ].includes(target.type);
 }
 
 /**
@@ -18,7 +28,8 @@ function isTextField(target: Element): target is HTMLInputElement | HTMLTextArea
  * own keys.
  */
 export function undoesDocument(target: EventTarget | null): boolean {
-  if (document.querySelector('[role="dialog"][aria-modal="true"]')) return false;
+  if (document.querySelector('[role="dialog"][aria-modal="true"]'))
+    return false;
   if (!(target instanceof Element)) return true;
   if (target instanceof HTMLElement && target.isContentEditable) return false;
   if (!isTextField(target)) return true;
@@ -30,15 +41,28 @@ export function undoesDocument(target: EventTarget | null): boolean {
  * resize, vertex edit, property change, deletion), from anywhere in the viewer. Does nothing
  * while `enabled` is false.
  */
-export function useDocumentUndoShortcut(history: RefObject<HistoryAPI | null>, enabled: boolean): void {
+export function useDocumentUndoShortcut(
+  history: RefObject<HistoryAPI | null>,
+  enabled: boolean,
+): void {
   useEffect(() => {
     if (!enabled) return undefined;
     const remember = (event: FocusEvent) => {
-      if (event.target instanceof Element && isTextField(event.target)) baseline.set(event.target, event.target.value);
+      if (event.target instanceof Element && isTextField(event.target))
+        baseline.set(event.target, event.target.value);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || !(event.ctrlKey || event.metaKey)) return;
-      if (event.key === "Enter" && event.target instanceof Element && isTextField(event.target)) {
+      if (
+        event.defaultPrevented ||
+        event.altKey ||
+        !(event.ctrlKey || event.metaKey)
+      )
+        return;
+      if (
+        event.key === "Enter" &&
+        event.target instanceof Element &&
+        isTextField(event.target)
+      ) {
         baseline.set(event.target, event.target.value);
         return;
       }

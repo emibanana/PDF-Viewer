@@ -14,9 +14,7 @@ import { useViewer } from "@editor/contexts/ViewerContext";
 import type { ZoomAPIWrapper } from "@editor/contexts/viewer/viewerBridges";
 import { useActiveDocumentId } from "@editor/components/viewer/useActiveDocumentId";
 import { useAllFiles, useFileSelection } from "@editor/contexts/FileContext";
-import {
-  useFitWidthResize,
-} from "@editor/utils/viewerZoom";
+import { useFitWidthResize } from "@editor/utils/viewerZoom";
 import { useDocumentReady } from "@editor/components/viewer/hooks/useDocumentReady";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
 import { useIsMobile } from "@editor/hooks/useIsMobile";

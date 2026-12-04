@@ -296,7 +296,6 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
     setHighlightCommentRequest(null);
   }, []);
 
-
   const toggleAnnotationsVisibility = useCallback(() => {
     setIsAnnotationsVisible((prev) => !prev);
   }, []);

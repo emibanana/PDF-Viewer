@@ -29,7 +29,10 @@ export function wheelPixels(event: WheelEvent): number {
 }
 
 /** The pointer in the viewport's padding-box pixels, the frame the zoom plugin anchors in. */
-function viewportPoint(viewport: Element, event: { clientX: number; clientY: number }): Point {
+function viewportPoint(
+  viewport: Element,
+  event: { clientX: number; clientY: number },
+): Point {
   const rect = viewport.getBoundingClientRect();
   const x = event.clientX - rect.left - viewport.clientLeft;
   const y = event.clientY - rect.top - viewport.clientTop;
@@ -67,7 +70,11 @@ function pageAnchorAt({ clientX, clientY }: Pointer): PageAnchor | null {
 }
 
 /** Scrolls so the anchored page point sits under the pointer again. */
-function pinAnchor(viewport: Element, anchor: PageAnchor, { clientX, clientY }: Pointer) {
+function pinAnchor(
+  viewport: Element,
+  anchor: PageAnchor,
+  { clientX, clientY }: Pointer,
+) {
   if (!anchor.page.isConnected) return;
   const rect = anchor.page.getBoundingClientRect();
   viewport.scrollLeft += rect.left + anchor.fx * rect.width - clientX;
@@ -125,7 +132,9 @@ export function useViewerWheelZoom(
       const dt = lastTime === 0 ? FRAME_MS : Math.min(time - lastTime, 100);
       lastTime = time;
       const settled = Math.abs(pendingLog) < SETTLE_EPSILON;
-      const log = settled ? pendingLog : pendingLog * (1 - Math.exp(-dt / SMOOTHING_MS));
+      const log = settled
+        ? pendingLog
+        : pendingLog * (1 - Math.exp(-dt / SMOOTHING_MS));
       pendingLog -= log;
       step(viewport, log);
       if (settled) pendingLog = 0;

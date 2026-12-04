@@ -15,10 +15,26 @@ describe("useMiddleButtonPan", () => {
     viewport.scrollLeft = 50;
     renderHook(() => useMiddleButtonPan());
 
-    const down = new MouseEvent("mousedown", { button: 1, buttons: 4, clientX: 100, clientY: 100, bubbles: true, cancelable: true });
+    const down = new MouseEvent("mousedown", {
+      button: 1,
+      buttons: 4,
+      clientX: 100,
+      clientY: 100,
+      bubbles: true,
+      cancelable: true,
+    });
     viewport.dispatchEvent(down);
-    window.dispatchEvent(new MouseEvent("mousemove", { buttons: 4, clientX: 90, clientY: 60, bubbles: true }));
-    window.dispatchEvent(new MouseEvent("mouseup", { button: 1, bubbles: true }));
+    window.dispatchEvent(
+      new MouseEvent("mousemove", {
+        buttons: 4,
+        clientX: 90,
+        clientY: 60,
+        bubbles: true,
+      }),
+    );
+    window.dispatchEvent(
+      new MouseEvent("mouseup", { button: 1, bubbles: true }),
+    );
 
     expect(down.defaultPrevented).toBe(true);
     expect(viewport.scrollTop).toBe(240);
@@ -29,7 +45,11 @@ describe("useMiddleButtonPan", () => {
     const outside = document.createElement("div");
     document.body.append(outside);
     renderHook(() => useMiddleButtonPan());
-    const down = new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true });
+    const down = new MouseEvent("mousedown", {
+      button: 1,
+      bubbles: true,
+      cancelable: true,
+    });
     outside.dispatchEvent(down);
     expect(down.defaultPrevented).toBe(false);
   });
@@ -42,9 +62,12 @@ describe("useMiddleButtonPan", () => {
     document.body.append(viewport);
     renderHook(() => useMiddleButtonPan());
     const seen = vi.fn();
-    for (const type of ["pointerdown", "pointermove", "pointerup"]) page.addEventListener(type, seen);
+    for (const type of ["pointerdown", "pointermove", "pointerup"])
+      page.addEventListener(type, seen);
     const fire = (type: string, init: PointerEventInit) =>
-      page.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, ...init }));
+      page.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, cancelable: true, ...init }),
+      );
 
     fire("pointerdown", { button: 1, buttons: 4 });
     fire("pointermove", { buttons: 4 });

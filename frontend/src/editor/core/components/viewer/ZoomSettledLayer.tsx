@@ -5,7 +5,10 @@ import { useDocumentState } from "@embedpdf/core/react";
 export const ZOOM_SETTLE_MS = 150;
 
 /** `scale`, but only after it has held still for `delayMs`. */
-export function useSettledScale(scale: number, delayMs: number = ZOOM_SETTLE_MS): number {
+export function useSettledScale(
+  scale: number,
+  delayMs: number = ZOOM_SETTLE_MS,
+): number {
   const [settled, setSettled] = useState(scale);
   useEffect(() => {
     if (scale === settled) return undefined;

@@ -2,13 +2,28 @@ import { ColorSwatch, Group, Select, Text } from "@mantine/core";
 import { PdfAnnotationLineEnding } from "@embedpdf/models";
 import { useTranslation } from "react-i18next";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
-import { COLOR_PRESETS, LINE_ENDING_VALUES, type LineStyleKind } from "@editor/components/annotation/shared/annotationStyle";
+import {
+  COLOR_PRESETS,
+  LINE_ENDING_VALUES,
+  type LineStyleKind,
+} from "@editor/components/annotation/shared/annotationStyle";
 
 /** One-click colours, so a common colour never needs the full picker. */
-export function ColorPresetRow({ value, onPick }: { value: string; onPick: (color: string) => void }) {
+export function ColorPresetRow({
+  value,
+  onPick,
+}: {
+  value: string;
+  onPick: (color: string) => void;
+}) {
   const { t } = useTranslation();
   return (
-    <Group gap={4} wrap="wrap" role="group" aria-label={t("annotation.colorPresets", "Preset colours")}>
+    <Group
+      gap={4}
+      wrap="wrap"
+      role="group"
+      aria-label={t("annotation.colorPresets", "Preset colours")}
+    >
       {COLOR_PRESETS.map((color) => (
         <ColorSwatch
           key={color}
@@ -22,7 +37,10 @@ export function ColorPresetRow({ value, onPick }: { value: string; onPick: (colo
           onClick={() => onPick(color)}
           style={{
             cursor: "pointer",
-            border: value.toLowerCase() === color ? "2px solid var(--c-primary)" : "1px solid var(--c-border-strong)",
+            border:
+              value.toLowerCase() === color
+                ? "2px solid var(--c-primary)"
+                : "1px solid var(--c-border-strong)",
           }}
         />
       ))}
@@ -30,7 +48,13 @@ export function ColorPresetRow({ value, onPick }: { value: string; onPick: (colo
   );
 }
 
-export function LineStyleField({ value, onChange }: { value: LineStyleKind; onChange: (style: LineStyleKind) => void }) {
+export function LineStyleField({
+  value,
+  onChange,
+}: {
+  value: LineStyleKind;
+  onChange: (style: LineStyleKind) => void;
+}) {
   const { t } = useTranslation();
   return (
     <div>
@@ -56,10 +80,22 @@ function useEndingLabels(): Record<PdfAnnotationLineEnding, string> {
   const { t } = useTranslation();
   return {
     [PdfAnnotationLineEnding.None]: t("annotation.endingNone", "None"),
-    [PdfAnnotationLineEnding.OpenArrow]: t("annotation.endingOpenArrow", "Open arrow"),
-    [PdfAnnotationLineEnding.ClosedArrow]: t("annotation.endingClosedArrow", "Closed arrow"),
-    [PdfAnnotationLineEnding.ROpenArrow]: t("annotation.endingROpenArrow", "Open arrow (reversed)"),
-    [PdfAnnotationLineEnding.RClosedArrow]: t("annotation.endingRClosedArrow", "Closed arrow (reversed)"),
+    [PdfAnnotationLineEnding.OpenArrow]: t(
+      "annotation.endingOpenArrow",
+      "Open arrow",
+    ),
+    [PdfAnnotationLineEnding.ClosedArrow]: t(
+      "annotation.endingClosedArrow",
+      "Closed arrow",
+    ),
+    [PdfAnnotationLineEnding.ROpenArrow]: t(
+      "annotation.endingROpenArrow",
+      "Open arrow (reversed)",
+    ),
+    [PdfAnnotationLineEnding.RClosedArrow]: t(
+      "annotation.endingRClosedArrow",
+      "Closed arrow (reversed)",
+    ),
     [PdfAnnotationLineEnding.Circle]: t("annotation.endingCircle", "Circle"),
     [PdfAnnotationLineEnding.Square]: t("annotation.endingSquare", "Square"),
     [PdfAnnotationLineEnding.Diamond]: t("annotation.endingDiamond", "Diamond"),
@@ -76,7 +112,10 @@ export function LineEndingFields({
 }: {
   start: PdfAnnotationLineEnding;
   end: PdfAnnotationLineEnding;
-  onChange: (endings: { start: PdfAnnotationLineEnding; end: PdfAnnotationLineEnding }) => void;
+  onChange: (endings: {
+    start: PdfAnnotationLineEnding;
+    end: PdfAnnotationLineEnding;
+  }) => void;
 }) {
   const { t } = useTranslation();
   const labels = useEndingLabels();
@@ -93,7 +132,9 @@ export function LineEndingFields({
         value={String(start)}
         allowDeselect={false}
         comboboxProps={{ withinPortal: true }}
-        onChange={(next) => next != null && onChange({ start: Number(next), end })}
+        onChange={(next) =>
+          next != null && onChange({ start: Number(next), end })
+        }
       />
       <Select
         size="xs"
@@ -102,7 +143,9 @@ export function LineEndingFields({
         value={String(end)}
         allowDeselect={false}
         comboboxProps={{ withinPortal: true }}
-        onChange={(next) => next != null && onChange({ start, end: Number(next) })}
+        onChange={(next) =>
+          next != null && onChange({ start, end: Number(next) })
+        }
       />
     </Group>
   );

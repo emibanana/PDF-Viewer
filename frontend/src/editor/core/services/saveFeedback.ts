@@ -19,7 +19,10 @@ export interface SaveFailureContext {
  * Runs `work`, showing that a save is in progress while it does. Saves started inside it (one per
  * file) share the one indicator.
  */
-export function trackSave<T>(_fileName: string, work: () => Promise<T>): Promise<T> {
+export function trackSave<T>(
+  _fileName: string,
+  work: () => Promise<T>,
+): Promise<T> {
   return work();
 }
 
@@ -30,7 +33,10 @@ export function markSaveFailed(): void {}
 export function noteSaveCancelled(): void {}
 
 /** Tells the user a save failed, and why. */
-export function reportSaveFailure(error: unknown, _context: SaveFailureContext): void {
+export function reportSaveFailure(
+  error: unknown,
+  _context: SaveFailureContext,
+): void {
   alert({
     alertType: "error",
     title: i18n.t("fileEditor.saveFailed", "Save failed"),

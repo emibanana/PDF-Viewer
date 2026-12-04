@@ -836,7 +836,10 @@ const EmbedPdfViewerContent = ({
   useViewerWheelZoom(viewerRef, zoomActions.zoomBy);
 
   const viewerKeyCommand = useViewerKeyCommand();
-  useDocumentUndoShortcut(historyApiRef, !isApplyingSignatures && !pageToolActive);
+  useDocumentUndoShortcut(
+    historyApiRef,
+    !isApplyingSignatures && !pageToolActive,
+  );
 
   // Ctrl +, - and 0 zoom the document while it has the user's attention: from
   // opening, and after a click on the pages. A click on the bars, panels or
@@ -1929,14 +1932,16 @@ const EmbedPdfViewerContent = ({
   const contentPanelWidthRem =
     !sidebarDockElement &&
     (isBookmarkSidebarVisible ||
-    isAttachmentSidebarVisible ||
-    isLayerSidebarVisible ||
+      isAttachmentSidebarVisible ||
+      isLayerSidebarVisible ||
       isCommentsSidebarVisible)
       ? 15
       : 0;
   const sidebarsMarginRem =
     contentPanelWidthRem +
-    (isThumbnailSidebarVisible && !sidebarDockElement ? THUMBNAIL_SIDEBAR_WIDTH_REM : 0);
+    (isThumbnailSidebarVisible && !sidebarDockElement
+      ? THUMBNAIL_SIDEBAR_WIDTH_REM
+      : 0);
   const rightInsetRem = pageTool?.rightInsetRem ?? 0;
   const pagesPastInset = usePagesPastInset(
     pdfContainerRef,
@@ -2045,103 +2050,105 @@ const EmbedPdfViewerContent = ({
               minWidth: 0,
             }}
           >
-          <Box
-            ref={pdfContainerRef}
-            data-viewer-pages
-            {...{ [PAGES_PAST_INSET_ATTR]: pagesPastInset || undefined }}
-            style={{
-              ["--viewer-right-inset" as string]: `${rightInsetRem}rem`,
-              position: "relative",
-              flex: 1,
-              overflow: "hidden",
-              minHeight: 0,
-              minWidth: 0,
-              marginRight: pagesRightMargin,
-              // The card in the inset tracks this box's edge; animating the margin would slide it.
-              transition: rightInsetRem ? undefined : "margin-right 0.3s ease",
-            }}
-          >
-            <LocalEmbedPDF
-              key={currentFileRootId || "no-file"}
-              shouldSkipBytes={shouldSkipBytes}
-              onPageLayout={handleViewerPageLayout}
-              onScrollbarWidthChange={setScrollbarWidth}
-              onDocumentSwapped={handleDocumentSwapped}
-              onDocumentSwapFailed={handleDocumentSwapFailed}
-              onDocumentReady={documentReady}
-              onDocumentLoadFailed={documentFailed}
-              onPasswordRequired={onPasswordRequired}
-              onRepair={previewFile ? undefined : damagedRepair?.repair}
-              repairingFileId={damagedRepair?.repairingFileId}
-              restorePending={restorePending}
-              restoreRequest={restoreRequest}
-              onRestoreEvent={handleRestoreEvent}
-              pdfRenderMode={pdfRenderMode}
-              file={effectiveFile.file}
-              url={effectiveFile.url}
-              fileName={
-                previewFile
-                  ? previewFile.name
-                  : currentFile && isStirlingFile(currentFile)
-                    ? currentFile.name
-                    : effectiveFile?.file instanceof File
-                      ? effectiveFile.file.name
-                      : undefined
-              }
-              enableAnnotations={
-                shouldEnableAnnotations && !pdfEditingLocked(pdfAccess)
-              }
-              isSignMode={selectedTool === "sign"}
-              showBakedAnnotations={isAnnotationsVisible}
-              enableRedaction={
-                shouldEnableRedaction && !pdfEditingLocked(pdfAccess)
-              }
-              enableFormFill={
-                shouldEnableFormFill && !pdfEditingLocked(pdfAccess)
-              }
-              pdfAccessPending={!pdfAccess}
-              formEditingActive={isFormFillToolActive}
-              pageLayer={
-                pageTool && pageTool.fileId === currentFileStableId
-                  ? pageTool.PageLayer
-                  : null
-              }
-              isManualRedactionMode={isManualRedactMode}
-              signatureApiRef={signatureApiRef}
-              annotationApiRef={annotationApiRef}
-              historyApiRef={historyApiRef}
-              redactionTrackerRef={
-                redactionTrackerRef as React.RefObject<RedactionPendingTrackerAPI>
-              }
-              fileId={currentFileId}
-              isCommentsSidebarVisible={isCommentsSidebarVisible}
-              onSignatureAdded={() => {
-                // Handle signature added - for debugging, enable console logs as needed
-                // Future: Handle signature completion
+            <Box
+              ref={pdfContainerRef}
+              data-viewer-pages
+              {...{ [PAGES_PAST_INSET_ATTR]: pagesPastInset || undefined }}
+              style={{
+                ["--viewer-right-inset" as string]: `${rightInsetRem}rem`,
+                position: "relative",
+                flex: 1,
+                overflow: "hidden",
+                minHeight: 0,
+                minWidth: 0,
+                marginRight: pagesRightMargin,
+                // The card in the inset tracks this box's edge; animating the margin would slide it.
+                transition: rightInsetRem
+                  ? undefined
+                  : "margin-right 0.3s ease",
               }}
-              signaturePreviews={signaturePreviews}
-              readOnlySignaturePreviews={readOnlySignaturePreviews}
-              signaturePreviewsReadOnly={signaturePreviewsReadOnly}
-              signaturePlacementMode={signaturePlacementMode}
-              signaturePlacementData={signaturePlacementData}
-              signaturePlacementType={signaturePlacementType}
-              onSignaturePreviewsChange={onSignaturePreviewsChange}
-              signatureOverlayApiRef={signatureOverlayApiRef}
-            />
-            {/* Floating save bar for form-filled PDFs (like Chrome/Firefox PDF viewers) */}
-            <FormSaveBar
-              file={currentFile ?? null}
-              isFormFillToolActive={isFormFillToolActive}
-              hidden={!!pageTool?.hidesFormNotice}
-              onApply={handleFormApply}
-            />
-            <StampPlacementOverlay
-              containerRef={pdfContainerRef}
-              isActive={isPlacementOverlayActive}
-              signatureConfig={signatureConfig}
-              signatureLineZoom={signatureLineZoom}
-            />
-          </Box>
+            >
+              <LocalEmbedPDF
+                key={currentFileRootId || "no-file"}
+                shouldSkipBytes={shouldSkipBytes}
+                onPageLayout={handleViewerPageLayout}
+                onScrollbarWidthChange={setScrollbarWidth}
+                onDocumentSwapped={handleDocumentSwapped}
+                onDocumentSwapFailed={handleDocumentSwapFailed}
+                onDocumentReady={documentReady}
+                onDocumentLoadFailed={documentFailed}
+                onPasswordRequired={onPasswordRequired}
+                onRepair={previewFile ? undefined : damagedRepair?.repair}
+                repairingFileId={damagedRepair?.repairingFileId}
+                restorePending={restorePending}
+                restoreRequest={restoreRequest}
+                onRestoreEvent={handleRestoreEvent}
+                pdfRenderMode={pdfRenderMode}
+                file={effectiveFile.file}
+                url={effectiveFile.url}
+                fileName={
+                  previewFile
+                    ? previewFile.name
+                    : currentFile && isStirlingFile(currentFile)
+                      ? currentFile.name
+                      : effectiveFile?.file instanceof File
+                        ? effectiveFile.file.name
+                        : undefined
+                }
+                enableAnnotations={
+                  shouldEnableAnnotations && !pdfEditingLocked(pdfAccess)
+                }
+                isSignMode={selectedTool === "sign"}
+                showBakedAnnotations={isAnnotationsVisible}
+                enableRedaction={
+                  shouldEnableRedaction && !pdfEditingLocked(pdfAccess)
+                }
+                enableFormFill={
+                  shouldEnableFormFill && !pdfEditingLocked(pdfAccess)
+                }
+                pdfAccessPending={!pdfAccess}
+                formEditingActive={isFormFillToolActive}
+                pageLayer={
+                  pageTool && pageTool.fileId === currentFileStableId
+                    ? pageTool.PageLayer
+                    : null
+                }
+                isManualRedactionMode={isManualRedactMode}
+                signatureApiRef={signatureApiRef}
+                annotationApiRef={annotationApiRef}
+                historyApiRef={historyApiRef}
+                redactionTrackerRef={
+                  redactionTrackerRef as React.RefObject<RedactionPendingTrackerAPI>
+                }
+                fileId={currentFileId}
+                isCommentsSidebarVisible={isCommentsSidebarVisible}
+                onSignatureAdded={() => {
+                  // Handle signature added - for debugging, enable console logs as needed
+                  // Future: Handle signature completion
+                }}
+                signaturePreviews={signaturePreviews}
+                readOnlySignaturePreviews={readOnlySignaturePreviews}
+                signaturePreviewsReadOnly={signaturePreviewsReadOnly}
+                signaturePlacementMode={signaturePlacementMode}
+                signaturePlacementData={signaturePlacementData}
+                signaturePlacementType={signaturePlacementType}
+                onSignaturePreviewsChange={onSignaturePreviewsChange}
+                signatureOverlayApiRef={signatureOverlayApiRef}
+              />
+              {/* Floating save bar for form-filled PDFs (like Chrome/Firefox PDF viewers) */}
+              <FormSaveBar
+                file={currentFile ?? null}
+                isFormFillToolActive={isFormFillToolActive}
+                hidden={!!pageTool?.hidesFormNotice}
+                onApply={handleFormApply}
+              />
+              <StampPlacementOverlay
+                containerRef={pdfContainerRef}
+                isActive={isPlacementOverlayActive}
+                signatureConfig={signatureConfig}
+                signatureLineZoom={signatureLineZoom}
+              />
+            </Box>
           </div>
           <MarkupsBottomDock />
           {pageTool?.BottomBar && <pageTool.BottomBar />}

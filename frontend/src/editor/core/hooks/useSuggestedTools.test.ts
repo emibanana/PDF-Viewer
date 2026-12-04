@@ -72,9 +72,12 @@ function setup(
   toolAvailability: ToolAvailabilityMap = {},
 ) {
   mockRecommendations.mockReturnValue({ recommendations });
-  mockNavigation.mockReturnValue({ selectedTool } as ReturnType<typeof useNavigationState>);
+  mockNavigation.mockReturnValue({ selectedTool } as ReturnType<
+    typeof useNavigationState
+  >);
   mockWorkflow.mockReturnValue({
-    getSelectedTool: (id: ToolId | null) => (id ? (REGISTRY[id] ?? null) : null),
+    getSelectedTool: (id: ToolId | null) =>
+      id ? (REGISTRY[id] ?? null) : null,
     toolAvailability,
   } as unknown as ReturnType<typeof useToolWorkflow>);
 
@@ -111,7 +114,9 @@ describe("useSuggestedTools", () => {
 
   it("breaks ties on the curated order rather than the alphabet", () => {
     // Alphabetically this is addPassword, merge, rotate, sanitize.
-    const ids = setup(tied("watermark", "addPassword", "split", "merge", "rotate", "sanitize"));
+    const ids = setup(
+      tied("watermark", "addPassword", "split", "merge", "rotate", "sanitize"),
+    );
 
     expect(ids).toEqual(["sanitize", "split", "merge", "rotate"]);
   });

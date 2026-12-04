@@ -1,18 +1,26 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 
-const useAnnotation = vi.fn(() => ({ state: { byUid: {}, pages: {} }, provides: null }));
+const useAnnotation = vi.fn(() => ({
+  state: { byUid: {}, pages: {} },
+  provides: null,
+}));
 vi.mock("@embedpdf/plugin-annotation/react", () => ({ useAnnotation }));
-vi.mock("@editor/components/viewer/useActiveDocumentId", () => ({ useActiveDocumentId: () => "doc" }));
+vi.mock("@editor/components/viewer/useActiveDocumentId", () => ({
+  useActiveDocumentId: () => "doc",
+}));
 vi.mock("@editor/contexts/ViewerContext", () => ({
   useViewer: () => ({ scrollActions: {}, requestCommentFocus: vi.fn() }),
 }));
 vi.mock("@editor/components/viewer/useAnnotationMenuHandlers", () => ({
   useAnnotationMenuHandlers: () => ({ annotationId: "a" }),
 }));
-vi.mock("@editor/components/viewer/AnnotationTypeButtons", () => ({ AnnotationTypeButtons: () => null }));
+vi.mock("@editor/components/viewer/AnnotationTypeButtons", () => ({
+  AnnotationTypeButtons: () => null,
+}));
 
-const { AnnotationSelectionMenu } = await import("@editor/components/viewer/AnnotationSelectionMenu");
+const { AnnotationSelectionMenu } =
+  await import("@editor/components/viewer/AnnotationSelectionMenu");
 
 const context = {
   type: "annotation" as const,
@@ -23,7 +31,13 @@ const context = {
 describe("AnnotationSelectionMenu", () => {
   it("does no work for an annotation that is not selected", () => {
     const onAnchor = vi.fn();
-    const { container } = render(<AnnotationSelectionMenu context={context} selected={false} onAnchor={onAnchor} />);
+    const { container } = render(
+      <AnnotationSelectionMenu
+        context={context}
+        selected={false}
+        onAnchor={onAnchor}
+      />,
+    );
     expect(container.innerHTML).toBe("");
     expect(useAnnotation).not.toHaveBeenCalled();
     expect(onAnchor).not.toHaveBeenCalled();
@@ -31,10 +45,22 @@ describe("AnnotationSelectionMenu", () => {
 
   it("clears the undo anchor when the annotation is deselected", () => {
     const onAnchor = vi.fn();
-    const view = render(<AnnotationSelectionMenu context={context} selected onAnchor={onAnchor} />);
+    const view = render(
+      <AnnotationSelectionMenu
+        context={context}
+        selected
+        onAnchor={onAnchor}
+      />,
+    );
     expect(useAnnotation).toHaveBeenCalled();
     onAnchor.mockClear();
-    view.rerender(<AnnotationSelectionMenu context={context} selected={false} onAnchor={onAnchor} />);
+    view.rerender(
+      <AnnotationSelectionMenu
+        context={context}
+        selected={false}
+        onAnchor={onAnchor}
+      />,
+    );
     expect(onAnchor).toHaveBeenCalledWith(null);
   });
 });

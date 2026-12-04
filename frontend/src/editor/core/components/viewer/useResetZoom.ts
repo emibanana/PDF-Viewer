@@ -15,7 +15,11 @@ export function useResetZoom(): {
   // Resetting returns to the zoom documents open at, as set in the View menu.
   const level = defaultZoomLevel(preferences.defaultViewerZoom);
   if (level === ZoomMode.FitPage) {
-    return { level, icon: "fit-page", label: t("viewer.resetZoomFitPage", "Reset zoom: fit to page") };
+    return {
+      level,
+      icon: "fit-page",
+      label: t("viewer.resetZoomFitPage", "Reset zoom: fit to page"),
+    };
   }
   if (level === ZoomMode.FitWidth) {
     return {

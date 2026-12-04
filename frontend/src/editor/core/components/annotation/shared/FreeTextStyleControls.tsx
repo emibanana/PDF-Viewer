@@ -62,7 +62,8 @@ export function FreeTextStyleControls({
         value={size}
         onChange={(event) => {
           const next = Number(event.currentTarget.value);
-          if (Number.isFinite(next) && next > 0) onChange({ fontSize: clamp(next) });
+          if (Number.isFinite(next) && next > 0)
+            onChange({ fontSize: clamp(next) });
         }}
       />
       <button

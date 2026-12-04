@@ -4,6 +4,8 @@
  * viewers need to read the document's measurements, so a version saved inside the app carries it
  * too and not only a file written to disk.
  */
-export async function finishViewerExport(bytes: ArrayBuffer): Promise<ArrayBuffer> {
+export async function finishViewerExport(
+  bytes: ArrayBuffer,
+): Promise<ArrayBuffer> {
   return bytes;
 }

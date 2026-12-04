@@ -4,13 +4,30 @@ import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useState } from "react";
 import type { TrackedAnnotation } from "@embedpdf/plugin-annotation";
-import { PdfAnnotationLineEnding, PdfAnnotationSubtype, type PdfAnnotationObject } from "@embedpdf/models";
+import {
+  PdfAnnotationLineEnding,
+  PdfAnnotationSubtype,
+  type PdfAnnotationObject,
+} from "@embedpdf/models";
 import type { AnnotationPatch } from "@editor/components/viewer/viewerTypes";
 import { Icon } from "@editor/ui/Icon";
-import { readLineStyle, strokeStyleFields, type LineStyleKind } from "@editor/components/annotation/shared/annotationStyle";
-import { LineEndingFields, LineStyleField } from "@editor/components/annotation/shared/AnnotationStyleFields";
+import {
+  readLineStyle,
+  strokeStyleFields,
+  type LineStyleKind,
+} from "@editor/components/annotation/shared/annotationStyle";
+import {
+  LineEndingFields,
+  LineStyleField,
+} from "@editor/components/annotation/shared/AnnotationStyleFields";
 
-export type PropertiesAnnotationType = "text" | "note" | "shape" | "ink" | "inkHighlighter" | "line";
+export type PropertiesAnnotationType =
+  | "text"
+  | "note"
+  | "shape"
+  | "ink"
+  | "inkHighlighter"
+  | "line";
 
 interface PropertiesPopoverProps {
   annotationType: PropertiesAnnotationType;
@@ -19,7 +36,12 @@ interface PropertiesPopoverProps {
   disabled?: boolean;
 }
 
-export function PropertiesPopover({ annotationType, annotation, onUpdate, disabled = false }: PropertiesPopoverProps) {
+export function PropertiesPopover({
+  annotationType,
+  annotation,
+  onUpdate,
+  disabled = false,
+}: PropertiesPopoverProps) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
 
@@ -30,10 +52,14 @@ export function PropertiesPopover({ annotationType, annotation, onUpdate, disabl
     borderWidth?: number;
     strokeWidth?: number;
     thickness?: number;
-    lineEndings?: { start: PdfAnnotationLineEnding; end: PdfAnnotationLineEnding };
+    lineEndings?: {
+      start: PdfAnnotationLineEnding;
+      end: PdfAnnotationLineEnding;
+    };
   }
 
-  const obj: (PdfAnnotationObject & AnnotationObjectProps) | undefined = annotation?.object;
+  const obj: (PdfAnnotationObject & AnnotationObjectProps) | undefined =
+    annotation?.object;
 
   // Get current values
   const fontSize = obj?.fontSize ?? 14;
@@ -122,7 +148,9 @@ export function PropertiesPopover({ annotationType, annotation, onUpdate, disabl
   );
 
   const lineStyle: LineStyleKind = obj ? readLineStyle(obj) : "solid";
-  const hasEndings = obj?.type === PdfAnnotationSubtype.LINE || obj?.type === PdfAnnotationSubtype.POLYLINE;
+  const hasEndings =
+    obj?.type === PdfAnnotationSubtype.LINE ||
+    obj?.type === PdfAnnotationSubtype.POLYLINE;
   const inkMax = annotationType === "inkHighlighter" ? 20 : 12;
 
   // A dashed or dotted line re-derives its pattern when the width changes.
@@ -160,7 +188,11 @@ export function PropertiesPopover({ annotationType, annotation, onUpdate, disabl
       {annotationType !== "inkHighlighter" && (
         <LineStyleField
           value={lineStyle}
-          onChange={(style) => onUpdate(strokeStyleFields(style, obj?.strokeWidth ?? obj?.thickness ?? 2))}
+          onChange={(style) =>
+            onUpdate(
+              strokeStyleFields(style, obj?.strokeWidth ?? obj?.thickness ?? 2),
+            )
+          }
         />
       )}
       {annotationType === "line" && hasEndings && (
@@ -196,7 +228,12 @@ export function PropertiesPopover({ annotationType, annotation, onUpdate, disabl
         />
       </div>
 
-      <LineStyleField value={lineStyle} onChange={(style) => onUpdate(strokeStyleFields(style, Math.max(strokeWidth, 1)))} />
+      <LineStyleField
+        value={lineStyle}
+        onChange={(style) =>
+          onUpdate(strokeStyleFields(style, Math.max(strokeWidth, 1)))
+        }
+      />
 
       {/* Stroke Width */}
       <div>
@@ -212,7 +249,9 @@ export function PropertiesPopover({ annotationType, annotation, onUpdate, disabl
                   borderWidth: val,
                   strokeWidth: val,
                   lineWidth: val,
-                  ...(lineStyle === "solid" ? {} : strokeStyleFields(lineStyle, Math.max(val, 1))),
+                  ...(lineStyle === "solid"
+                    ? {}
+                    : strokeStyleFields(lineStyle, Math.max(val, 1))),
                 });
               }}
               min={0}
@@ -232,7 +271,9 @@ export function PropertiesPopover({ annotationType, annotation, onUpdate, disabl
               });
             }}
           >
-            {borderVisible ? t("annotation.borderOn", "Border: On") : t("annotation.borderOff", "Border: Off")}
+            {borderVisible
+              ? t("annotation.borderOn", "Border: On")
+              : t("annotation.borderOff", "Border: Off")}
           </Button>
         </Group>
       </div>
@@ -255,9 +296,12 @@ export function PropertiesPopover({ annotationType, annotation, onUpdate, disabl
         </Tooltip>
       </Popover.Target>
       <Popover.Dropdown>
-        {(annotationType === "text" || annotationType === "note") && renderTextNoteControls()}
+        {(annotationType === "text" || annotationType === "note") &&
+          renderTextNoteControls()}
         {annotationType === "shape" && renderShapeControls()}
-        {(annotationType === "ink" || annotationType === "inkHighlighter" || annotationType === "line") &&
+        {(annotationType === "ink" ||
+          annotationType === "inkHighlighter" ||
+          annotationType === "line") &&
           renderStrokeControls()}
       </Popover.Dropdown>
     </Popover>

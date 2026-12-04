@@ -9,7 +9,10 @@ import { PlatformProviders } from "@editor/components/PlatformProviders";
 import HomePage from "@editor/pages/HomePage";
 import SettingsPage from "@editor/pages/SettingsPage";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
-import { useNavigationActions, useNavigationState } from "@editor/contexts/NavigationContext";
+import {
+  useNavigationActions,
+  useNavigationState,
+} from "@editor/contexts/NavigationContext";
 import NavigationWarningModal from "@editor/components/shared/NavigationWarningModal";
 import { QuickNavHostProvider } from "@editor/contexts/QuickNavHostContext";
 import { QuickNavRailHost } from "@editor/components/shared/quickNav/QuickNavRailHost";
@@ -53,7 +56,8 @@ function Page({ late }: { late: boolean }) {
     <>
       <Probe />
       <NavigationWarningModal />
-      {shown && (pathname.startsWith("/settings") ? <SettingsPage /> : <HomePage />)}
+      {shown &&
+        (pathname.startsWith("/settings") ? <SettingsPage /> : <HomePage />)}
     </>
   );
 }
@@ -92,12 +96,21 @@ describe("default startup view: Reader", () => {
   beforeEach(() => {
     // setImmediate stays real: React's scheduler and fake-indexeddb run on it.
     vi.useFakeTimers({
-      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+      toFake: [
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "Date",
+      ],
     });
     // The full provider tree settles asynchronously outside act().
     allowConsole.error(/not wrapped in act/);
     localStorage.clear();
-    localStorage.setItem("stirlingpdf_preferences", JSON.stringify({ defaultStartupView: "read" }));
+    localStorage.setItem(
+      "stirlingpdf_preferences",
+      JSON.stringify({ defaultStartupView: "read" }),
+    );
   });
 
   afterEach(() => {
@@ -137,7 +150,9 @@ describe("default startup view: Reader", () => {
     renderApp();
     await expectSettledInReader();
     act(() => selectTool("rotate"));
-    await vi.waitFor(() => expect(seen).toEqual({ pathname: "/rotate", readerMode: false }));
+    await vi.waitFor(() =>
+      expect(seen).toEqual({ pathname: "/rotate", readerMode: false }),
+    );
 
     act(() => setReaderMode(true));
     await expectSettledInReader();
@@ -172,14 +187,20 @@ describe("default startup view: Reader", () => {
         act(() => navigationActions.setHasUnsavedChanges(true));
       }
 
-      fireEvent.click(screen.getByRole("button", { name: /^(quickNav.)?reader$/i }));
-      await vi.waitFor(() => expect(navigation.showNavigationWarning).toBe(true));
+      fireEvent.click(
+        screen.getByRole("button", { name: /^(quickNav.)?reader$/i }),
+      );
+      await vi.waitFor(() =>
+        expect(navigation.showNavigationWarning).toBe(true),
+      );
       expect(navigation.workbench).toBe("pageEditor");
       expect(seen.readerMode).toBe(false);
 
       if (decision === "cancel") {
         fireEvent.click(screen.getByRole("button", { name: "keepWorking" }));
-        await vi.waitFor(() => expect(navigation.showNavigationWarning).toBe(false));
+        await vi.waitFor(() =>
+          expect(navigation.showNavigationWarning).toBe(false),
+        );
         expect(navigation.workbench).toBe("pageEditor");
         expect(navigation.hasUnsavedChanges).toBe(true);
       } else {

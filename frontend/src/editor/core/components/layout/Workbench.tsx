@@ -4,7 +4,10 @@ import { Icon } from "@editor/ui/Icon";
 import { Box, Loader, Center, Stack, Text } from "@mantine/core";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { useAllFiles } from "@editor/contexts/FileContext";
-import { useNavigationState, useNavigationActions } from "@editor/contexts/NavigationContext";
+import {
+  useNavigationState,
+  useNavigationActions,
+} from "@editor/contexts/NavigationContext";
 import { isBaseWorkbench } from "@editor/types/workbench";
 import { useIsMobile, useIsPhone } from "@editor/hooks/useIsMobile";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
@@ -12,7 +15,10 @@ import styles from "@editor/components/layout/Workbench.module.css";
 
 import WorkbenchBar from "@editor/components/shared/WorkbenchBar";
 import { useWorkbenchTakeover } from "@editor/components/layout/WorkbenchTakeover";
-import { useIsWorkbenchFileDragOver, useWorkbenchFileDrop } from "@editor/components/layout/useWorkbenchFileDrop";
+import {
+  useIsWorkbenchFileDragOver,
+  useWorkbenchFileDrop,
+} from "@editor/components/layout/useWorkbenchFileDrop";
 import { useViewerSplitOpen } from "@editor/components/viewer/useViewerSplitOpen";
 import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
 import { useWorkbenchSaveShortcuts } from "@editor/hooks/useWorkbenchSaveShortcuts";
@@ -25,8 +31,12 @@ import { FeedbackTag } from "@editor/components/feedback/FeedbackTag";
 // Workbench panels are loaded on demand. Viewer pulls in pdfjs-dist and the
 // full @embedpdf plugin set; PageTracks are only needed once a file
 // is open. Lazy-loading keeps all of that out of the initial bundle.
-const SigningWorkspace = lazy(() => import("@editor/components/shared/signing/SigningWorkspace"));
-const PageTracks = lazy(() => import("@editor/components/pageTracks/PageTracks"));
+const SigningWorkspace = lazy(
+  () => import("@editor/components/shared/signing/SigningWorkspace"),
+);
+const PageTracks = lazy(
+  () => import("@editor/components/pageTracks/PageTracks"),
+);
 const Viewer = lazy(() => import("@editor/components/viewer/Viewer"));
 
 // No props needed - component uses contexts directly
@@ -42,7 +52,8 @@ export default function Workbench() {
   const { workbench: currentView } = useNavigationState();
   const { actions: navActions } = useNavigationActions();
   const setCurrentView = navActions.setWorkbench;
-  const { previewFile, setPreviewFile, customWorkbenchViews, readerMode } = useToolWorkflow();
+  const { previewFile, setPreviewFile, customWorkbenchViews, readerMode } =
+    useToolWorkflow();
 
   const { handleToolSelect } = useToolWorkflow();
   // Below this width the rail, and the bell it carries, is gone.
@@ -60,23 +71,40 @@ export default function Workbench() {
   const dropHandlers = useWorkbenchFileDrop(acceptsFileDrops);
   // A split view marks the pane a drop lands in with an overlay of its own.
   const splitOpen = useViewerSplitOpen();
-  const isFileDragOver = useIsWorkbenchFileDragOver() && acceptsFileDrops && !splitOpen;
+  const isFileDragOver =
+    useIsWorkbenchFileDragOver() && acceptsFileDrops && !splitOpen;
 
   // A page tool brings its own header, and a small screen has no height to
   // spare for the viewer's as well.
   const isMobile = useIsMobile();
   const pageToolActive = useViewerPageTool() != null;
-  const pageToolOwnsTop = isMobile && pageToolActive && currentView === "viewer";
+  const pageToolOwnsTop =
+    isMobile && pageToolActive && currentView === "viewer";
 
   // The WorkbenchBar carries file-scoped actions, so it only shows once a file
   // is open or a custom view supplies content; otherwise the search floats.
-  const activeCustomView = customWorkbenchViews.find((v) => v.workbenchId === currentView);
-  const topControlsAvailable = currentView !== "signing" && !activeCustomView?.hideTopControls && !pageToolOwnsTop;
-  const hasWorkbenchContent = hasFiles || fileIds.length > 0 || !isBaseWorkbench(currentView) || currentView === "signing";
+  const activeCustomView = customWorkbenchViews.find(
+    (v) => v.workbenchId === currentView,
+  );
+  const topControlsAvailable =
+    currentView !== "signing" &&
+    !activeCustomView?.hideTopControls &&
+    !pageToolOwnsTop;
+  const hasWorkbenchContent =
+    hasFiles ||
+    fileIds.length > 0 ||
+    !isBaseWorkbench(currentView) ||
+    currentView === "signing";
   // Reading hides the bar; the rail's Reader entry is the way back. A takeover hides
   // the switcher and search too: both navigate away from a flow that must finish.
-  const showWorkbenchBar = topControlsAvailable && hasWorkbenchContent && !readerMode && !takeover;
-  const showFloatingSearch = topControlsAvailable && !hasWorkbenchContent && !readerMode && !takeover && !strip.enabled;
+  const showWorkbenchBar =
+    topControlsAvailable && hasWorkbenchContent && !readerMode && !takeover;
+  const showFloatingSearch =
+    topControlsAvailable &&
+    !hasWorkbenchContent &&
+    !readerMode &&
+    !takeover &&
+    !strip.enabled;
 
   const handlePreviewClose = () => {
     setPreviewFile(null);
@@ -98,7 +126,9 @@ export default function Workbench() {
     // Check if we're showing a custom workbench first
     // Custom workbenches may not require files in FileContext (e.g., sign request workbench)
     if (!isBaseWorkbench(currentView)) {
-      const customView = customWorkbenchViews.find((view) => view.workbenchId === currentView && view.data != null);
+      const customView = customWorkbenchViews.find(
+        (view) => view.workbenchId === currentView && view.data != null,
+      );
       if (customView) {
         const CustomComponent = customView.component;
         return <CustomComponent data={customView.data} />;
@@ -127,7 +157,9 @@ export default function Workbench() {
 
     switch (currentView) {
       case "viewer":
-        return <Viewer previewFile={previewFile} onClose={handlePreviewClose} />;
+        return (
+          <Viewer previewFile={previewFile} onClose={handlePreviewClose} />
+        );
 
       case "pageEditor":
         return <PageTracks />;
@@ -149,7 +181,10 @@ export default function Workbench() {
           <span className={styles.fileDropOverlayIcon}>
             <Icon name="file-up" size="2.5rem" />
           </span>
-          {t("workbench.dropOverlay", "Drop files to add them to the workbench")}
+          {t(
+            "workbench.dropOverlay",
+            "Drop files to add them to the workbench",
+          )}
         </div>
       )}
       {/* Phone only: above that the rail carries the bell, and here no bar does. */}

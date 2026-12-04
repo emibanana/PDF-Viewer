@@ -22,10 +22,18 @@ describe("getStartupNavigationAction", () => {
   });
 
   it("does not force navigation for pdfTextEditor or multiTool", () => {
-    expect(getStartupNavigationAction(0, 1, "pdfTextEditor", "viewer")).toBeNull();
-    expect(getStartupNavigationAction(0, 3, "pdfTextEditor", "viewer")).toBeNull();
-    expect(getStartupNavigationAction(0, 1, "multiTool", "pageEditor")).toBeNull();
-    expect(getStartupNavigationAction(0, 3, "multiTool", "pageEditor")).toBeNull();
+    expect(
+      getStartupNavigationAction(0, 1, "pdfTextEditor", "viewer"),
+    ).toBeNull();
+    expect(
+      getStartupNavigationAction(0, 3, "pdfTextEditor", "viewer"),
+    ).toBeNull();
+    expect(
+      getStartupNavigationAction(0, 1, "multiTool", "pageEditor"),
+    ).toBeNull();
+    expect(
+      getStartupNavigationAction(0, 3, "multiTool", "pageEditor"),
+    ).toBeNull();
   });
 
   it("does not navigate when file count decreases", () => {

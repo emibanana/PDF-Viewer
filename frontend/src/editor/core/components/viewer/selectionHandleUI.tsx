@@ -9,7 +9,11 @@ const EDGE = "#2b2b2b";
 type HandleRenderProps = { style: CSSProperties } & Record<string, unknown>;
 
 function sharp(
-  { backgroundColor: _bg, style, ...rest }: HandleRenderProps & { backgroundColor?: string },
+  {
+    backgroundColor: _bg,
+    style,
+    ...rest
+  }: HandleRenderProps & { backgroundColor?: string },
   fill: string,
   round: boolean,
 ) {
@@ -31,7 +35,12 @@ function sharp(
 
 /** Small, crisp handles and a thin dashed outline, the way Bluebeam draws a selected markup. */
 export const selectionHandleUI = {
-  selectionOutline: { color: OUTLINE_BLUE, style: "dashed", width: 1, offset: 3 },
+  selectionOutline: {
+    color: OUTLINE_BLUE,
+    style: "dashed",
+    width: 1,
+    offset: 3,
+  },
   resizeUI: {
     size: HANDLE_SIZE,
     color: FILL_BLUE,

@@ -181,8 +181,6 @@
 
 /* ---- Brand: one header row tall, so it lines up with the sidebar's wordmark ---- */
 
-
-
 /* The "on" state: a solid block with the glyph knocked out, hover owning the tints. */
 .quick-nav-rail-item[aria-current="true"],
 .quick-nav-rail-item[aria-current="true"]:hover,

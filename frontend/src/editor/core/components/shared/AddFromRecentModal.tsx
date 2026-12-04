@@ -19,7 +19,14 @@ interface AddFromRecentModalProps {
 }
 
 /** Picks any number of library files to add to the workbench in one go. */
-export function AddFromRecentModal({ opened, onClose, stubs, openIds, unavailableIds, onAdd }: AddFromRecentModalProps) {
+export function AddFromRecentModal({
+  opened,
+  onClose,
+  stubs,
+  openIds,
+  unavailableIds,
+  onAdd,
+}: AddFromRecentModalProps) {
   const { t } = useTranslation();
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
   const [adding, setAdding] = useState(false);
@@ -29,7 +36,9 @@ export function AddFromRecentModal({ opened, onClose, stubs, openIds, unavailabl
   }, [opened]);
 
   const isDisabled = (stub: StirlingFileStub) =>
-    openIds.has(stub.id) || stub.dataUnavailable === true || unavailableIds.has(stub.id);
+    openIds.has(stub.id) ||
+    stub.dataUnavailable === true ||
+    unavailableIds.has(stub.id);
 
   const pickable = useMemo(
     () => stubs.filter((s) => !isDisabled(s)),
@@ -76,10 +85,18 @@ export function AddFromRecentModal({ opened, onClose, stubs, openIds, unavailabl
             })}
           </Text>
           <Group gap="xs">
-            <Button size="sm" variant="secondary" onClick={() => setPicked(new Set(pickable.map((s) => s.id)))}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setPicked(new Set(pickable.map((s) => s.id)))}
+            >
               {t("pageEdit.selectAll", "Select All")}
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => setPicked(new Set())}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setPicked(new Set())}
+            >
               {t("pageEdit.deselectAll", "Select None")}
             </Button>
           </Group>
@@ -100,7 +117,11 @@ export function AddFromRecentModal({ opened, onClose, stubs, openIds, unavailabl
                     checked={picked.has(stub.id)}
                     disabled={disabled}
                     onChange={() => toggle(stub.id)}
-                    label={<span className={privateContentClassName}>{stub.name}</span>}
+                    label={
+                      <span className={privateContentClassName}>
+                        {stub.name}
+                      </span>
+                    }
                     description={
                       disabled
                         ? openIds.has(stub.id)
@@ -108,11 +129,14 @@ export function AddFromRecentModal({ opened, onClose, stubs, openIds, unavailabl
                           : t("fileSidebar.fileItem.dataLost", "Data lost")
                         : [
                             stub.lastModified
-                              ? new Date(stub.lastModified).toLocaleDateString(undefined, {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                })
+                              ? new Date(stub.lastModified).toLocaleDateString(
+                                  undefined,
+                                  {
+                                    month: "short",
+                                    day: "numeric",
+                                    year: "numeric",
+                                  },
+                                )
                               : "",
                             stub.size ? formatFileSize(stub.size) : "",
                           ]
@@ -131,7 +155,11 @@ export function AddFromRecentModal({ opened, onClose, stubs, openIds, unavailabl
           <Button variant="secondary" onClick={onClose}>
             {t("fileSidebar.rename.cancel", "Cancel")}
           </Button>
-          <Button onClick={() => void confirm()} loading={adding} disabled={picked.size === 0}>
+          <Button
+            onClick={() => void confirm()}
+            loading={adding}
+            disabled={picked.size === 0}
+          >
             {t("fileSidebar.recentPicker.add", "Add")}
           </Button>
         </Group>

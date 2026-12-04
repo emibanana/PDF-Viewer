@@ -55,7 +55,12 @@ const NavigationWarningModal = () => {
     })();
     // finishAndNavigate reads the latest pending navigation through a ref.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [showNavigationWarning, hasUnsavedChanges, pendingNavigation, commitsItself]);
+  }, [
+    showNavigationWarning,
+    hasUnsavedChanges,
+    pendingNavigation,
+    commitsItself,
+  ]);
 
   const handleKeepWorking = () => {
     if (savingRef.current) return;

@@ -8,7 +8,9 @@ let frames: FrameRequestCallback[] = [];
 beforeEach(() => {
   now = 0;
   frames = [];
-  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) =>
+    frames.push(cb),
+  );
   vi.stubGlobal("cancelAnimationFrame", () => {});
 });
 
@@ -25,7 +27,10 @@ function settle() {
 }
 
 const totalFactor = (zoomBy: { mock: { calls: unknown[][] } }) =>
-  zoomBy.mock.calls.reduce((product, [factor]) => product * (factor as number), 1);
+  zoomBy.mock.calls.reduce(
+    (product, [factor]) => product * (factor as number),
+    1,
+  );
 
 function setup() {
   const root = document.createElement("div");
@@ -57,7 +62,12 @@ describe("useViewerWheelZoom", () => {
   test("zooms about the pointer, a notch at a time by the button step", () => {
     const { zoomBy, wheel, cleanup } = setup();
 
-    const event = wheel({ ctrlKey: true, deltaY: -100, clientX: 400, clientY: 250 });
+    const event = wheel({
+      ctrlKey: true,
+      deltaY: -100,
+      clientX: 400,
+      clientY: 250,
+    });
 
     expect(event.defaultPrevented).toBe(true);
     expect(zoomBy).not.toHaveBeenCalled();

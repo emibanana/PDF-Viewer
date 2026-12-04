@@ -64,7 +64,16 @@ function SettledStampImage({
       });
     };
     // `annotation` is a fresh object per render; id and size are what change the bitmap.
-  }, [annotationCapability, documentId, pageIndex, renderScale, unrotated, annotation.id, width, height]);
+  }, [
+    annotationCapability,
+    documentId,
+    pageIndex,
+    renderScale,
+    unrotated,
+    annotation.id,
+    width,
+    height,
+  ]);
 
   // The previous blob is released only after the image has switched to the new one.
   useEffect(
@@ -89,7 +98,14 @@ export const SETTLED_STAMP_RENDERER: BoxedAnnotationRenderer = {
   id: "stamp",
   matches: (annotation) => annotation.type === PdfAnnotationSubtype.STAMP,
   matchesPreview: (preview) => preview.type === PdfAnnotationSubtype.STAMP,
-  render: ({ annotation, isSelected, documentId, pageIndex, scale, onClick }) => (
+  render: ({
+    annotation,
+    isSelected,
+    documentId,
+    pageIndex,
+    scale,
+    onClick,
+  }) => (
     <div
       style={{
         position: "absolute",
@@ -114,7 +130,7 @@ export const SETTLED_STAMP_RENDERER: BoxedAnnotationRenderer = {
       ghostUrl: string;
       pageRotation: number;
     };
-    const rotationDeg = (((4 - pageRotation) % 4) * 90) || 0;
+    const rotationDeg = ((4 - pageRotation) % 4) * 90 || 0;
     return (
       <img
         src={ghostUrl}

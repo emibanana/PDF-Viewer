@@ -163,190 +163,179 @@ export function ThumbnailSidebar({
   };
 
   const panel = visible ? (
-        <Box
-          className={dockElement ? "sidebar-base sidebar-base--docked" : "sidebar-base"}
-          style={
-            dockElement
-              ? undefined
-              : {
-                  position: "fixed",
-                  right: `${rightOffsetRem}rem`,
-                  top: 0,
-                  bottom: 0,
-                  width: `${THUMBNAIL_SIDEBAR_WIDTH_REM}rem`,
-                  zIndex: 998,
-                }
-          }
+    <Box
+      className={
+        dockElement ? "sidebar-base sidebar-base--docked" : "sidebar-base"
+      }
+      style={
+        dockElement
+          ? undefined
+          : {
+              position: "fixed",
+              right: `${rightOffsetRem}rem`,
+              top: 0,
+              bottom: 0,
+              width: `${THUMBNAIL_SIDEBAR_WIDTH_REM}rem`,
+              zIndex: 998,
+            }
+      }
+    >
+      <div className="sidebar-base__header">
+        <div className="sidebar-base__header-title">
+          <span className="sidebar-base__header-icon">
+            <Icon name="list" size={20} />
+          </span>
+          <Text fw={600} size="sm" tt="uppercase" lts={0.5} style={{ flex: 1 }}>
+            {t("viewer.thumbnails.title", "Pages")}
+          </Text>
+        </div>
+        <ActionIcon
+          variant="tertiary"
+          accent="neutral"
+          size="sm"
+          onClick={onToggle}
+          aria-label={t(
+            "viewer.thumbnails.closeSidebar",
+            "Close thumbnails sidebar",
+          )}
+          title={t(
+            "viewer.thumbnails.closeSidebar",
+            "Close thumbnails sidebar",
+          )}
         >
-          <div className="sidebar-base__header">
-            <div className="sidebar-base__header-title">
-              <span className="sidebar-base__header-icon">
-                <Icon name="list" size={20} />
-              </span>
-              <Text
-                fw={600}
-                size="sm"
-                tt="uppercase"
-                lts={0.5}
-                style={{ flex: 1 }}
-              >
-                {t("viewer.thumbnails.title", "Pages")}
-              </Text>
-            </div>
-            <ActionIcon
-              variant="tertiary"
-              accent="neutral"
-              size="sm"
-              onClick={onToggle}
-              aria-label={t(
-                "viewer.thumbnails.closeSidebar",
-                "Close thumbnails sidebar",
-              )}
-              title={t(
-                "viewer.thumbnails.closeSidebar",
-                "Close thumbnails sidebar",
-              )}
-            >
-              <Icon name="x" size="1.1rem" />
-            </ActionIcon>
-          </div>
-          {/* Thumbnails Container */}
-          <ScrollArea style={{ flex: 1 }}>
-            <Box p="sm">
-              <div
+          <Icon name="x" size="1.1rem" />
+        </ActionIcon>
+      </div>
+      {/* Thumbnails Container */}
+      <ScrollArea style={{ flex: 1 }}>
+        <Box p="sm">
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+            }}
+          >
+            {Array.from({ length: scrollState.totalPages }, (_, pageIndex) => (
+              <Box
+                key={pageIndex}
+                role="button"
+                tabIndex={0}
+                aria-current={
+                  scrollState.currentPage === pageIndex + 1 ? "page" : undefined
+                }
+                onClick={() => handlePageClick(pageIndex)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handlePageClick(pageIndex);
+                  }
+                }}
                 style={{
+                  cursor: "pointer",
+                  borderRadius: "8px",
+                  padding: "8px",
+                  backgroundColor:
+                    scrollState.currentPage === pageIndex + 1
+                      ? "var(--color-primary-100)"
+                      : "transparent",
+                  border:
+                    scrollState.currentPage === pageIndex + 1
+                      ? "2px solid var(--color-primary-500)"
+                      : "2px solid transparent",
+                  transition: "all 0.2s ease",
                   display: "flex",
                   flexDirection: "column",
-                  gap: "12px",
+                  alignItems: "center",
+                  gap: "8px",
+                }}
+                onMouseEnter={(e) => {
+                  if (scrollState.currentPage !== pageIndex + 1) {
+                    e.currentTarget.style.backgroundColor = "var(--c-hover)";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (scrollState.currentPage !== pageIndex + 1) {
+                    e.currentTarget.style.backgroundColor = "transparent";
+                  }
                 }}
               >
-                {Array.from(
-                  { length: scrollState.totalPages },
-                  (_, pageIndex) => (
-                    <Box
-                      key={pageIndex}
-                      role="button"
-                      tabIndex={0}
-                      aria-current={
-                        scrollState.currentPage === pageIndex + 1
-                          ? "page"
-                          : undefined
-                      }
-                      onClick={() => handlePageClick(pageIndex)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          handlePageClick(pageIndex);
-                        }
-                      }}
-                      style={{
-                        cursor: "pointer",
-                        borderRadius: "8px",
-                        padding: "8px",
-                        backgroundColor:
-                          scrollState.currentPage === pageIndex + 1
-                            ? "var(--color-primary-100)"
-                            : "transparent",
-                        border:
-                          scrollState.currentPage === pageIndex + 1
-                            ? "2px solid var(--color-primary-500)"
-                            : "2px solid transparent",
-                        transition: "all 0.2s ease",
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        gap: "8px",
-                      }}
-                      onMouseEnter={(e) => {
-                        if (scrollState.currentPage !== pageIndex + 1) {
-                          e.currentTarget.style.backgroundColor =
-                            "var(--c-hover)";
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (scrollState.currentPage !== pageIndex + 1) {
-                          e.currentTarget.style.backgroundColor = "transparent";
-                        }
-                      }}
-                    >
-                      {/* Thumbnail Image */}
-                      {thumbnails[pageIndex] &&
-                      thumbnails[pageIndex] !== "error" ? (
-                        <PrivateContent>
-                          <img
-                            src={thumbnails[pageIndex]}
-                            alt={t(
-                              "viewer.thumbnails.thumbnailAlt",
-                              "Page {{page}} thumbnail",
-                              { page: pageIndex + 1 },
-                            )}
-                            style={{
-                              maxWidth: "100%",
-                              height: "auto",
-                              borderRadius: "4px",
-                              boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
-                              border: "1px solid var(--c-border-subtle)",
-                            }}
-                          />
-                        </PrivateContent>
-                      ) : thumbnails[pageIndex] === "error" ? (
-                        <div
-                          style={{
-                            width: "100%",
-                            aspectRatio: "11.5 / 15",
-                            backgroundColor: "var(--color-red-50)",
-                            border: "1px solid var(--color-red-200)",
-                            borderRadius: "4px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            color: "var(--color-red-500)",
-                            fontSize: "12px",
-                          }}
-                        >
-                          {t("viewer.thumbnails.failed", "Failed")}
-                        </div>
-                      ) : (
-                        <div
-                          style={{
-                            width: "100%",
-                            aspectRatio: "11.5 / 15",
-                            backgroundColor: "var(--c-surface-sunken)",
-                            border: "1px solid var(--c-border-subtle)",
-                            borderRadius: "4px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            color: "var(--c-text-subtle)",
-                            fontSize: "12px",
-                          }}
-                        >
-                          {t("loading", "Loading...")}
-                        </div>
+                {/* Thumbnail Image */}
+                {thumbnails[pageIndex] && thumbnails[pageIndex] !== "error" ? (
+                  <PrivateContent>
+                    <img
+                      src={thumbnails[pageIndex]}
+                      alt={t(
+                        "viewer.thumbnails.thumbnailAlt",
+                        "Page {{page}} thumbnail",
+                        { page: pageIndex + 1 },
                       )}
-
-                      {/* Page Number */}
-                      <div
-                        style={{
-                          fontSize: "12px",
-                          fontWeight: 500,
-                          color:
-                            scrollState.currentPage === pageIndex + 1
-                              ? "var(--c-accent-fg, var(--c-primary))"
-                              : "var(--c-text-subtle)",
-                        }}
-                      >
-                        {t("viewer.thumbnails.pageNumber", "Page {{page}}", {
-                          page: pageIndex + 1,
-                        })}
-                      </div>
-                    </Box>
-                  ),
+                      style={{
+                        maxWidth: "100%",
+                        height: "auto",
+                        borderRadius: "4px",
+                        boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+                        border: "1px solid var(--c-border-subtle)",
+                      }}
+                    />
+                  </PrivateContent>
+                ) : thumbnails[pageIndex] === "error" ? (
+                  <div
+                    style={{
+                      width: "100%",
+                      aspectRatio: "11.5 / 15",
+                      backgroundColor: "var(--color-red-50)",
+                      border: "1px solid var(--color-red-200)",
+                      borderRadius: "4px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "var(--color-red-500)",
+                      fontSize: "12px",
+                    }}
+                  >
+                    {t("viewer.thumbnails.failed", "Failed")}
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      width: "100%",
+                      aspectRatio: "11.5 / 15",
+                      backgroundColor: "var(--c-surface-sunken)",
+                      border: "1px solid var(--c-border-subtle)",
+                      borderRadius: "4px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "var(--c-text-subtle)",
+                      fontSize: "12px",
+                    }}
+                  >
+                    {t("loading", "Loading...")}
+                  </div>
                 )}
-              </div>
-            </Box>
-          </ScrollArea>
+
+                {/* Page Number */}
+                <div
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: 500,
+                    color:
+                      scrollState.currentPage === pageIndex + 1
+                        ? "var(--c-accent-fg, var(--c-primary))"
+                        : "var(--c-text-subtle)",
+                  }}
+                >
+                  {t("viewer.thumbnails.pageNumber", "Page {{page}}", {
+                    page: pageIndex + 1,
+                  })}
+                </div>
+              </Box>
+            ))}
+          </div>
         </Box>
+      </ScrollArea>
+    </Box>
   ) : null;
   return dockElement && panel ? createPortal(panel, dockElement) : panel;
 }

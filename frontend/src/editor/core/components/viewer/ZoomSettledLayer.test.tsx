@@ -6,7 +6,8 @@ vi.mock("@embedpdf/core/react", () => ({
   useDocumentState: () => ({ ...documentState }),
 }));
 
-const { ZoomSettledLayer, ZOOM_SETTLE_MS } = await import("@editor/components/viewer/ZoomSettledLayer");
+const { ZoomSettledLayer, ZOOM_SETTLE_MS } =
+  await import("@editor/components/viewer/ZoomSettledLayer");
 
 function renderLayer() {
   const scales: number[] = [];
@@ -29,7 +30,8 @@ function renderLayer() {
       </ZoomSettledLayer>,
     );
   };
-  const layer = () => view.container.querySelector<HTMLElement>("[data-annotation-layer]")!;
+  const layer = () =>
+    view.container.querySelector<HTMLElement>("[data-annotation-layer]")!;
   return { scales, zoomTo, layer };
 }
 

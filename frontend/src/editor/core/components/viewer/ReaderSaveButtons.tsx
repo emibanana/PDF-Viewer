@@ -39,7 +39,9 @@ export function ReaderSaveButtons({
         >
           <span className="workbench-bar-unsaved-anchor">
             <Icon name={saveButton.icon ?? "save"} size={18} />
-            {saveButton.unsaved && <span className="workbench-bar-unsaved-dot" />}
+            {saveButton.unsaved && (
+              <span className="workbench-bar-unsaved-dot" />
+            )}
           </span>
         </ActionIcon>
       </Tooltip>

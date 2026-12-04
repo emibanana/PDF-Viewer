@@ -141,7 +141,11 @@ vi.mock("@editor/services/fileStorage", () => ({
   onRecordUnreadable: () => () => {},
 }));
 
-function stub(id: string, name: string, thumbnailUrl: string): StirlingFileStub {
+function stub(
+  id: string,
+  name: string,
+  thumbnailUrl: string,
+): StirlingFileStub {
   return {
     id: id as FileId,
     name,
@@ -193,6 +197,8 @@ describe("FileSidebar", () => {
       expect(after[handler], handler).toBe(before[handler]);
 
     act(() => before.onSaveToCloud?.(before.fileId));
-    expect(sidebar.uploadTarget?.map((file) => file.name)).toEqual(["renamed.pdf"]);
+    expect(sidebar.uploadTarget?.map((file) => file.name)).toEqual([
+      "renamed.pdf",
+    ]);
   });
 });

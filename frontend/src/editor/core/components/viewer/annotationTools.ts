@@ -1,4 +1,7 @@
-import type { AnnotationCapability, AnnotationTool } from "@embedpdf/plugin-annotation";
+import type {
+  AnnotationCapability,
+  AnnotationTool,
+} from "@embedpdf/plugin-annotation";
 import { PdfAnnotationSubtype, PdfStandardFont } from "@embedpdf/models";
 import type { PdfAnnotationObject } from "@embedpdf/models";
 import { clickToClickLineHandler } from "@editor/components/viewer/clickToClickLineHandler";
@@ -39,7 +42,9 @@ type LooseAnnotationTool = {
  * viewer's own tools are added. An annotation matching no tool keeps the
  * plugin's bitmap default.
  */
-function useVectorAppearance(annotationApi: Pick<AnnotationCapability, "getTools" | "addTool">): void {
+function useVectorAppearance(
+  annotationApi: Pick<AnnotationCapability, "getTools" | "addTool">,
+): void {
   for (const tool of annotationApi.getTools()) {
     if (tool.behavior?.useAppearanceStream === false) continue;
     annotationApi.addTool({
@@ -50,7 +55,9 @@ function useVectorAppearance(annotationApi: Pick<AnnotationCapability, "getTools
 }
 
 /** Adds the viewer's annotation tools to the plugin, skipping any it already has. */
-export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability, "getTool" | "getTools" | "addTool">): void {
+export function registerAnnotationTools(
+  annotationApi: Pick<AnnotationCapability, "getTool" | "getTools" | "addTool">,
+): void {
   const ensureTool = (tool: LooseAnnotationTool) => {
     const existing = annotationApi.getTool?.(tool.id);
     if (!existing) {
@@ -66,7 +73,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
       cursor: "text",
       textSelection: true,
     },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.HIGHLIGHT ? 10 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.HIGHLIGHT ? 10 : 0,
     defaults: {
       type: PdfAnnotationSubtype.HIGHLIGHT,
       strokeColor: "#ffd54f",
@@ -87,7 +95,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
       cursor: "text",
       textSelection: true,
     },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.UNDERLINE ? 10 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.UNDERLINE ? 10 : 0,
     defaults: {
       type: PdfAnnotationSubtype.UNDERLINE,
       strokeColor: "#ffb300",
@@ -108,7 +117,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
       cursor: "text",
       textSelection: true,
     },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.STRIKEOUT ? 10 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.STRIKEOUT ? 10 : 0,
     defaults: {
       type: PdfAnnotationSubtype.STRIKEOUT,
       strokeColor: "#e53935",
@@ -129,7 +139,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
       cursor: "text",
       textSelection: true,
     },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.SQUIGGLY ? 10 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.SQUIGGLY ? 10 : 0,
     defaults: {
       type: PdfAnnotationSubtype.SQUIGGLY,
       strokeColor: "#00acc1",
@@ -146,7 +157,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     id: "ink",
     name: "Pen",
     interaction: { exclusive: true, cursor: "crosshair" },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.INK ? 10 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.INK ? 10 : 0,
     defaults: {
       type: PdfAnnotationSubtype.INK,
       strokeColor: "#1f2933",
@@ -167,7 +179,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     name: "Ink Highlighter",
     interaction: { exclusive: true, cursor: "crosshair" },
     matchScore: (annotation: PdfAnnotationObject) =>
-      annotation.type === PdfAnnotationSubtype.INK && (annotation.strokeColor === "#ffd54f" || annotation.color === "#ffd54f")
+      annotation.type === PdfAnnotationSubtype.INK &&
+      (annotation.strokeColor === "#ffd54f" || annotation.color === "#ffd54f")
         ? 8
         : 0,
     defaults: {
@@ -189,7 +202,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     id: "square",
     name: "Square",
     interaction: { exclusive: true, cursor: "crosshair" },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.SQUARE ? 10 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.SQUARE ? 10 : 0,
     defaults: {
       type: PdfAnnotationSubtype.SQUARE,
       color: "transparent", // fill color
@@ -213,7 +227,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     id: "circle",
     name: "Circle",
     interaction: { exclusive: true, cursor: "crosshair" },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.CIRCLE ? 10 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.CIRCLE ? 10 : 0,
     defaults: {
       type: PdfAnnotationSubtype.CIRCLE,
       color: "transparent", // fill color
@@ -237,7 +252,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     id: "line",
     name: "Line",
     interaction: { exclusive: true, cursor: "crosshair" },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.LINE ? 10 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.LINE ? 10 : 0,
     defaults: {
       type: PdfAnnotationSubtype.LINE,
       color: "#1565c0",
@@ -268,7 +284,10 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
         endStyle?: string;
         lineEndingStyles?: { end?: string };
       };
-      return ann.endStyle === "ClosedArrow" || ann.lineEndingStyles?.end === "ClosedArrow" ? 9 : 0;
+      return ann.endStyle === "ClosedArrow" ||
+        ann.lineEndingStyles?.end === "ClosedArrow"
+        ? 9
+        : 0;
     },
     defaults: {
       type: PdfAnnotationSubtype.LINE,
@@ -294,7 +313,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     id: "polyline",
     name: "Polyline",
     interaction: { exclusive: true, cursor: "crosshair" },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.POLYLINE ? 10 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.POLYLINE ? 10 : 0,
     defaults: {
       type: PdfAnnotationSubtype.POLYLINE,
       color: "#1565c0",
@@ -315,7 +335,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     id: "polygon",
     name: "Polygon",
     interaction: { exclusive: true, cursor: "crosshair" },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.POLYGON ? 10 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.POLYGON ? 10 : 0,
     defaults: {
       type: PdfAnnotationSubtype.POLYGON,
       color: "transparent", // fill color
@@ -342,7 +363,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
       cursor: "text",
       isRotatable: false,
     },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.FREETEXT ? 10 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.FREETEXT ? 10 : 0,
     defaults: {
       type: PdfAnnotationSubtype.FREETEXT,
       textColor: "#111111",
@@ -373,7 +395,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
       cursor: "pointer",
       isRotatable: false,
     },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.FREETEXT ? 8 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.FREETEXT ? 8 : 0,
     defaults: {
       type: PdfAnnotationSubtype.FREETEXT,
       textColor: "#1b1b1b",
@@ -400,7 +423,8 @@ export function registerAnnotationTools(annotationApi: Pick<AnnotationCapability
     id: "stamp",
     name: "Image Stamp",
     interaction: { exclusive: false, cursor: "copy" },
-    matchScore: (annotation: PdfAnnotationObject) => (annotation.type === PdfAnnotationSubtype.STAMP ? 5 : 0),
+    matchScore: (annotation: PdfAnnotationObject) =>
+      annotation.type === PdfAnnotationSubtype.STAMP ? 5 : 0,
     defaults: {
       type: PdfAnnotationSubtype.STAMP,
     },

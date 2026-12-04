@@ -1,6 +1,9 @@
 import { PdfAnnotationSubtype, PdfErrorCode, Task } from "@embedpdf/models";
 import type { PdfAnnotationObject, PdfErrorReason } from "@embedpdf/models";
-import type { AnnotationCapability, AnnotationTool } from "@embedpdf/plugin-annotation";
+import type {
+  AnnotationCapability,
+  AnnotationTool,
+} from "@embedpdf/plugin-annotation";
 
 /**
  * Stops the annotation plugin from rasterising appearance streams it will not draw, and from
@@ -31,17 +34,27 @@ const VECTOR_RENDERER_SUBTYPES: ReadonlySet<PdfAnnotationSubtype> = new Set([
 
 type AppearanceOptions = { scaleFactor?: number; dpr?: number } | undefined;
 type AppearanceTask = Task<Record<string, unknown>, PdfErrorReason>;
-type GetPageAppearances = (pageIndex: number, options?: AppearanceOptions, documentId?: string) => AppearanceTask;
+type GetPageAppearances = (
+  pageIndex: number,
+  options?: AppearanceOptions,
+  documentId?: string,
+) => AppearanceTask;
 
 /** The plugin instance: `getPageAppearances` is what its capability and page layer call. */
 export interface AppearanceHost {
   getPageAppearances: GetPageAppearances;
 }
 
-export type AppearanceLookup = Pick<AnnotationCapability, "forDocument" | "findToolForAnnotation"> &
+export type AppearanceLookup = Pick<
+  AnnotationCapability,
+  "forDocument" | "findToolForAnnotation"
+> &
   Partial<Pick<AnnotationCapability, "getTools">>;
 
-export function annotationNeedsAppearance(annotation: PdfAnnotationObject, tool: AnnotationTool | null): boolean {
+export function annotationNeedsAppearance(
+  annotation: PdfAnnotationObject,
+  tool: AnnotationTool | null,
+): boolean {
   const toolFlag = tool?.behavior?.useAppearanceStream;
   if (toolFlag !== undefined) return toolFlag;
   return !VECTOR_RENDERER_SUBTYPES.has(annotation.type);
@@ -51,13 +64,23 @@ export function annotationNeedsAppearance(annotation: PdfAnnotationObject, tool:
  * False only when the page's annotations are known and every one of them draws as a vector.
  * A page the plugin has not loaded yet counts as needing appearances, as the engine would.
  */
-export function pageNeedsAppearances(lookup: AppearanceLookup, documentId: string, pageIndex: number): boolean {
+export function pageNeedsAppearances(
+  lookup: AppearanceLookup,
+  documentId: string,
+  pageIndex: number,
+): boolean {
   const state = lookup.forDocument(documentId).getState();
   const uids = state.pages[pageIndex];
   if (!uids) return true;
   return uids.some((uid) => {
     const annotation = state.byUid[uid]?.object;
-    return !!annotation && annotationNeedsAppearance(annotation, lookup.findToolForAnnotation(annotation));
+    return (
+      !!annotation &&
+      annotationNeedsAppearance(
+        annotation,
+        lookup.findToolForAnnotation(annotation),
+      )
+    );
   });
 }
 
@@ -98,7 +121,10 @@ export function installAppearanceGate(
   lookup: AppearanceLookup,
   settleMs: number = APPEARANCE_SETTLE_MS,
 ): () => void {
-  const ownBefore = Object.prototype.hasOwnProperty.call(host, "getPageAppearances");
+  const ownBefore = Object.prototype.hasOwnProperty.call(
+    host,
+    "getPageAppearances",
+  );
   const previous = host.getPageAppearances;
   const original: GetPageAppearances = previous.bind(host);
   const pages = new Map<string, PageEntry>();
@@ -112,13 +138,25 @@ export function installAppearanceGate(
     const tools = lookup.getTools?.();
     const key = `${documentId}:${pageIndex}`;
     const hit = needs.get(key);
-    if (hit && hit.uids === uids && hit.byUid === state.byUid && hit.tools === tools) return hit.value;
+    if (
+      hit &&
+      hit.uids === uids &&
+      hit.byUid === state.byUid &&
+      hit.tools === tools
+    )
+      return hit.value;
     const value = pageNeedsAppearances(lookup, documentId, pageIndex);
     needs.set(key, { uids, byUid: state.byUid, tools, value });
     return value;
   };
 
-  const run = (entry: PageEntry, out: AppearanceTask, pageIndex: number, options: AppearanceOptions, documentId: string) => {
+  const run = (
+    entry: PageEntry,
+    out: AppearanceTask,
+    pageIndex: number,
+    options: AppearanceOptions,
+    documentId: string,
+  ) => {
     const task = original(pageIndex, options, documentId);
     entry.inFlight = task;
     task.wait(
@@ -153,7 +191,9 @@ export function installAppearanceGate(
 
     const out: AppearanceTask = new Task();
     const current = entry;
-    const firstOrSameScale = current.renderedScale === null || current.renderedScale === scaleKey(options);
+    const firstOrSameScale =
+      current.renderedScale === null ||
+      current.renderedScale === scaleKey(options);
     if (firstOrSameScale) {
       run(current, out, pageIndex, options, documentId);
     } else {

@@ -8,7 +8,8 @@ function fakeApi(initial: Record<string, unknown>[] = []) {
   );
   return {
     tools,
-    getTool: (id: string) => tools.get(id) as unknown as AnnotationTool | undefined,
+    getTool: (id: string) =>
+      tools.get(id) as unknown as AnnotationTool | undefined,
     getTools: () => [...tools.values()] as unknown as AnnotationTool[],
     addTool: (tool: AnnotationTool) => {
       tools.set(tool.id, tool);
@@ -26,9 +27,15 @@ describe("registerAnnotationTools", () => {
 
     expect(api.tools.size).toBeGreaterThan(10);
     for (const tool of api.tools.values()) {
-      expect((tool.behavior as { useAppearanceStream?: boolean }).useAppearanceStream).toBe(false);
+      expect(
+        (tool.behavior as { useAppearanceStream?: boolean })
+          .useAppearanceStream,
+      ).toBe(false);
     }
-    expect((api.tools.get("caret")!.behavior as { selectAfterCreate: boolean }).selectAfterCreate).toBe(true);
+    expect(
+      (api.tools.get("caret")!.behavior as { selectAfterCreate: boolean })
+        .selectAfterCreate,
+    ).toBe(true);
   });
 
   it("places text boxes and notes upright on a rotated page", () => {
@@ -36,7 +43,10 @@ describe("registerAnnotationTools", () => {
     registerAnnotationTools(api);
 
     for (const id of ["text", "note"]) {
-      expect((api.tools.get(id)!.behavior as { insertUpright?: boolean }).insertUpright).toBe(true);
+      expect(
+        (api.tools.get(id)!.behavior as { insertUpright?: boolean })
+          .insertUpright,
+      ).toBe(true);
     }
   });
 });

@@ -1,4 +1,13 @@
-import { Fragment, useCallback, useLayoutEffect, useRef, useState, type ReactNode, type ReactElement, type Ref } from "react";
+import {
+  Fragment,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type ReactElement,
+  type Ref,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { Dropdown } from "@editor/ui/Dropdown";
@@ -79,9 +88,13 @@ export function RailButton({
         aria-pressed={pressed}
         aria-current={current ? "true" : undefined}
         aria-label={label}
-        aria-haspopup={popupRole ?? (expanded === undefined ? undefined : "dialog")}
+        aria-haspopup={
+          popupRole ?? (expanded === undefined ? undefined : "dialog")
+        }
         aria-expanded={expanded}
-        aria-controls={popupControls ?? (expanded === undefined ? undefined : controls)}
+        aria-controls={
+          popupControls ?? (expanded === undefined ? undefined : controls)
+        }
         // aria-disabled, not `disabled`: stays focusable, so its tooltip is reachable.
         aria-disabled={disabled || undefined}
         data-testid={testId}
@@ -90,7 +103,11 @@ export function RailButton({
       >
         {icon}
         {badge !== undefined && badge > 0 && (
-          <span className="quick-nav-rail-badge" data-tone={badgeTone} aria-hidden="true">
+          <span
+            className="quick-nav-rail-badge"
+            data-tone={badgeTone}
+            aria-hidden="true"
+          >
             {badgeMax !== null && badge > badgeMax ? `${badgeMax}+` : badge}
           </span>
         )}
@@ -116,14 +133,17 @@ function useOverflowedIds(
     const flow = flowRef.current;
     const nav = navRef.current;
     if (!main || !flow || !nav) return;
-    const items = Array.from(flow.querySelectorAll<HTMLElement>("[data-rail-entry]"));
+    const items = Array.from(
+      flow.querySelectorAll<HTMLElement>("[data-rail-entry]"),
+    );
     const first = items[0];
     if (!first) {
       setHiddenKey("");
       return;
     }
     const moreSlot = nav.querySelector<HTMLElement>(".quick-nav-rail-more");
-    const gap = parseFloat(getComputedStyle(flow.firstElementChild ?? flow).rowGap) || 0;
+    const gap =
+      parseFloat(getComputedStyle(flow.firstElementChild ?? flow).rowGap) || 0;
     const slotHeight = first.offsetHeight + gap;
     // The slot is only in the layout while something overflows.
     const available = main.clientHeight + (moreSlot ? slotHeight : 0);
@@ -158,20 +178,34 @@ export function QuickNavRailBase({ groups, footer }: QuickNavRailBaseProps) {
   const mainRef = useRef<HTMLDivElement | null>(null);
   const flowRef = useRef<HTMLDivElement | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
-  const entryKey = populated.map((group) => group.map((e) => e.id).join(",")).join("|");
+  const entryKey = populated
+    .map((group) => group.map((e) => e.id).join(","))
+    .join("|");
   const hidden = useOverflowedIds(navRef, mainRef, flowRef, entryKey);
-  const overflowed = hidden ? populated.flat().filter((entry) => hidden.has(entry.id)) : [];
+  const overflowed = hidden
+    ? populated.flat().filter((entry) => hidden.has(entry.id))
+    : [];
   const wrapOpen = overflowed.some((entry) => entry.expanded);
 
   return (
-    <nav ref={navRef} className="quick-nav-rail" aria-label={t("quickNav.landmark", "Quick navigation")}>
+    <nav
+      ref={navRef}
+      className="quick-nav-rail"
+      aria-label={t("quickNav.landmark", "Quick navigation")}
+    >
       <div ref={mainRef} className="quick-nav-rail-main">
         <div ref={flowRef} className="quick-nav-rail-flow">
           {populated.map((group, index) => {
-            const groupHidden = hidden !== null && group.every((entry) => hidden.has(entry.id));
+            const groupHidden =
+              hidden !== null && group.every((entry) => hidden.has(entry.id));
             return (
               <div className="quick-nav-rail-group" key={group[0].id}>
-                {index > 0 && <hr className="quick-nav-rail-divider" data-clipped={groupHidden || undefined} />}
+                {index > 0 && (
+                  <hr
+                    className="quick-nav-rail-divider"
+                    data-clipped={groupHidden || undefined}
+                  />
+                )}
                 {group.map((entry) => {
                   const clipped = hidden?.has(entry.id) ?? false;
                   return (
@@ -183,7 +217,11 @@ export function QuickNavRailBase({ groups, footer }: QuickNavRailBaseProps) {
                         inert={clipped}
                       >
                         {/* A clipped entry's popup would anchor to a hidden button; the overflow menu hosts it instead. */}
-                        {entry.wrap && !clipped ? entry.wrap(<RailButton {...entry} />) : <RailButton {...entry} />}
+                        {entry.wrap && !clipped ? (
+                          entry.wrap(<RailButton {...entry} />)
+                        ) : (
+                          <RailButton {...entry} />
+                        )}
                       </div>
                     </Fragment>
                   );
@@ -204,7 +242,12 @@ export function QuickNavRailBase({ groups, footer }: QuickNavRailBaseProps) {
             }}
             align="start"
           >
-            <Tooltip content={t("quickNav.more", "More")} position="right" arrow disabled={moreOpen}>
+            <Tooltip
+              content={t("quickNav.more", "More")}
+              position="right"
+              arrow
+              disabled={moreOpen}
+            >
               <span className="quick-nav-rail-more-target">
                 <Dropdown.Trigger popupRole="dialog">
                   <button
@@ -234,7 +277,11 @@ export function QuickNavRailBase({ groups, footer }: QuickNavRailBaseProps) {
                         entry.onClick();
                       };
                   const button = <RailButton {...entry} onClick={select} />;
-                  return <Fragment key={entry.id}>{entry.wrap ? entry.wrap(button) : button}</Fragment>;
+                  return (
+                    <Fragment key={entry.id}>
+                      {entry.wrap ? entry.wrap(button) : button}
+                    </Fragment>
+                  );
                 })}
               </div>
             </Dropdown.Menu>

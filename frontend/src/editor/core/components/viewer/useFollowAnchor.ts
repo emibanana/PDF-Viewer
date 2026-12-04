@@ -25,7 +25,10 @@ export function placeFloatingMenu(
   const centre = anchor.left + anchor.width / 2;
   const minLeft = EDGE + half;
   const maxLeft = viewport.width - EDGE - half;
-  const left = minLeft > maxLeft ? viewport.width / 2 : Math.min(Math.max(centre, minLeft), maxLeft);
+  const left =
+    minLeft > maxLeft
+      ? viewport.width / 2
+      : Math.min(Math.max(centre, minLeft), maxLeft);
   const rawTop = above ? anchor.top - GAP : anchor.bottom + GAP;
   const top = above
     ? Math.max(rawTop, EDGE + menu.height)

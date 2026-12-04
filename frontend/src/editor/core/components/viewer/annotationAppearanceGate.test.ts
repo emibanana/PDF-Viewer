@@ -11,7 +11,10 @@ import {
 
 type Map = Record<string, unknown>;
 
-function annotation(id: string, type: PdfAnnotationSubtype): PdfAnnotationObject {
+function annotation(
+  id: string,
+  type: PdfAnnotationSubtype,
+): PdfAnnotationObject {
   return { id, type, pageIndex: 0 } as unknown as PdfAnnotationObject;
 }
 
@@ -38,11 +41,19 @@ function host() {
     pending.push(task);
     return task;
   });
-  return { host: { getPageAppearances } as AppearanceHost, getPageAppearances, pending };
+  return {
+    host: { getPageAppearances } as AppearanceHost,
+    getPageAppearances,
+    pending,
+  };
 }
 
-const vector = { behavior: { useAppearanceStream: false } } as Partial<AnnotationTool>;
-const bitmap = { behavior: { useAppearanceStream: true } } as Partial<AnnotationTool>;
+const vector = {
+  behavior: { useAppearanceStream: false },
+} as Partial<AnnotationTool>;
+const bitmap = {
+  behavior: { useAppearanceStream: true },
+} as Partial<AnnotationTool>;
 
 function settle<T>(task: Task<T, PdfErrorReason>) {
   const seen = { resolved: undefined as T | undefined, failed: false };
@@ -66,12 +77,23 @@ describe("installAppearanceGate", () => {
     installAppearanceGate(
       h,
       lookup(
-        { 0: [annotation("a", PdfAnnotationSubtype.POLYGON), annotation("b", PdfAnnotationSubtype.POLYLINE)] },
+        {
+          0: [
+            annotation("a", PdfAnnotationSubtype.POLYGON),
+            annotation("b", PdfAnnotationSubtype.POLYLINE),
+          ],
+        },
         () => vector,
       ),
     );
     for (let step = 0; step < 30; step++) {
-      const seen = settle(h.getPageAppearances(0, { scaleFactor: 1 + step * 0.1, dpr: 1.5 }, "doc"));
+      const seen = settle(
+        h.getPageAppearances(
+          0,
+          { scaleFactor: 1 + step * 0.1, dpr: 1.5 },
+          "doc",
+        ),
+      );
       expect(seen.resolved).toEqual({});
     }
     vi.advanceTimersByTime(APPEARANCE_SETTLE_MS * 2);
@@ -84,7 +106,10 @@ describe("installAppearanceGate", () => {
       h,
       lookup(
         {
-          0: [annotation("s", PdfAnnotationSubtype.STAMP), annotation("l", PdfAnnotationSubtype.LINK)],
+          0: [
+            annotation("s", PdfAnnotationSubtype.STAMP),
+            annotation("l", PdfAnnotationSubtype.LINK),
+          ],
           1: [annotation("c", PdfAnnotationSubtype.CARET)],
         },
         () => null,
@@ -110,24 +135,41 @@ describe("installAppearanceGate", () => {
     const { host: h, getPageAppearances, pending } = host();
     installAppearanceGate(
       h,
-      lookup({ 0: [annotation("c", PdfAnnotationSubtype.POLYGON)] }, () => bitmap),
+      lookup(
+        { 0: [annotation("c", PdfAnnotationSubtype.POLYGON)] },
+        () => bitmap,
+      ),
     );
 
-    const first = settle(h.getPageAppearances(0, { scaleFactor: 1, dpr: 1 }, "doc"));
+    const first = settle(
+      h.getPageAppearances(0, { scaleFactor: 1, dpr: 1 }, "doc"),
+    );
     expect(getPageAppearances).toHaveBeenCalledTimes(1);
     pending[0].resolve({ c: "at 1" });
     expect(first.resolved).toEqual({ c: "at 1" });
 
     const superseded = [];
     for (let step = 1; step <= 20; step++) {
-      superseded.push(settle(h.getPageAppearances(0, { scaleFactor: 1 + step * 0.15, dpr: 1 }, "doc")));
+      superseded.push(
+        settle(
+          h.getPageAppearances(
+            0,
+            { scaleFactor: 1 + step * 0.15, dpr: 1 },
+            "doc",
+          ),
+        ),
+      );
       vi.advanceTimersByTime(16);
     }
     expect(getPageAppearances).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(APPEARANCE_SETTLE_MS);
     expect(getPageAppearances).toHaveBeenCalledTimes(2);
-    expect(getPageAppearances).toHaveBeenLastCalledWith(0, { scaleFactor: 4, dpr: 1 }, "doc");
+    expect(getPageAppearances).toHaveBeenLastCalledWith(
+      0,
+      { scaleFactor: 4, dpr: 1 },
+      "doc",
+    );
     pending[1].resolve({ c: "at 4" });
 
     expect(superseded.at(-1)!.resolved).toEqual({ c: "at 4" });
@@ -141,7 +183,10 @@ describe("installAppearanceGate", () => {
     const { host: h, getPageAppearances, pending } = host();
     installAppearanceGate(
       h,
-      lookup({ 0: [annotation("c", PdfAnnotationSubtype.POLYGON)] }, () => bitmap),
+      lookup(
+        { 0: [annotation("c", PdfAnnotationSubtype.POLYGON)] },
+        () => bitmap,
+      ),
     );
     pending.length = 0;
     h.getPageAppearances(0, { scaleFactor: 1 }, "doc");
@@ -163,7 +208,10 @@ describe("installAppearanceGate", () => {
     const { host: h, getPageAppearances, pending } = host();
     installAppearanceGate(
       h,
-      lookup({ 0: [annotation("c", PdfAnnotationSubtype.POLYGON)] }, () => bitmap),
+      lookup(
+        { 0: [annotation("c", PdfAnnotationSubtype.POLYGON)] },
+        () => bitmap,
+      ),
     );
     h.getPageAppearances(0, { scaleFactor: 2 }, "doc");
     pending[0].resolve({});
@@ -188,7 +236,8 @@ describe("installAppearanceGate", () => {
       getTools: () => tools,
     } as unknown as AppearanceLookup);
 
-    for (let step = 0; step < 20; step++) h.getPageAppearances(0, { scaleFactor: 1 + step / 10 }, "doc");
+    for (let step = 0; step < 20; step++)
+      h.getPageAppearances(0, { scaleFactor: 1 + step / 10 }, "doc");
     expect(findToolForAnnotation).toHaveBeenCalledTimes(2);
 
     state.byUid = { ...state.byUid };

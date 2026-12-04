@@ -30,7 +30,8 @@ function saver(targets: SaveTarget[]): SaveStoredFile {
   const targetFor = (s: StirlingFileStub) => targets.find((t) => t.handles(s));
   return {
     targetFor,
-    isUnsaved: (s) => targetFor(s)?.isUnsaved(s) ?? Boolean(s.isDirty && s.localFilePath),
+    isUnsaved: (s) =>
+      targetFor(s)?.isUnsaved(s) ?? Boolean(s.isDirty && s.localFilePath),
     saveStoredFile: async () => "saved",
     saveLocalCopy: async () => "saved",
   };

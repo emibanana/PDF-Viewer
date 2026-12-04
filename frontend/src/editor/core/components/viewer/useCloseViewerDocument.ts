@@ -14,10 +14,15 @@ export function useCloseViewerDocument(): () => Promise<void> {
   const { activeFileId, setActiveFileId } = useViewer();
 
   return useCallback(async () => {
-    const file = (activeFileId ? files.find((f) => isStirlingFile(f) && f.fileId === activeFileId) : null) ?? files[0];
+    const file =
+      (activeFileId
+        ? files.find((f) => isStirlingFile(f) && f.fileId === activeFileId)
+        : null) ?? files[0];
     const countBeforeRemove = files.length;
     if (file && isStirlingFile(file)) {
-      const nextFile = files.find((f) => isStirlingFile(f) && f.fileId !== file.fileId) ?? null;
+      const nextFile =
+        files.find((f) => isStirlingFile(f) && f.fileId !== file.fileId) ??
+        null;
       await fileActions.removeFiles([file.fileId], false);
       if (countBeforeRemove > 1 && nextFile && isStirlingFile(nextFile)) {
         setActiveFileId(nextFile.fileId);

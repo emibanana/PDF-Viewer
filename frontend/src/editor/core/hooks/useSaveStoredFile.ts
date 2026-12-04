@@ -6,7 +6,10 @@ import { useSaveTargets } from "@editor/hooks/useSaveTargets";
 import { downloadFile } from "@editor/services/downloadService";
 import { fileStorage } from "@editor/services/fileStorage";
 import { enforceExportPolicies } from "@editor/services/policyExport";
-import { noteSaveCancelled, reportSaveFailure } from "@editor/services/saveFeedback";
+import {
+  noteSaveCancelled,
+  reportSaveFailure,
+} from "@editor/services/saveFeedback";
 import type { SaveOutcome, SaveTarget } from "@editor/services/saveTargets";
 import type { StirlingFileStub } from "@editor/types/fileContext";
 
@@ -123,7 +126,10 @@ export function useSaveStoredFile(): SaveStoredFile {
         reportSaveFailure(error, {
           fileName: stub.name,
           retry: () => void write(stub, file, local, { policiesEnforced }),
-          saveCopy: local === "save" ? () => void write(stub, file, "copy", { policiesEnforced }) : undefined,
+          saveCopy:
+            local === "save"
+              ? () => void write(stub, file, "copy", { policiesEnforced })
+              : undefined,
         });
         return "failed";
       }

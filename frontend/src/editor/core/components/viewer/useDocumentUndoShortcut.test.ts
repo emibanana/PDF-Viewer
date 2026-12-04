@@ -5,12 +5,27 @@ import type { HistoryAPI } from "@editor/components/viewer/viewerTypes";
 
 function setup(enabled = true) {
   const history = { undo: vi.fn(), redo: vi.fn() };
-  renderHook(() => useDocumentUndoShortcut({ current: history as unknown as HistoryAPI }, enabled));
+  renderHook(() =>
+    useDocumentUndoShortcut(
+      { current: history as unknown as HistoryAPI },
+      enabled,
+    ),
+  );
   return history;
 }
 
-function press(target: Element | Document, key: string, init: KeyboardEventInit = {}) {
-  const event = new KeyboardEvent("keydown", { key, ctrlKey: true, bubbles: true, cancelable: true, ...init });
+function press(
+  target: Element | Document,
+  key: string,
+  init: KeyboardEventInit = {},
+) {
+  const event = new KeyboardEvent("keydown", {
+    key,
+    ctrlKey: true,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
   target.dispatchEvent(event);
   return event;
 }

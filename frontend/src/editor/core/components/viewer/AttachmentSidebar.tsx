@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, useCallback, type ReactElement } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useCallback,
+  type ReactElement,
+} from "react";
 import { Text, Loader, Stack } from "@mantine/core";
 import { Icon } from "@editor/ui/Icon";
 import { Button } from "@editor/ui/Button";
@@ -59,10 +66,20 @@ const memberIconKey = (attachment: PdfAttachmentObject): string => {
   const mime = (attachment.mimeType || "").toLowerCase();
   const ext = memberExtension(attachment);
   if (mime.includes("pdf") || ext === "pdf") return "pdf";
-  if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "gif", "bmp", "svg", "webp"].includes(ext)) return "image";
-  if (mime.includes("csv") || ["csv", "xls", "xlsx"].includes(ext)) return "sheet";
-  if (mime.includes("json") || ["json", "xml", "yml", "yaml"].includes(ext)) return "data";
-  if (["doc", "docx", "txt", "md", "rtf"].includes(ext) || mime.startsWith("text/")) return "text";
+  if (
+    mime.startsWith("image/") ||
+    ["png", "jpg", "jpeg", "gif", "bmp", "svg", "webp"].includes(ext)
+  )
+    return "image";
+  if (mime.includes("csv") || ["csv", "xls", "xlsx"].includes(ext))
+    return "sheet";
+  if (mime.includes("json") || ["json", "xml", "yml", "yaml"].includes(ext))
+    return "data";
+  if (
+    ["doc", "docx", "txt", "md", "rtf"].includes(ext) ||
+    mime.startsWith("text/")
+  )
+    return "text";
   if (["zip", "7z", "rar", "gz", "tar"].includes(ext)) return "archive";
   return "default";
 };
@@ -91,7 +108,9 @@ const MEMBER_MIME_TYPES: Record<string, string> = {
 };
 
 const memberMimeType = (attachment: PdfAttachmentObject): string =>
-  MEMBER_MIME_TYPES[memberExtension(attachment)] || attachment.mimeType || "application/octet-stream";
+  MEMBER_MIME_TYPES[memberExtension(attachment)] ||
+  attachment.mimeType ||
+  "application/octet-stream";
 
 // A member opens in the viewer when the viewer can render it; the rest (archives,
 // office documents) still download.
@@ -110,7 +129,9 @@ interface AttachmentCacheEntry {
   lastFetched: number | null;
 }
 
-const createEntry = (overrides: Partial<AttachmentCacheEntry> = {}): AttachmentCacheEntry => ({
+const createEntry = (
+  overrides: Partial<AttachmentCacheEntry> = {},
+): AttachmentCacheEntry => ({
   status: "idle",
   attachments: null,
   error: null,
@@ -126,17 +147,31 @@ export const AttachmentSidebar = ({
 }: AttachmentSidebarProps) => {
   const isPortfolio = portfolio !== null;
   const { t } = useTranslation();
-  const { attachmentActions, hasAttachmentSupport, toggleAttachmentSidebar, setActiveFileId } = useViewer();
+  const {
+    attachmentActions,
+    hasAttachmentSupport,
+    toggleAttachmentSidebar,
+    setActiveFileId,
+  } = useViewer();
   const { addFiles } = useFileManagement();
   const { files: libraryFiles } = useAllFiles();
   // Member name -> the file it was opened as, so reopening one returns to it.
   const openedMembers = useRef<Map<string, string>>(new Map());
-  const { handleToolSelectForced, previewFile, setPreviewFile, registerPreviewImport } = useToolWorkflow();
+  const {
+    handleToolSelectForced,
+    previewFile,
+    setPreviewFile,
+    registerPreviewImport,
+  } = useToolWorkflow();
   const [searchTerm, setSearchTerm] = useState("");
   const [openingMember, setOpeningMember] = useState<string | null>(null);
   const [memberError, setMemberError] = useState<string | null>(null);
-  const [attachmentSupport, setAttachmentSupport] = useState(() => hasAttachmentSupport());
-  const [activeEntry, setActiveEntry] = useState<AttachmentCacheEntry>(() => createEntry());
+  const [attachmentSupport, setAttachmentSupport] = useState(() =>
+    hasAttachmentSupport(),
+  );
+  const [activeEntry, setActiveEntry] = useState<AttachmentCacheEntry>(() =>
+    createEntry(),
+  );
   const cacheRef = useRef<Map<string, AttachmentCacheEntry>>(new Map());
   const [fetchNonce, setFetchNonce] = useState(0);
   const currentKeyRef = useRef<string | null>(documentCacheKey ?? null);
@@ -178,7 +213,10 @@ export const AttachmentSidebar = ({
       if (cached.status === "success") {
         attachmentActions.setLocalAttachments(cached.attachments ?? [], null);
       } else if (cached.status === "error") {
-        attachmentActions.setLocalAttachments(cached.attachments ?? null, cached.error);
+        attachmentActions.setLocalAttachments(
+          cached.attachments ?? null,
+          cached.error,
+        );
       } else {
         attachmentActions.clearAttachments();
       }
@@ -265,8 +303,12 @@ export const AttachmentSidebar = ({
           }
           return Array.isArray(result) ? result : [];
         } catch (error) {
-          const message = error instanceof Error ? error.message.toLowerCase() : "";
-          const notReady = message.includes("document") && message.includes("not") && message.includes("open");
+          const message =
+            error instanceof Error ? error.message.toLowerCase() : "";
+          const notReady =
+            message.includes("document") &&
+            message.includes("not") &&
+            message.includes("open");
 
           if (!notReady || attempt === maxAttempts - 1) {
             throw error;
@@ -294,7 +336,9 @@ export const AttachmentSidebar = ({
       .catch((error) => {
         if (cancelled) return;
         const message =
-          error instanceof Error ? error.message : t("viewer.attachments.loadFailed", "Failed to load attachments");
+          error instanceof Error
+            ? error.message
+            : t("viewer.attachments.loadFailed", "Failed to load attachments");
         const fallback = cacheRef.current.get(key);
         const entry = createEntry({
           status: "error",
@@ -321,7 +365,10 @@ export const AttachmentSidebar = ({
     setFetchNonce((value) => value + 1);
   }, [documentCacheKey, attachmentActions]);
 
-  const handleDownload = (attachment: PdfAttachmentObject, event: React.SyntheticEvent) => {
+  const handleDownload = (
+    attachment: PdfAttachmentObject,
+    event: React.SyntheticEvent,
+  ) => {
     event.stopPropagation();
     if (portfolio) {
       void saveMember(attachment);
@@ -335,9 +382,16 @@ export const AttachmentSidebar = ({
   const saveMember = useCallback(
     async (attachment: PdfAttachmentObject) => {
       setMemberError(null);
-      const bytes = portfolio ? await readPortfolioMemberBytes(portfolio.file, attachment.name) : null;
+      const bytes = portfolio
+        ? await readPortfolioMemberBytes(portfolio.file, attachment.name)
+        : null;
       if (!bytes) {
-        setMemberError(t("viewer.portfolio.memberUnavailable", "This file could not be read from the portfolio."));
+        setMemberError(
+          t(
+            "viewer.portfolio.memberUnavailable",
+            "This file could not be read from the portfolio.",
+          ),
+        );
         return;
       }
       await downloadFile({
@@ -353,13 +407,18 @@ export const AttachmentSidebar = ({
   const memberFile = useCallback(
     async (attachment: PdfAttachmentObject): Promise<File | null> => {
       const name = attachment.name || "document.pdf";
-      const bytes = portfolio ? await readPortfolioMemberBytes(portfolio.file, name) : null;
+      const bytes = portfolio
+        ? await readPortfolioMemberBytes(portfolio.file, name)
+        : null;
       if (!bytes) return null;
       return new File([bytes as BlobPart], name, {
         type: memberMimeType(attachment),
         // Stable across clicks, so the workbench's own name|size|lastModified
         // duplicate check recognises a member it already holds.
-        lastModified: attachment.creationDate?.getTime() ?? portfolio?.file.lastModified ?? 0,
+        lastModified:
+          attachment.creationDate?.getTime() ??
+          portfolio?.file.lastModified ??
+          0,
       });
     },
     [portfolio],
@@ -370,7 +429,9 @@ export const AttachmentSidebar = ({
   const workbenchIdFor = useCallback(
     (file: File): string | null => {
       const quickKey = createQuickKey(file);
-      const match = libraryFiles.find((f) => isStirlingFile(f) && f.quickKey === quickKey);
+      const match = libraryFiles.find(
+        (f) => isStirlingFile(f) && f.quickKey === quickKey,
+      );
       return match && isStirlingFile(match) ? match.fileId : null;
     },
     [libraryFiles],
@@ -380,7 +441,10 @@ export const AttachmentSidebar = ({
   const importedAs = useCallback(
     (name: string): string | null => {
       const fileId = openedMembers.current.get(name);
-      return fileId && libraryFiles.some((f) => isStirlingFile(f) && f.fileId === fileId) ? fileId : null;
+      return fileId &&
+        libraryFiles.some((f) => isStirlingFile(f) && f.fileId === fileId)
+        ? fileId
+        : null;
     },
     [libraryFiles],
   );
@@ -409,7 +473,12 @@ export const AttachmentSidebar = ({
         // or the tool that follows this import runs on the portfolio.
         const fileId = added?.[0]?.fileId ?? workbenchIdFor(file);
         if (!fileId) {
-          setMemberError(t("viewer.portfolio.importFailed", "This file could not be added to your workspace."));
+          setMemberError(
+            t(
+              "viewer.portfolio.importFailed",
+              "This file could not be added to your workspace.",
+            ),
+          );
           return;
         }
         openedMembers.current.set(name, fileId);
@@ -422,7 +491,17 @@ export const AttachmentSidebar = ({
         setOpeningMember(null);
       }
     },
-    [importedAs, memberFile, saveMember, addFiles, workbenchIdFor, setActiveFileId, setPreviewFile, registerPreviewImport, t],
+    [
+      importedAs,
+      memberFile,
+      saveMember,
+      addFiles,
+      workbenchIdFor,
+      setActiveFileId,
+      setPreviewFile,
+      registerPreviewImport,
+      t,
+    ],
   );
 
   // Clicking a member shows it without adding it to the workbench. Tools resolve
@@ -455,7 +534,15 @@ export const AttachmentSidebar = ({
         setOpeningMember(null);
       }
     },
-    [importedAs, memberFile, saveMember, setActiveFileId, setPreviewFile, registerPreviewImport, importMember],
+    [
+      importedAs,
+      memberFile,
+      saveMember,
+      setActiveFileId,
+      setPreviewFile,
+      registerPreviewImport,
+      importMember,
+    ],
   );
 
   // Drop the pending import once the preview goes, so a dismissed member cannot
@@ -485,7 +572,9 @@ export const AttachmentSidebar = ({
   }, [handleToolSelectForced, toggleAttachmentSidebar]);
 
   const filteredAttachments = useMemo(() => {
-    const attachments = portfolio?.members ?? (Array.isArray(activeEntry.attachments) ? activeEntry.attachments : []);
+    const attachments =
+      portfolio?.members ??
+      (Array.isArray(activeEntry.attachments) ? activeEntry.attachments : []);
     if (!searchTerm.trim()) return attachments;
     const term = searchTerm.trim().toLowerCase();
     return attachments.filter((a) => a.name?.toLowerCase().includes(term));
@@ -511,19 +600,30 @@ export const AttachmentSidebar = ({
         }
       };
       const isOpening = openingMember === (attachment.name || "document.pdf");
-      const isCurrent = isPortfolio && attachment.name === portfolio?.activeMemberName;
+      const isCurrent =
+        isPortfolio && attachment.name === portfolio?.activeMemberName;
       const meta = isPortfolio
-        ? [formatFileSize(attachment.size), formatDate(attachment.creationDate)].filter(Boolean).join(" • ")
-        : [formatFileSize(attachment.size), attachment.description].filter(Boolean).join(" • ");
+        ? [formatFileSize(attachment.size), formatDate(attachment.creationDate)]
+            .filter(Boolean)
+            .join(" • ")
+        : [formatFileSize(attachment.size), attachment.description]
+            .filter(Boolean)
+            .join(" • ");
       return (
-        <div key={`${attachment.name}-${index}`} className="attachment-item-wrapper">
+        <div
+          key={`${attachment.name}-${index}`}
+          className="attachment-item-wrapper"
+        >
           <div
             className={`${
-              isCurrent ? "attachment-item attachment-item--current" : "attachment-item"
+              isCurrent
+                ? "attachment-item attachment-item--current"
+                : "attachment-item"
             } ${privateContentClassName}`}
             onClick={rowClick}
           >
-            {isPortfolio && (MEMBER_ICONS[memberIconKey(attachment)] ?? MEMBER_ICONS.default)}
+            {isPortfolio &&
+              (MEMBER_ICONS[memberIconKey(attachment)] ?? MEMBER_ICONS.default)}
             {/* The row holds its own buttons, so it cannot be one itself;
                 its name and details are the keyboard's way in. */}
             <div
@@ -536,7 +636,8 @@ export const AttachmentSidebar = ({
                   ? canPreviewMember(attachment)
                     ? t("viewer.portfolio.preview", "Preview")
                     : t("viewer.attachments.download", "Save attachment")
-                  : attachment.name || t("viewer.attachments.untitled", "Untitled")
+                  : attachment.name ||
+                    t("viewer.attachments.untitled", "Untitled")
               }
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
@@ -549,9 +650,13 @@ export const AttachmentSidebar = ({
                 size="sm"
                 fw={500}
                 className="attachment-item__title"
-                title={attachment.name || t("viewer.attachments.untitled", "Untitled")}
+                title={
+                  attachment.name ||
+                  t("viewer.attachments.untitled", "Untitled")
+                }
               >
-                {attachment.name || t("viewer.attachments.untitled", "Untitled")}
+                {attachment.name ||
+                  t("viewer.attachments.untitled", "Untitled")}
               </Text>
               {meta && (
                 <Text size="xs" c="dimmed" className="attachment-item__meta">
@@ -568,7 +673,10 @@ export const AttachmentSidebar = ({
                     variant="tertiary"
                     size="sm"
                     className="attachment-item__download-icon"
-                    aria-label={t("viewer.portfolio.import", "Import into Stirling")}
+                    aria-label={t(
+                      "viewer.portfolio.import",
+                      "Import into Stirling",
+                    )}
                     title={t("viewer.portfolio.import", "Import into Stirling")}
                     onClick={(event) => {
                       event.stopPropagation();
@@ -582,7 +690,10 @@ export const AttachmentSidebar = ({
                   variant="tertiary"
                   size="sm"
                   className="attachment-item__download-icon"
-                  aria-label={t("viewer.attachments.download", "Save attachment")}
+                  aria-label={t(
+                    "viewer.attachments.download",
+                    "Save attachment",
+                  )}
                   title={t("viewer.attachments.download", "Save attachment")}
                   onClick={(event) => handleDownload(attachment, event)}
                 >
@@ -605,11 +716,17 @@ export const AttachmentSidebar = ({
   // below (capability present, document open, fetch state) apply to it.
   const hasAttachments = portfolio
     ? portfolio.members.length > 0
-    : Array.isArray(activeEntry.attachments) && activeEntry.attachments.length > 0;
+    : Array.isArray(activeEntry.attachments) &&
+      activeEntry.attachments.length > 0;
   const isLocalLoading = attachmentSupport && activeEntry.status === "loading";
-  const currentError = attachmentSupport && activeEntry.status === "error" ? activeEntry.error : null;
+  const currentError =
+    attachmentSupport && activeEntry.status === "error"
+      ? activeEntry.error
+      : null;
 
-  const showAttachmentList = (isPortfolio || (attachmentSupport && documentCacheKey)) && filteredAttachments.length > 0;
+  const showAttachmentList =
+    (isPortfolio || (attachmentSupport && documentCacheKey)) &&
+    filteredAttachments.length > 0;
   const showEmptyState =
     !isPortfolio &&
     attachmentSupport &&
@@ -628,11 +745,18 @@ export const AttachmentSidebar = ({
   return (
     <SidebarBase
       className="attachment-sidebar"
-      title={isPortfolio ? t("viewer.portfolio.title", "Portfolio") : t("viewer.attachments.title", "Attachments")}
+      title={
+        isPortfolio
+          ? t("viewer.portfolio.title", "Portfolio")
+          : t("viewer.attachments.title", "Attachments")
+      }
       icon={isPortfolio ? <Icon name="library" /> : <Icon name="paperclip" />}
       visible={visible}
       onClose={toggleAttachmentSidebar}
-      closeLabel={t("viewer.attachments.closeSidebar", "Close attachments sidebar")}
+      closeLabel={t(
+        "viewer.attachments.closeSidebar",
+        "Close attachments sidebar",
+      )}
       searchTerm={searchTerm}
       searchPlaceholder={
         isPortfolio
@@ -644,7 +768,10 @@ export const AttachmentSidebar = ({
       {!attachmentSupport && !isPortfolio && (
         <div className="sidebar-base__empty-state">
           <Text size="sm" c="dimmed" ta="center">
-            {t("viewer.attachments.noSupport", "Attachment support is unavailable for this viewer.")}
+            {t(
+              "viewer.attachments.noSupport",
+              "Attachment support is unavailable for this viewer.",
+            )}
           </Text>
         </div>
       )}
@@ -652,7 +779,10 @@ export const AttachmentSidebar = ({
       {attachmentSupport && showNoDocument && (
         <div className="sidebar-base__empty-state">
           <Text size="sm" c="dimmed" ta="center">
-            {t("viewer.attachments.noDocument", "Open a PDF to view its attachments.")}
+            {t(
+              "viewer.attachments.noDocument",
+              "Open a PDF to view its attachments.",
+            )}
           </Text>
         </div>
       )}
@@ -665,33 +795,58 @@ export const AttachmentSidebar = ({
         </div>
       )}
 
-      {!isPortfolio && attachmentSupport && documentCacheKey && currentError && (
-        <Stack gap="xs" align="center" className="sidebar-base__error">
-          <Text size="sm" c="var(--color-red-dark)" ta="center">
-            {currentError}
-          </Text>
-          <ActionIcon variant="secondary" aria-label={t("viewer.attachments.retry", "Retry")} onClick={requestReload}>
-            <Icon name="refresh-cw" size="1em" />
-          </ActionIcon>
-        </Stack>
-      )}
+      {!isPortfolio &&
+        attachmentSupport &&
+        documentCacheKey &&
+        currentError && (
+          <Stack gap="xs" align="center" className="sidebar-base__error">
+            <Text size="sm" c="var(--color-red-dark)" ta="center">
+              {currentError}
+            </Text>
+            <ActionIcon
+              variant="secondary"
+              aria-label={t("viewer.attachments.retry", "Retry")}
+              onClick={requestReload}
+            >
+              <Icon name="refresh-cw" size="1em" />
+            </ActionIcon>
+          </Stack>
+        )}
 
-      {!isPortfolio && attachmentSupport && documentCacheKey && isLocalLoading && (
-        <Stack gap="md" align="center" c="dimmed" py="xl" className="sidebar-base__loading">
-          <Loader size="md" type="dots" />
-          <Text size="sm" ta="center">
-            {t("viewer.attachments.loading", "Loading attachments...")}
-          </Text>
-        </Stack>
-      )}
+      {!isPortfolio &&
+        attachmentSupport &&
+        documentCacheKey &&
+        isLocalLoading && (
+          <Stack
+            gap="md"
+            align="center"
+            c="dimmed"
+            py="xl"
+            className="sidebar-base__loading"
+          >
+            <Loader size="md" type="dots" />
+            <Text size="sm" ta="center">
+              {t("viewer.attachments.loading", "Loading attachments...")}
+            </Text>
+          </Stack>
+        )}
 
       {showEmptyState && (
         <Stack align="center" gap="sm" py="lg">
-          <Icon name="paperclip" size="2rem" style={{ color: "var(--mantine-color-dimmed)" }} />
+          <Icon
+            name="paperclip"
+            size="2rem"
+            style={{ color: "var(--mantine-color-dimmed)" }}
+          />
           <Text size="sm" c="dimmed" ta="center">
             {t("viewer.attachments.empty", "No attachments in this document")}
           </Text>
-          <Button variant="tertiary" size="sm" onClick={handleAddAttachment} leftSection={<Icon name="plus" size="1rem" />}>
+          <Button
+            variant="tertiary"
+            size="sm"
+            onClick={handleAddAttachment}
+            leftSection={<Icon name="plus" size="1rem" />}
+          >
             {t("viewer.attachments.addAttachment", "Add attachment")}
           </Button>
         </Stack>
@@ -717,16 +872,23 @@ export const AttachmentSidebar = ({
             leftSection={<Icon name="plus" size="0.9rem" />}
             style={{ marginBottom: "var(--space-xs)" }}
           >
-            {isPortfolio ? t("viewer.portfolio.addFile", "Add file") : t("viewer.attachments.addAttachment", "Add attachment")}
+            {isPortfolio
+              ? t("viewer.portfolio.addFile", "Add file")
+              : t("viewer.attachments.addAttachment", "Add attachment")}
           </Button>
-          <div className="attachment-list">{renderAttachments(filteredAttachments)}</div>
+          <div className="attachment-list">
+            {renderAttachments(filteredAttachments)}
+          </div>
         </>
       )}
 
       {showSearchEmpty && (
         <div className="sidebar-base__empty-state">
           <Text size="sm" c="dimmed" ta="center">
-            {t("viewer.attachments.noMatch", "No attachments match your search")}
+            {t(
+              "viewer.attachments.noMatch",
+              "No attachments match your search",
+            )}
           </Text>
         </div>
       )}

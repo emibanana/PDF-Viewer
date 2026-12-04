@@ -219,9 +219,16 @@ export function useWorkbenchSave(): WorkbenchSave {
   const saveLabel =
     targetStubs.length === 1
       ? targetStubs[0].name
-      : t("saveProgress.files", { count: targetStubs.length, defaultValue_one: "{{count}} file", defaultValue_other: "{{count}} files" });
+      : t("saveProgress.files", {
+          count: targetStubs.length,
+          defaultValue_one: "{{count}} file",
+          defaultValue_other: "{{count}} files",
+        });
   const save = useCallback(
-    () => (targetStubs.length === 0 ? commitThenSave() : trackSave(saveLabel, commitThenSave)),
+    () =>
+      targetStubs.length === 0
+        ? commitThenSave()
+        : trackSave(saveLabel, commitThenSave),
     [targetStubs.length, saveLabel, commitThenSave],
   );
   const saveCopy = useCallback(() => handleExportAll(true), [handleExportAll]);

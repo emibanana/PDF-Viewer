@@ -3,4 +3,6 @@
  * undo; the studio build shadows this file to put the page scales back to the ones in the file
  * (see `studio/services/viewerDiscard.ts`).
  */
-export async function afterViewerDiscard(_savedFile: Blob | null): Promise<void> {}
+export async function afterViewerDiscard(
+  _savedFile: Blob | null,
+): Promise<void> {}

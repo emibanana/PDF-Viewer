@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { holdViewerJump, isViewerJumpHeld } from "@editor/services/viewerJumpHold";
+import {
+  holdViewerJump,
+  isViewerJumpHeld,
+} from "@editor/services/viewerJumpHold";
 
 beforeEach(() => {
   vi.useFakeTimers();

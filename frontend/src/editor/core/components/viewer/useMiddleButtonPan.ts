@@ -24,7 +24,8 @@ export function useMiddleButtonPan(): void {
     const onMouseDown = (event: MouseEvent) => {
       if (event.button !== MIDDLE_BUTTON) return;
       const target = event.target instanceof Element ? event.target : null;
-      const inside = target?.closest<HTMLElement>(`[${VIEWER_VIEWPORT_ATTR}]`) ?? null;
+      const inside =
+        target?.closest<HTMLElement>(`[${VIEWER_VIEWPORT_ATTR}]`) ?? null;
       if (!inside) return;
       event.preventDefault();
       event.stopPropagation();
@@ -62,7 +63,8 @@ export function useMiddleButtonPan(): void {
     const onPointerMoveOrUp = (event: PointerEvent) => {
       if (!swallowingPointer) return;
       event.stopPropagation();
-      if (event.type === "pointerup" || event.type === "pointercancel") swallowingPointer = false;
+      if (event.type === "pointerup" || event.type === "pointercancel")
+        swallowingPointer = false;
     };
 
     const onMouseUp = (event: MouseEvent) => {

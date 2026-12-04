@@ -187,12 +187,18 @@ function AnnotationSelectionMenuInner({
   );
 
   const menuRef = useRef<HTMLDivElement>(null);
-  const menuPosition = useFollowAnchor(wrapperRef, menuRef, selected && !!annotation);
+  const menuPosition = useFollowAnchor(
+    wrapperRef,
+    menuRef,
+    selected && !!annotation,
+  );
 
   useEffect(() => {
     if (!menuPosition) return;
     // The undo chip is drawn top-anchored, so a bar flipped above hands over its top edge.
-    const top = menuPosition.above ? menuPosition.top - (menuRef.current?.offsetHeight ?? 0) : menuPosition.top;
+    const top = menuPosition.above
+      ? menuPosition.top - (menuRef.current?.offsetHeight ?? 0)
+      : menuPosition.top;
     updateAnchor({ top, left: menuPosition.left });
   }, [menuPosition, updateAnchor]);
 
@@ -207,7 +213,9 @@ function AnnotationSelectionMenuInner({
         position: "fixed",
         top: `${menuPosition.top}px`,
         left: `${menuPosition.left}px`,
-        transform: menuPosition.above ? "translate(-50%, -100%)" : "translateX(-50%)",
+        transform: menuPosition.above
+          ? "translate(-50%, -100%)"
+          : "translateX(-50%)",
         pointerEvents: "auto",
         zIndex: 10000,
         width: "max-content",

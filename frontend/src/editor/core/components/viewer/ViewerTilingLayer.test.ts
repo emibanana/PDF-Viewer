@@ -8,7 +8,10 @@ import {
 } from "@editor/components/viewer/ViewerTilingLayer";
 
 function tile(scale: number, col: number, isFallback = false): Tile {
-  const rect = { origin: { x: col * 100, y: 0 }, size: { width: 100, height: 100 } };
+  const rect = {
+    origin: { x: col * 100, y: 0 },
+    size: { width: 100, height: 100 },
+  };
   return {
     id: `s${scale}-c${col}`,
     status: "ready",
@@ -32,7 +35,12 @@ describe("ViewerTilingLayer tile model", () => {
 
     // The plugin drops the old tiles once the new bitmaps exist, before they decode.
     applyListed(model, [tile(2, 0), tile(2, 1)]);
-    expect(ids(drawnTiles(model))).toEqual(["s1-c0", "s1-c1", "s2-c0", "s2-c1"]);
+    expect(ids(drawnTiles(model))).toEqual([
+      "s1-c0",
+      "s1-c1",
+      "s2-c0",
+      "s2-c1",
+    ]);
 
     markPainted(model, "s2-c0");
     expect(ids(drawnTiles(model))).toContain("s1-c0");

@@ -12,7 +12,8 @@ let loadedSystemFontUrls: FontUrls | null = null;
 const systemFontUrlsPromise: Promise<FontUrls> = loadSystemFontUrls()
   .catch(() => NO_SYSTEM_FONTS)
   .then((urls) => {
-    loadedSystemFontUrls = Object.keys(urls).length > 0 ? urls : NO_SYSTEM_FONTS;
+    loadedSystemFontUrls =
+      Object.keys(urls).length > 0 ? urls : NO_SYSTEM_FONTS;
     return loadedSystemFontUrls;
   });
 

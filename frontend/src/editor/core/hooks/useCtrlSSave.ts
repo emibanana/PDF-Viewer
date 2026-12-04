@@ -46,7 +46,8 @@ export function useCtrlSSave(
       // A text box still being typed in commits on blur, which clicking the toolbar's Save
       // button does for free; do it here so the typed text is part of what is saved.
       const active = document.activeElement;
-      if (active instanceof HTMLElement && active !== document.body) active.blur();
+      if (active instanceof HTMLElement && active !== document.body)
+        active.blur();
       window.setTimeout(() => void run(kind), 500);
     };
     window.addEventListener("keydown", onKeyDown, true);

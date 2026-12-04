@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { useDocumentState } from "@embedpdf/core/react";
 import { useTilingCapability, type Tile } from "@embedpdf/plugin-tiling/react";
 import { ignore, PdfErrorCode } from "@embedpdf/models";
@@ -38,10 +45,7 @@ function uniqueById(tiles: Tile[]): Tile[] {
 
 function settle(model: TileModel) {
   const current = model.listed.filter((t) => !t.isFallback);
-  if (
-    current.length === 0 ||
-    current.every((t) => model.painted.has(t.id))
-  ) {
+  if (current.length === 0 || current.every((t) => model.painted.has(t.id))) {
     model.retained.clear();
   } else {
     const scale = current[0].srcScale;

@@ -164,7 +164,9 @@ export function BarMenu({
           disabled={disabled}
           testId={testId}
           iconOnly={iconOnly}
-          trailing={iconOnly ? undefined : <Icon name="chevron-down" size={14} />}
+          trailing={
+            iconOnly ? undefined : <Icon name="chevron-down" size={14} />
+          }
         />
       </Menu.Target>
       <Menu.Dropdown>{children}</Menu.Dropdown>

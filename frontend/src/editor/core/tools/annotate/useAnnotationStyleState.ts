@@ -1,7 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import { PdfAnnotationLineEnding } from "@embedpdf/models";
 import type { AnnotationToolId } from "@editor/components/viewer/viewerTypes";
-import { strokeStyleFields, type LineStyleKind } from "@editor/components/annotation/shared/annotationStyle";
+import {
+  strokeStyleFields,
+  type LineStyleKind,
+} from "@editor/components/annotation/shared/annotationStyle";
 
 type Size = { width: number; height: number };
 
@@ -67,7 +70,10 @@ interface StyleActions {
   setLineEndEnding: (value: PdfAnnotationLineEnding) => void;
 }
 
-export type BuildToolOptionsFn = (toolId: AnnotationToolId, extras?: BuildToolOptionsExtras) => Record<string, unknown>;
+export type BuildToolOptionsFn = (
+  toolId: AnnotationToolId,
+  extras?: BuildToolOptionsExtras,
+) => Record<string, unknown>;
 
 export interface AnnotationStyleStateReturn {
   styleState: StyleState;
@@ -78,7 +84,9 @@ export interface AnnotationStyleStateReturn {
 
 const ARROW_LINE_WIDTH = 3;
 
-export const useAnnotationStyleState = (cssToPdfSize?: (size: Size) => Size): AnnotationStyleStateReturn => {
+export const useAnnotationStyleState = (
+  cssToPdfSize?: (size: Size) => Size,
+): AnnotationStyleStateReturn => {
   const [inkColor, setInkColor] = useState("#1f2933");
   const [inkWidth, setInkWidth] = useState(2);
   const [highlightColor, setHighlightColor] = useState("#ffd54f");
@@ -92,7 +100,9 @@ export const useAnnotationStyleState = (cssToPdfSize?: (size: Size) => Size): An
   const [squigglyOpacity, setSquigglyOpacity] = useState(100);
   const [textColor, setTextColor] = useState("#111111");
   const [textSize, setTextSize] = useState(12);
-  const [textAlignment, setTextAlignment] = useState<"left" | "center" | "right">("left");
+  const [textAlignment, setTextAlignment] = useState<
+    "left" | "center" | "right"
+  >("left");
   const [textBackgroundColor, setTextBackgroundColor] = useState<string>("");
   const [noteBackgroundColor, setNoteBackgroundColor] = useState("#ffd54f");
   const [shapeStrokeColor, setShapeStrokeColor] = useState("#000000");
@@ -102,8 +112,12 @@ export const useAnnotationStyleState = (cssToPdfSize?: (size: Size) => Size): An
   const [shapeFillOpacity, setShapeFillOpacity] = useState(100);
   const [shapeThickness, setShapeThickness] = useState(8);
   const [lineStyle, setLineStyle] = useState<LineStyleKind>("solid");
-  const [lineStartEnding, setLineStartEnding] = useState(PdfAnnotationLineEnding.None);
-  const [lineEndEnding, setLineEndEnding] = useState(PdfAnnotationLineEnding.None);
+  const [lineStartEnding, setLineStartEnding] = useState(
+    PdfAnnotationLineEnding.None,
+  );
+  const [lineEndEnding, setLineEndEnding] = useState(
+    PdfAnnotationLineEnding.None,
+  );
 
   const buildToolOptions = useCallback<BuildToolOptionsFn>(
     (toolId, extras) => {
@@ -161,7 +175,8 @@ export const useAnnotationStyleState = (cssToPdfSize?: (size: Size) => Size): An
             ...metadata,
           };
         case "text": {
-          const textAlignNumber = textAlignment === "left" ? 0 : textAlignment === "center" ? 1 : 2;
+          const textAlignNumber =
+            textAlignment === "left" ? 0 : textAlignment === "center" ? 1 : 2;
           return {
             color: textColor,
             textColor: textColor,
@@ -202,8 +217,12 @@ export const useAnnotationStyleState = (cssToPdfSize?: (size: Size) => Size): An
             opacity: shapeStrokeOpacity / 100,
             // The arrowhead is drawn at 9x the line width, so the shape
             // thickness makes it oversized.
-            borderWidth: toolId === "lineArrow" ? ARROW_LINE_WIDTH : shapeThickness,
-            ...strokeStyleFields(lineStyle, toolId === "lineArrow" ? ARROW_LINE_WIDTH : shapeThickness),
+            borderWidth:
+              toolId === "lineArrow" ? ARROW_LINE_WIDTH : shapeThickness,
+            ...strokeStyleFields(
+              lineStyle,
+              toolId === "lineArrow" ? ARROW_LINE_WIDTH : shapeThickness,
+            ),
             // The arrow tool keeps its own heads.
             ...(toolId === "lineArrow"
               ? {}
@@ -213,7 +232,10 @@ export const useAnnotationStyleState = (cssToPdfSize?: (size: Size) => Size): An
             ...metadata,
           };
         case "stamp": {
-          const pdfSize = extras?.stampImageSize && cssToPdfSize ? cssToPdfSize(extras.stampImageSize) : undefined;
+          const pdfSize =
+            extras?.stampImageSize && cssToPdfSize
+              ? cssToPdfSize(extras.stampImageSize)
+              : undefined;
           return {
             imageSrc: extras?.stampImageData,
             ...(pdfSize ? { imageSize: pdfSize } : {}),
@@ -257,7 +279,8 @@ export const useAnnotationStyleState = (cssToPdfSize?: (size: Size) => Size): An
   const getActiveColor = useCallback(
     (target: string | null) => {
       if (target === "ink") return inkColor;
-      if (target === "highlight" || target === "inkHighlighter") return highlightColor;
+      if (target === "highlight" || target === "inkHighlighter")
+        return highlightColor;
       if (target === "underline") return underlineColor;
       if (target === "strikeout") return strikeoutColor;
       if (target === "squiggly") return squigglyColor;

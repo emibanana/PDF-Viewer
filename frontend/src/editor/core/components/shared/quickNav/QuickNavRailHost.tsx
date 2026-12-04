@@ -9,7 +9,10 @@ import type { QuickNavEntry } from "@editor/components/shared/quickNav/QuickNavR
 import type { ToolId } from "@editor/types/toolId";
 import { useQuickNavHost } from "@editor/contexts/QuickNavHostContext";
 import { requestReaderMode } from "@editor/utils/pendingReaderMode";
-import { saveEditorReturnPath, takeEditorReturnPath } from "@editor/services/workbenchSession";
+import {
+  saveEditorReturnPath,
+  takeEditorReturnPath,
+} from "@editor/services/workbenchSession";
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
 import { PORTAL_BASENAME } from "@editor/routes/portalBasename";
 import { HAS_PORTAL } from "@editor/routes/hasPortal";
@@ -21,7 +24,11 @@ import { useConnectedServer } from "@editor/hooks/useConnectedServer";
 
 import { Icon } from "@editor/ui/Icon";
 import { useMarkupRailEntries } from "@editor/components/viewer/markups/useMarkupRailEntries";
-import { selectReaderNavTab, useReaderNav, type ReaderNavTab } from "@editor/utils/readerNavStore";
+import {
+  selectReaderNavTab,
+  useReaderNav,
+  type ReaderNavTab,
+} from "@editor/utils/readerNavStore";
 const SIZE = "1.125rem";
 
 /** Entries come from the URL, not either app's context, so the rail survives a switch. */
@@ -97,7 +104,11 @@ export function QuickNavRailHost() {
     icon: <Icon name="pencil" size={SIZE} />,
     // The library and reading are places of their own, not the editor with a
     // different centre.
-    current: inEditor && !host?.fileLibrary && !host?.readerMode && path !== "/shared-sign",
+    current:
+      inEditor &&
+      !host?.fileLibrary &&
+      !host?.readerMode &&
+      path !== "/shared-sign",
     onClick: () => {
       if (inEditor) {
         returnHome();
@@ -110,14 +121,17 @@ export function QuickNavRailHost() {
 
   // Without a connected server (desktop's local mode) signing in is the way in, not an admin.
   const signInForProcessor = host?.isAnonymous || !connectedServer;
-  const noProcessorAccess = HAS_PORTAL && !inPortal && !host?.portalAccess && !signInForProcessor;
+  const noProcessorAccess =
+    HAS_PORTAL && !inPortal && !host?.portalAccess && !signInForProcessor;
   const processor: QuickNavEntry = {
     id: "processor",
     label: t("quickNav.processor", "Processor"),
     icon: <Icon name="cpu" size={SIZE} />,
     current: inPortal,
     disabled: noProcessorAccess,
-    reason: noProcessorAccess ? t("quickNav.noProcessorAccess", "Ask an admin for processor access") : undefined,
+    reason: noProcessorAccess
+      ? t("quickNav.noProcessorAccess", "Ask an admin for processor access")
+      : undefined,
     onClick: () => {
       if (signInForProcessor) {
         requestProcessorSignup();
@@ -134,10 +148,18 @@ export function QuickNavRailHost() {
 
   // The processor is additive: dropping the editor with it left a lone reader
   // entry in builds without a portal, with no way back out of reading.
-  const surfaces: QuickNavEntry[] = [reader, editor, ...(HAS_PORTAL && !localOnly ? [processor] : [])];
+  const surfaces: QuickNavEntry[] = [
+    reader,
+    editor,
+    ...(HAS_PORTAL && !localOnly ? [processor] : []),
+  ];
 
   // The rail picks what the left panel shows, in the reader and the editor alike.
-  const readerTab = (id: ReaderNavTab, label: string, icon: ReactNode): QuickNavEntry => ({
+  const readerTab = (
+    id: ReaderNavTab,
+    label: string,
+    icon: ReactNode,
+  ): QuickNavEntry => ({
     id: `reader-nav-${id}`,
     label,
     icon,
@@ -161,11 +183,31 @@ export function QuickNavRailHost() {
           },
         };
   const readerNavEntries: QuickNavEntry[] = [
-    readerTab("files", t("readerPanel.files", "Files"), <Icon name="folder-open" size={SIZE} />),
-    readerTab("bookmarks", t("readerPanel.bookmarks", "Bookmarks"), <Icon name="bookmark" size={SIZE} />),
-    readerTab("pages", t("readerPanel.pages", "Pages"), <Icon name="rows-2" size={SIZE} />),
-    readerTab("comments", t("readerPanel.comments", "Comments"), <Icon name="message-square" size={SIZE} />),
-    readerTab("attachments", t("readerPanel.attachments", "Attachments"), <Icon name="paperclip" size={SIZE} />),
+    readerTab(
+      "files",
+      t("readerPanel.files", "Files"),
+      <Icon name="folder-open" size={SIZE} />,
+    ),
+    readerTab(
+      "bookmarks",
+      t("readerPanel.bookmarks", "Bookmarks"),
+      <Icon name="bookmark" size={SIZE} />,
+    ),
+    readerTab(
+      "pages",
+      t("readerPanel.pages", "Pages"),
+      <Icon name="rows-2" size={SIZE} />,
+    ),
+    readerTab(
+      "comments",
+      t("readerPanel.comments", "Comments"),
+      <Icon name="message-square" size={SIZE} />,
+    ),
+    readerTab(
+      "attachments",
+      t("readerPanel.attachments", "Attachments"),
+      <Icon name="paperclip" size={SIZE} />,
+    ),
     ...markupEntries,
   ].map(fromAnywhere);
 
@@ -178,7 +220,9 @@ export function QuickNavRailHost() {
             label: t("processingFolders.setup.title"),
             icon: <Icon name="folder-plus" size={SIZE} />,
             disabled: !connectedServer,
-            reason: connectedServer ? undefined : t("quickNav.signInToUse", "Sign in to use this"),
+            reason: connectedServer
+              ? undefined
+              : t("quickNav.signInToUse", "Sign in to use this"),
             onClick: () => {
               if (host?.isAnonymous) {
                 requestProcessorSignup();
@@ -263,9 +307,13 @@ export function QuickNavRailHost() {
       accountActive={inSettings}
       onInvite={
         // Spelt out: VIEW_PATHS lives in the portal, which core cannot import.
-        HAS_PORTAL && host?.portalAccess ? () => go(`${PORTAL_BASENAME}/users`) : undefined
+        HAS_PORTAL && host?.portalAccess
+          ? () => go(`${PORTAL_BASENAME}/users`)
+          : undefined
       }
-      onToggleNotifications={() => host?.actions.current?.toggleNotifications?.()}
+      onToggleNotifications={() =>
+        host?.actions.current?.toggleNotifications?.()
+      }
       notificationsOpen={host?.notificationsOpen}
     />
   );

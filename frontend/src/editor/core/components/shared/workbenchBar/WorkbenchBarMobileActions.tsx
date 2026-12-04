@@ -64,9 +64,7 @@ export default function WorkbenchBarMobileActions({
           <Menu.Item
             leftSection={<Icon name={saveIconName} size="1.1rem" />}
             rightSection={
-              saveUnsaved && (
-                <span className="workbench-bar-menu-unsaved-dot" />
-              )
+              saveUnsaved && <span className="workbench-bar-menu-unsaved-dot" />
             }
             disabled={exportDisabled}
             onClick={() => void onExport()}
