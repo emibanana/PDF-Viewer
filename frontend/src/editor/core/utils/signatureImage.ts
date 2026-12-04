@@ -71,13 +71,6 @@ async function removePaper(source: string): Promise<HTMLCanvasElement> {
   return imageToCanvas(await loadImage(transparent));
 }
 
-export const PHONE_DRAWING_CLEANUP: UploadCleanup = {
-  removeBackground: false,
-  trim: true,
-  inkColor: null,
-  quarterTurns: 0,
-};
-
 export async function cleanUpSignatureImage(
   source: string,
   { removeBackground, trim, inkColor, quarterTurns }: UploadCleanup,

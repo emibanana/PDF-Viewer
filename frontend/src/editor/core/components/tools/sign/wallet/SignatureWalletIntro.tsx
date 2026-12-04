@@ -5,20 +5,18 @@ import { OptionCard } from "@editor/ui/OptionCard";
 import {
   CREATE_TAB_ICONS,
   createTabLabel,
-  createTabs,
+  CREATE_TABS,
 } from "@editor/components/tools/sign/createSignature/createTabs";
 import type { CreateTab } from "@editor/components/tools/sign/createSignature/types";
 import styles from "@editor/components/tools/sign/wallet/SignatureWalletIntro.module.css";
 
 interface SignatureWalletIntroProps {
-  showPhone: boolean;
   browserStorage: boolean;
   disabled: boolean;
   onCreate: (tab: CreateTab) => void;
 }
 
 export function SignatureWalletIntro({
-  showPhone,
   browserStorage,
   disabled,
   onCreate,
@@ -46,7 +44,7 @@ export function SignatureWalletIntro({
         )}
       />
       <div className={styles.options}>
-        {createTabs(showPhone).map((tab) => (
+        {CREATE_TABS.map((tab) => (
           <OptionCard
             key={tab}
             padding="tight"
