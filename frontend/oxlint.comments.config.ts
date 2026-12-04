@@ -19,7 +19,6 @@ export default defineConfig({
     "dist-portal",
     "node_modules",
     "playwright-report",
-    "storybook-static",
     "test-results",
     "dist",
     "public",

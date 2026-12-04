@@ -66,7 +66,6 @@ export default defineConfig({
     "dist-portal",
     "node_modules",
     "playwright-report",
-    "storybook-static",
     "test-results",
     "dist",
     "public",
@@ -255,7 +254,7 @@ export default defineConfig({
     },
     {
       // Exempt from the shared-DS Mantine import ban (these layers may use
-      // Mantine directly): the shared DS itself wraps Mantine and stories/tests
+      // Mantine directly): the shared DS itself wraps Mantine and tests
       // demo it. Module-path bans still apply.
       // The three named files are ARIA tablist/segmented controls that the
       // ESLint config exempted from the (now-dropped) raw-<button> and Mantine
@@ -263,7 +262,6 @@ export default defineConfig({
       // studio keeps its own.
       files: [
         "src/editor/core/ui/**/*.{js,mjs,jsx,ts,tsx}",
-        "**/*.stories.{js,mjs,jsx,ts,tsx}",
         "**/*.test.{js,mjs,jsx,ts,tsx}",
         "src/editor/core/components/shared/FileSelectorPicker.tsx",
         "src/editor/core/components/filesPage/FileManagerView.tsx",

@@ -89,42 +89,6 @@ export const I18N_PROJECTS: TranslationProject[] = [
       /^account\./,
       // [language] direction is read by the i18n layer, never as a UI string.
       /^language\.direction$/,
-      // Portal source-type copy is referenced via metadata keys in
-      // components/sources/sourceTypes.ts (t(field.labelKey)), invisible to the
-      // static scan.
-      /^portal\.sources\.types\./,
-      // The connection catalogue (connectionTypes.ts) mirrors source types: every key is
-      // t(`${PREFIX}.${id}.label`) / t(`${COMMON}.${field}.label`) with multi-segment const
-      // prefixes, so the whole family is matched here rather than by the shape heuristic.
-      /^portal\.connections\.(types|commonFields)\./,
-      // Portal catalogue copy stored as i18n keys in api/<surface>.ts constants
-      // (label maps, role/policy/journey catalogues) and rendered via
-      // t(constant), invisible to the static scan.
-      /^portal\.documents\.(status|audit)\./,
-      /^portal\.components\.(maturity|billingUnit)\./,
-      /^portal\.home\.(pipelineTemplates|pipelineStages)\./,
-      /^portal\.procurement\.journeySteps\./,
-      /^portal\.users\.roles\./,
-      /^portal\.policies\.(categories|config|endpoints)\./,
-      // The integration operations catalogue (stepOperations.ts) assembles every key as
-      // t(`${PREFIX}.${id}.label`) where PREFIX is the multi-segment const
-      // "portal.policies.operations" - the shape heuristic treats that interpolation as one
-      // segment, so this whole catalogue-driven family is matched here instead.
-      /^portal\.policies\.operations\./,
-      // Failure-kind copy is keyed off the server's FailureKind enum and arrives as data, so no
-      // frontend source names it. FailureKindTest asserts every kind has copy here.
-      /^portal\.failures\.kind\./,
-      // Server-sent keys rendered with t(thatKey), so nothing in source names them.
-      /^portal\.failures\.disabled\./,
-      /^portal\.failures\.action\./,
-      // A kind's title and description arrive the same way, derived server-side from the kind
-      // id, so adding a kind adds copy that no source file will ever name.
-      /^portal\.failures\.kind\./,
-      // Encryption panel copy keyed by backend enum values: key status, write
-      // state, migration state, and the reason a status read was refused. Each
-      // is t(`...${value}`) where the value comes from the API response.
-      /^portal\.infrastructure\.encryption\.(status|writeState|unavailable)\./,
-      /^portal\.infrastructure\.encryption\.migration\.state\./,
     ],
     minUsedKeys: 100,
     minLocaleKeys: 100,

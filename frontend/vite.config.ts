@@ -700,10 +700,9 @@ export default defineConfig(async ({ mode, command }) => {
             ) {
               return startupModules(meta).has(id) ? "vendor-ui" : undefined;
             }
-            if (inScope(pkg, "@supabase")) return "vendor-supabase";
             if (pkg === "posthog-js" || inScope(pkg, "@posthog")) return "vendor-posthog";
             if (pkg === "@cantoo/pdf-lib" || pkg === "pdf-lib") return "vendor-pdflib";
-            if (pkg === "recharts" || pkg === "d3" || pkg.startsWith("d3-") || pkg === "decimal.js") {
+            if (pkg === "d3" || pkg.startsWith("d3-") || pkg === "decimal.js") {
               return "vendor-charts";
             }
             if (pkg === "jszip" || pkg === "pako") return "vendor-zip";
