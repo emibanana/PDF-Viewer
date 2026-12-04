@@ -13,9 +13,11 @@ export function useLocalListSource(): MarkupsListSource {
   const focusedId = useMarkupsUi((state) => state.selectedAnnotationId);
   const { activeFileId } = useViewer();
   const { fileStubs } = useAllFiles();
-  const fileName = fileStubs.find((stub) => stub.id === activeFileId)?.name ?? fileStubs[0]?.name ?? null;
+  const stub = fileStubs.find((entry) => entry.id === activeFileId) ?? fileStubs[0];
+  const fileName = stub?.name ?? null;
+  const filePath = stub?.localFilePath ?? null;
   return useMemo(
-    () => ({ snapshot: { rows, selection: [...selection], focusedId, fileName }, send: runListCommand }),
-    [rows, selection, focusedId, fileName],
+    () => ({ snapshot: { rows, selection: [...selection], focusedId, fileName, filePath }, send: runListCommand }),
+    [rows, selection, focusedId, fileName, filePath],
   );
 }

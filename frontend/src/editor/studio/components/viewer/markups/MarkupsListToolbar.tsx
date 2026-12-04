@@ -57,6 +57,8 @@ interface MarkupsListToolbarProps {
   onPopOut?: () => void;
   /** The file the list is about, shown beside the title so two documents are never confused. */
   title?: string;
+  /** Full location of that file, shown in the popover the narrow bar collapses the name into. */
+  filePath?: string;
 }
 
 function ToolButton({
@@ -319,7 +321,102 @@ function FilterList({
   );
 }
 
-/** The header bar of the Markups List: title, search, Filter List, view toggles, selection actions, export and close. */
+/**
+ * The file name as a tag that ellipsizes first when the bar tightens. Below the bar's first width
+ * breakpoint (MarkupsList.css) the tag is hidden and this icon opens the full name and location.
+ */
+function FileTag({ name, path }: { name: string; path?: string }) {
+  const { t } = useTranslation();
+  const label = t("markups.list.fileDetails", "File details");
+  return (
+    <>
+      <span className="markups-list__file" title={path ?? name} data-testid="markups-list-file">
+        {name}
+      </span>
+      <Dropdown.Root align="start" className="markups-list__file-icon">
+        <Dropdown.Trigger popupRole="dialog">
+          <ActionIcon variant="tertiary" size="sm" aria-label={label} title={name}>
+            <Icon name="file-text" size="1rem" />
+          </ActionIcon>
+        </Dropdown.Trigger>
+        <Dropdown.Menu role="dialog" ariaLabel={label} width={280}>
+          <div className="markups-list__popover">
+            <div className="markups-list__popover-section">
+              <div className="markups-list__popover-heading">{t("markups.list.fileName", "File")}</div>
+              <div className="markups-list__file-detail">{name}</div>
+            </div>
+            {path && (
+              <div className="markups-list__popover-section">
+                <div className="markups-list__popover-heading">{t("markups.list.fileLocation", "Location")}</div>
+                <div className="markups-list__file-detail">{path}</div>
+              </div>
+            )}
+          </div>
+        </Dropdown.Menu>
+      </Dropdown.Root>
+    </>
+  );
+}
+
+/** The right-hand actions folded into one menu once the bar is too narrow to show them as buttons. */
+function OverflowMenu(props: MarkupsListToolbarProps) {
+  const { t } = useTranslation();
+  const label = t("markups.list.moreActions", "More actions");
+  const hasSelection = props.selectedCount > 0;
+  return (
+    <Dropdown.Root align="end" className="markups-list__overflow">
+      <Dropdown.Trigger>
+        <ActionIcon variant="tertiary" size="sm" aria-label={label} title={label}>
+          <Icon name="ellipsis" size="1rem" />
+        </ActionIcon>
+      </Dropdown.Trigger>
+      <Dropdown.Menu width={220}>
+        <Dropdown.Item
+          disabled={!hasSelection}
+          leading={<Icon name={props.selectionHidden ? "eye" : "eye-off"} size="1rem" />}
+          onSelect={props.onToggleHidden}
+        >
+          {props.selectionHidden
+            ? t("markups.list.showSelected", "Show selected")
+            : t("markups.list.hideSelected", "Hide selected")}
+        </Dropdown.Item>
+        <Dropdown.Item disabled={!hasSelection} leading={<Icon name="trash" size="1rem" />} onSelect={props.onDelete}>
+          {t("markups.list.deleteSelected", "Delete selected")}
+        </Dropdown.Item>
+        <Dropdown.Divider />
+        <Dropdown.Item
+          disabled={props.shownCount === 0}
+          leading={<Icon name="download" size="1rem" />}
+          onSelect={() => props.onExport("csv")}
+        >
+          {t("markups.list.exportCsv", "Export to CSV")}
+        </Dropdown.Item>
+        <Dropdown.Item
+          disabled={props.shownCount === 0}
+          leading={<Icon name="download" size="1rem" />}
+          onSelect={() => props.onExport("xlsx")}
+        >
+          {t("markups.list.exportXlsx", "Export to Excel (XLSX)")}
+        </Dropdown.Item>
+        {props.onPopOut && (
+          <>
+            <Dropdown.Divider />
+            <Dropdown.Item leading={<Icon name="external-link" size="1rem" />} onSelect={props.onPopOut}>
+              {t("markups.list.popOut", "Open in a separate window")}
+            </Dropdown.Item>
+          </>
+        )}
+      </Dropdown.Menu>
+    </Dropdown.Root>
+  );
+}
+
+/**
+ * The header bar of the Markups List: title, file tag, search, Filter List, view toggles, selection
+ * actions, export and close. It is a size container, so it reacts to its own width (a docked pane,
+ * the pop-out window): the file tag ellipsizes, then becomes an icon, then the right-hand actions
+ * fold into a "…" menu. Close stays on the right at every width.
+ */
 export function MarkupsListToolbar(props: MarkupsListToolbarProps) {
   const { t } = useTranslation();
   const hasSelection = props.selectedCount > 0;
@@ -332,12 +429,8 @@ export function MarkupsListToolbar(props: MarkupsListToolbarProps) {
             ? props.totalCount
             : t("markups.list.countOf", "{{shown}} of {{total}}", { shown: props.shownCount, total: props.totalCount })}
         </span>
-        {props.title && (
-          <span className="markups-list__file" title={props.title} data-testid="markups-list-file">
-            {props.title}
-          </span>
-        )}
       </span>
+      {props.title && <FileTag name={props.title} path={props.filePath} />}
       <Input
         inputSize="sm"
         className="markups-list__search"
@@ -363,31 +456,34 @@ export function MarkupsListToolbar(props: MarkupsListToolbarProps) {
       />
       <ColumnChooser layout={props.layout} onLayoutChange={props.onLayoutChange} />
       <span className="markups-list__spacer" />
-      <ToolButton
-        icon={props.selectionHidden ? "eye" : "eye-off"}
-        label={
-          props.selectionHidden
-            ? t("markups.list.showSelected", "Show selected")
-            : t("markups.list.hideSelected", "Hide selected")
-        }
-        disabled={!hasSelection}
-        onClick={props.onToggleHidden}
-      />
-      <ToolButton
-        icon="trash"
-        accent="danger"
-        label={t("markups.list.deleteSelected", "Delete selected")}
-        disabled={!hasSelection}
-        onClick={props.onDelete}
-      />
-      <ExportMenu disabled={props.shownCount === 0} onExport={props.onExport} />
-      {props.onPopOut && (
+      <span className="markups-list__inline-actions">
         <ToolButton
-          icon="external-link"
-          label={t("markups.list.popOut", "Open in a separate window")}
-          onClick={props.onPopOut}
+          icon={props.selectionHidden ? "eye" : "eye-off"}
+          label={
+            props.selectionHidden
+              ? t("markups.list.showSelected", "Show selected")
+              : t("markups.list.hideSelected", "Hide selected")
+          }
+          disabled={!hasSelection}
+          onClick={props.onToggleHidden}
         />
-      )}
+        <ToolButton
+          icon="trash"
+          accent="danger"
+          label={t("markups.list.deleteSelected", "Delete selected")}
+          disabled={!hasSelection}
+          onClick={props.onDelete}
+        />
+        <ExportMenu disabled={props.shownCount === 0} onExport={props.onExport} />
+        {props.onPopOut && (
+          <ToolButton
+            icon="external-link"
+            label={t("markups.list.popOut", "Open in a separate window")}
+            onClick={props.onPopOut}
+          />
+        )}
+      </span>
+      <OverflowMenu {...props} />
       <ToolButton icon="x" label={t("common.close", "Close")} onClick={props.onClose} />
     </div>
   );

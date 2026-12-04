@@ -7,13 +7,21 @@
   color: var(--c-text);
 }
 
+/* One row that never wraps. The bar is a size container: the breakpoints below fold it by its own
+   width, in order: file tag ellipsizes (flex shrink), tag becomes an icon, right-hand actions
+   become a "…" menu. Close stays last. The rem thresholds are the row's content widths plus slack. */
 .markups-list__bar {
+  container: markups-bar / inline-size;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.4rem;
   padding: 0.3rem 0.6rem;
   border-bottom: 1px solid var(--c-border);
+}
+
+.markups-list__bar > * {
+  flex-shrink: 0;
 }
 
 .markups-list__title {
@@ -28,25 +36,66 @@
   color: var(--c-text-subtle);
 }
 
-.markups-list__file {
-  display: inline-block;
+.markups-list__bar > .markups-list__file {
+  flex-shrink: 1;
+  min-width: 4rem;
   max-width: 18rem;
-  margin-left: 0.5rem;
   padding: 0 0.4rem;
   overflow: hidden;
   text-overflow: ellipsis;
-  vertical-align: bottom;
+  white-space: nowrap;
   font-weight: 500;
   border-radius: 4px;
   background: var(--c-primary-subtle);
+}
+
+.markups-list__bar > .markups-list__file-icon,
+.markups-list__bar > .markups-list__overflow {
+  display: none;
+}
+
+.markups-list__file-detail {
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.markups-list__inline-actions {
+  display: contents;
 }
 
 .markups-list__search {
   width: 14rem;
 }
 
-.markups-list__spacer {
-  flex: 1;
+.markups-list__bar > .markups-list__spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@container markups-bar (max-width: 56rem) {
+  .markups-list__bar > .markups-list__file {
+    display: none;
+  }
+
+  .markups-list__bar > .markups-list__file-icon {
+    display: block;
+  }
+
+  .markups-list__bar > .markups-list__search {
+    flex-shrink: 1;
+    min-width: 7rem;
+  }
+}
+
+@container markups-bar (max-width: 48rem) {
+  .markups-list__inline-actions {
+    display: none;
+  }
+
+  .markups-list__bar > .markups-list__overflow {
+    display: block;
+  }
 }
 
 .markups-list__tool--on {

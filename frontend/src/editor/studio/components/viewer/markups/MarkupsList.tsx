@@ -292,7 +292,7 @@ export function MarkupsList({
 }) {
   const { t } = useTranslation();
   const format = useMarkupTextFormat();
-  const { rows: allRows, selection, focusedId, fileName } = source.snapshot;
+  const { rows: allRows, selection, focusedId, fileName, filePath } = source.snapshot;
   const { send } = source;
 
   const [layout, setLayout] = useState<MarkupListLayout>(loadMarkupListLayout);
@@ -613,6 +613,7 @@ export function MarkupsList({
         onClose={onClose}
         onPopOut={onPopOut}
         title={fileName ?? undefined}
+        filePath={filePath ?? undefined}
       />
       <div
         ref={scrollerRef}

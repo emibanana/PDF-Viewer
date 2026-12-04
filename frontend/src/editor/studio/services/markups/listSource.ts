@@ -18,9 +18,11 @@ export interface ListSnapshot {
   selection: string[];
   focusedId: string | null;
   fileName: string | null;
+  /** Where the file lives on disk; null for a file that was never saved or opened from there. */
+  filePath: string | null;
 }
 
-export const EMPTY_SNAPSHOT: ListSnapshot = { rows: [], selection: [], focusedId: null, fileName: null };
+export const EMPTY_SNAPSHOT: ListSnapshot = { rows: [], selection: [], focusedId: null, fileName: null, filePath: null };
 
 /** What the list can ask of the document it shows; each one runs where the document is open. */
 export type ListCommand =

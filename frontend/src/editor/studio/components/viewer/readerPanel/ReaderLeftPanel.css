@@ -1,7 +1,7 @@
 /* One width for every tab: the panel must not resize when the rail switches tabs.
    Measure and Search set the floor; the other tabs lay out inside it. */
 .reader-panel {
-  --reader-panel-w: 20rem;
+  --reader-panel-w: 15rem;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
