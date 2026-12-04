@@ -14,7 +14,6 @@ import { SignatureProvider } from "@editor/contexts/SignatureContext";
 import { SigningOverlayProvider } from "@editor/contexts/SigningOverlayContext";
 import { AnnotationProvider } from "@editor/contexts/AnnotationContext";
 import { TourOrchestrationProvider } from "@editor/contexts/TourOrchestrationContext";
-import { AdminTourOrchestrationProvider } from "@editor/contexts/AdminTourOrchestrationContext";
 import { BannerProvider } from "@editor/contexts/BannerContext";
 import ErrorBoundary from "@editor/components/shared/ErrorBoundary";
 import { useAppInitialization } from "@editor/hooks/useAppInitialization";
@@ -134,13 +133,11 @@ export function AppProviders({ children }: AppProvidersProps) {
                                 <AnnotationProvider>
                                   <WorkbenchBarProvider>
                                     <TourOrchestrationProvider>
-                                      <AdminTourOrchestrationProvider>
-                                        <WorkbenchSessionPersistence />
-                                        <UnsavedPromptHost />
-                                        <DamagedFileRepairProvider>
-                                          {children}
-                                        </DamagedFileRepairProvider>
-                                      </AdminTourOrchestrationProvider>
+                                      <WorkbenchSessionPersistence />
+                                      <UnsavedPromptHost />
+                                      <DamagedFileRepairProvider>
+                                        {children}
+                                      </DamagedFileRepairProvider>
                                     </TourOrchestrationProvider>
                                   </WorkbenchBarProvider>
                                 </AnnotationProvider>

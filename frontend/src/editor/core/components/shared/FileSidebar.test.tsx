@@ -39,9 +39,6 @@ vi.mock("@editor/contexts/file/fileHooks", () => ({
 vi.mock("@editor/contexts/AppConfigContext", () => ({
   useAppConfig: () => ({ config: { storageEnabled: true } }),
 }));
-vi.mock("@editor/hooks/useGoogleDrivePicker", () => ({
-  useGoogleDrivePicker: () => ({ isEnabled: false, openPicker: vi.fn() }),
-}));
 vi.mock("@editor/contexts/NavigationContext", () => ({
   useNavigationState: () => ({ workbench: "viewer" }),
   useNavigationActions: () => ({ actions: { setWorkbench: vi.fn() } }),

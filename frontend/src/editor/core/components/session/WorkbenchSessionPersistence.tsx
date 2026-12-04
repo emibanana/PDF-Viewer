@@ -14,7 +14,6 @@ import {
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useAuth } from "@editor/auth/UseSession";
 import { useLocation } from "react-router-dom";
-import { isAuthRoute } from "@editor/constants/routes";
 import { fileStorage } from "@editor/services/fileStorage";
 import { alert } from "@editor/components/toast";
 import { WORKBENCH_SESSION_RESTORE } from "@editor/constants/featureFlags";
@@ -132,10 +131,7 @@ export function WorkbenchSessionPersistence() {
   const { actions: navigationActions } = useNavigationActions();
   const { activeFileId, setActiveFileId } = useViewer();
   const { user, loading: authLoading } = useAuth();
-  // Login/signup mount the editor's providers too. Nothing there is the user's workbench, so this
-  // records nothing and restores nothing - otherwise signing out rebuilds it on the login screen.
   const { pathname } = useLocation();
-  const onAuthRoute = isAuthRoute(pathname);
   // The file library is the one view its path names, so arriving on /files is the user
   // asking for it. A recorded document view must not displace that; the files it records
   // are still reopened underneath.
@@ -204,7 +200,7 @@ export function WorkbenchSessionPersistence() {
   writeRef.current = write;
 
   useEffect(() => {
-    if (!store || onAuthRoute) return;
+    if (!store) return;
     // This mount is a new session: undo any suspension left by a sign-out in this page's lifetime.
     resumeWorkbenchSession();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -220,14 +216,13 @@ export function WorkbenchSessionPersistence() {
       writeRef.current();
       unsubscribe();
     };
-  }, [store, onAuthRoute]);
+  }, [store]);
 
   // Changing view touches no file state, so the subscription above never sees it.
   useEffect(() => write(), [write]);
 
   useEffect(() => {
     if (restoreStarted.current) return;
-    if (onAuthRoute) return;
     // Who is signed in decides whether this record is theirs to reopen, so settle that first.
     if (authLoading) return;
     restoreStarted.current = true;
@@ -346,7 +341,6 @@ export function WorkbenchSessionPersistence() {
     t,
     authLoading,
     userId,
-    onAuthRoute,
     pathOwnsView,
   ]);
 

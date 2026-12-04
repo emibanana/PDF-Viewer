@@ -210,24 +210,6 @@ describe("server default reaches the launch view", () => {
     }
   });
 
-  it("applies the server default after signing in from /login", async () => {
-    const launch = renderLaunch(<GoHome />, {
-      config: { defaultStartupView: "read" },
-      path: "/login",
-    });
-
-    expect(launch).toHaveAttribute("data-from-server", "true");
-    expect(launch).toHaveAttribute("data-reader", "false");
-    expect(launch).toHaveAttribute("data-startup", "read");
-
-    fireEvent.click(screen.getByRole("button", { name: "home" }));
-
-    await waitFor(() => {
-      expect(launch).toHaveAttribute("data-reader", "true");
-    });
-    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
-  });
-
   it("does not replace a deep link when the editor home is opened later", async () => {
     const launch = renderLaunch(<GoHome />, {
       config: { defaultStartupView: "read" },

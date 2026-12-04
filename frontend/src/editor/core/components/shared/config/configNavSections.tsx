@@ -96,11 +96,7 @@ export function extendPreferences(
 }
 
 export const useConfigNavSections = (
-  _isAdmin: boolean = false,
-  _runningEE: boolean = false,
-  _loginEnabled: boolean = false,
   onRequestClose: () => void = () => {},
-  _showSettingsWhenNoLogin: boolean = true,
 ): ConfigNavSection[] => {
   const { t } = useTranslation();
   const feedbackAvailable = useFeedback() !== null;
@@ -121,9 +117,7 @@ export const useConfigNavSections = (
             "Tours, legal documents and the licences of everything bundled with this build.",
           ),
           icon: "circle-question-mark",
-          component: (
-            <AboutSection isAdmin={_isAdmin} onRequestClose={onRequestClose} />
-          ),
+          component: <AboutSection onRequestClose={onRequestClose} />,
         },
         ...(feedbackAvailable ? [createFeedbackNavItem(t)] : []),
       ],

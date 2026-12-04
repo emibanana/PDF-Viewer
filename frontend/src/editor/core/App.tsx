@@ -7,7 +7,7 @@ import { AppFrame } from "@editor/components/layout/AppFrame";
 import { AppLayout } from "@editor/components/AppLayout";
 import { LoadingFallback } from "@editor/components/shared/LoadingFallback";
 import { AppRoot } from "@editor/components/layout/AppRoot";
-import Onboarding from "@editor/components/onboarding/Onboarding";
+import TourHost from "@editor/components/onboarding/TourHost";
 
 const MobileScannerPage = lazy(() => import("@editor/pages/MobileScannerPage"));
 const MobileSignPage = lazy(() => import("@editor/pages/MobileSignPage"));
@@ -15,7 +15,6 @@ const MarkupsPopoutPage = lazy(() => import("@editor/pages/MarkupsPopoutPage"));
 
 // Import global styles
 import "@editor/styles/tailwind.css";
-import "@editor/styles/cookieconsent.css";
 import "@editor/styles/index.css";
 
 // Import file ID debugging helpers (development only)
@@ -70,7 +69,7 @@ export default function App() {
               <AppProviders>
                 <AppLayout>
                   <AppRoot />
-                  <Onboarding />
+                  <TourHost />
                 </AppLayout>
               </AppProviders>
             }

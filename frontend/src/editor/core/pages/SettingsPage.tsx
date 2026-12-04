@@ -13,7 +13,6 @@ import { LoadingFallback } from "@editor/components/shared/LoadingFallback";
 import { useSectionHeadings } from "@editor/components/settings/useSectionHeadings";
 import { useActiveHeading } from "@editor/components/settings/useActiveHeading";
 import { InfoTooltip } from "@editor/ui/InfoTooltip";
-import LoginRequiredBanner from "@editor/components/shared/config/LoginRequiredBanner";
 import { Badge, Tooltip } from "@mantine/core";
 import { SettingsMobileBackButton } from "@editor/components/shared/config/SettingsMobileBackButton";
 import { SettingsNavChevron } from "@editor/components/shared/config/SettingsNavChevron";
@@ -23,7 +22,6 @@ import { useEditorSearchScopes } from "@editor/hooks/useSuperSearch";
 import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
 import type { NavKey } from "@editor/components/shared/config/types";
 import { useIsMobile } from "@editor/hooks/useIsMobile";
-import { useLicenseAlert } from "@editor/hooks/useLicenseAlert";
 import {
   UnsavedChangesProvider,
   useUnsavedChanges,
@@ -52,7 +50,6 @@ const SettingsPageInner: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useIsMobile();
-  const licenseAlert = useLicenseAlert();
   const { confirmIfDirty } = useUnsavedChanges();
   const { preferences } = usePreferences();
   const goToStartupView = () => {
@@ -263,10 +260,6 @@ const SettingsPageInner: React.FC = () => {
                   {section.items.map((item) => {
                     const isActive = activeItem?.key === item.key;
                     const isDisabled = item.disabled ?? false;
-                    const showPlanWarning =
-                      item.key === "adminPlan" &&
-                      licenseAlert.active &&
-                      licenseAlert.audience === "admin";
                     const row = (
                       <button
                         type="button"
@@ -274,7 +267,7 @@ const SettingsPageInner: React.FC = () => {
                           if (!isDisabled) void handleNavigation(item.key);
                         }}
                         className={`modal-nav-item ${isActive ? "active" : ""} ${isMobile ? "mobile" : ""}`}
-                        data-tour={`admin-${item.key}-nav`}
+
                         aria-current={isActive ? "page" : undefined}
                         // Not `disabled`: it stays focusable, so the tooltip
                         // saying why it is off is reachable by keyboard.
@@ -297,13 +290,6 @@ const SettingsPageInner: React.FC = () => {
                           >
                             {item.badge}
                           </Badge>
-                        )}
-                        {showPlanWarning && (
-                          <Icon
-                            name="triangle-alert"
-                            size={14}
-                            className="settings-page__nav-warning"
-                          />
                         )}
                         <SettingsNavChevron show={isMobile} />
                       </button>
@@ -396,9 +382,6 @@ const SettingsPageInner: React.FC = () => {
                 </div>
               </header>
             )}
-            {/* Once, here: every admin section used to draw this itself, so an
-                admin with login off met the same block on all thirteen. */}
-            <LoginRequiredBanner show={activeItem?.disabled ?? false} />
             {/* Its own boundary: a section that suspends must not take the
                 nav and the header down with it. */}
             <Suspense fallback={<LoadingFallback />}>

@@ -245,11 +245,7 @@ export function FileSelectorPicker({
         if (stub.remoteShareToken) {
           const res = await apiClient.get(
             `/api/v1/storage/share-links/${stub.remoteShareToken}`,
-            {
-              responseType: "blob",
-              suppressErrorToast: true,
-              skipAuthRedirect: true,
-            },
+            { responseType: "blob", suppressErrorToast: true },
           );
           const ct = readResponseHeader(res.headers, "content-type");
           const disp = readResponseHeader(res.headers, "content-disposition");
@@ -263,11 +259,7 @@ export function FileSelectorPicker({
         } else if (stub.remoteStorageId) {
           const res = await apiClient.get(
             `/api/v1/storage/files/${stub.remoteStorageId}/download`,
-            {
-              responseType: "blob",
-              suppressErrorToast: true,
-              skipAuthRedirect: true,
-            },
+            { responseType: "blob", suppressErrorToast: true },
           );
           const ct = readResponseHeader(res.headers, "content-type");
           const disp = readResponseHeader(res.headers, "content-disposition");

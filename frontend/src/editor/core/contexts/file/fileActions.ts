@@ -30,7 +30,6 @@ import { StirlingFile } from "@editor/types/fileContext";
 import { fileStorage } from "@editor/services/fileStorage";
 import { zipFileService } from "@editor/services/zipFileService";
 import { FileAnalyzer } from "@editor/services/fileAnalyzer";
-import { trackPdfUploaded } from "@editor/services/analytics";
 import {
   reportBulkAddProgress,
   clearBulkAddProgress,
@@ -302,7 +301,6 @@ interface AddFileOptions {
     fileName: string,
   ) => Promise<boolean>; // Optional callback to confirm extraction of large ZIP files
   allowDuplicates?: boolean;
-  skipUploadTracking?: boolean;
   /** When true, marks every added stub as derivedFromTool so the policy
    *  auto-run skips it — used for policy outputs imported via addFiles. */
   derivedFromTool?: boolean;
@@ -661,10 +659,6 @@ export async function addFiles(
       await Promise.all(persistPromises);
     }
 
-    if (!options.skipUploadTracking && stirlingFiles.length > 0) {
-      trackPdfUploaded(stirlingFiles);
-    }
-
     return stirlingFiles;
   } finally {
     clearBulkAddProgress();
@@ -763,7 +757,6 @@ export async function undoConsumeFiles(
     deleteFile: (fileId: FileId) => Promise<void>;
     bumpRevision?: () => void;
   } | null,
-  outputStirlingFileStubs: readonly (StirlingFileStub | undefined)[] = [],
 ): Promise<void> {
   if (DEBUG)
     console.log(

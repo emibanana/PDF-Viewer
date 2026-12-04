@@ -1,5 +1,4 @@
 import apiClient from "@editor/services/apiClient";
-import { getSimulatedAppConfig } from "@editor/testing/serverExperienceSimulations";
 import type { AppConfig } from "@editor/types/appConfig";
 import type { EndpointAvailabilityDetails } from "@editor/types/endpointAvailability";
 
@@ -8,13 +7,10 @@ export const DEFAULT_APP_CONFIG: AppConfig = { enableLogin: true };
 
 /** `baseUrl` names another server than this app's own backend. */
 export async function fetchAppConfig(baseUrl = ""): Promise<AppConfig> {
-  const simulated = getSimulatedAppConfig();
-  if (simulated) return simulated;
-
   try {
     const response = await apiClient.get<AppConfig>(
       `${baseUrl}/api/v1/config/app-config`,
-      { suppressErrorToast: true, skipAuthRedirect: true },
+      { suppressErrorToast: true },
     );
     return response.data;
   } catch (error) {
@@ -37,7 +33,7 @@ export type EndpointAvailabilityMap = Record<
 export async function fetchEndpointsAvailability(): Promise<EndpointAvailabilityMap> {
   const response = await apiClient.get<EndpointAvailabilityMap>(
     "/api/v1/config/endpoints-availability",
-    { suppressErrorToast: true, skipAuthRedirect: true },
+    { suppressErrorToast: true },
   );
   return Object.fromEntries(
     Object.entries(response.data).map(([name, detail]) => [

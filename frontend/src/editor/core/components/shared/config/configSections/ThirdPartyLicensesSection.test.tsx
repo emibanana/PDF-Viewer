@@ -18,10 +18,6 @@ vi.mock("@editor/hooks/useIsMobile", () => ({
   useIsPhone: () => viewport.phone,
 }));
 
-vi.mock("@editor/services/apiClient", () => ({
-  default: { get: vi.fn() },
-}));
-
 // jsdom reports no scroll geometry, so the real virtualizer renders nothing.
 // Returning every item keeps the layout branch under test fully mounted.
 vi.mock("@tanstack/react-virtual", () => ({

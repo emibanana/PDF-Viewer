@@ -68,10 +68,7 @@ export async function fetchToolRecommendations(
     if (currentTool) params.set("currentTool", currentTool);
     const response = await apiClient.get<{
       recommendations: ToolRecommendationDto[];
-    }>(`${BASE_PATH}?${params}`, {
-      suppressErrorToast: true,
-      skipAuthRedirect: true,
-    });
+    }>(`${BASE_PATH}?${params}`, { suppressErrorToast: true });
     noteSuccess();
     return response.data?.recommendations ?? [];
   } catch (error) {
@@ -91,7 +88,7 @@ export async function fetchToolWorkflows(
     });
     const response = await apiClient.get<{ workflows: ToolWorkflowDto[] }>(
       `${BASE_PATH}/workflows?${params}`,
-      { suppressErrorToast: true, skipAuthRedirect: true },
+      { suppressErrorToast: true },
     );
     noteSuccess();
     return response.data?.workflows ?? [];
@@ -118,7 +115,7 @@ export async function recordToolUsage(
     await apiClient.post(
       `${BASE_PATH}/usage`,
       { toolKey, priorChains },
-      { suppressErrorToast: true, skipAuthRedirect: true },
+      { suppressErrorToast: true },
     );
     noteSuccess();
   } catch (error) {

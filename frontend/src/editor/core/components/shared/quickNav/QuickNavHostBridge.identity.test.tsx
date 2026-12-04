@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,15 +18,11 @@ const picture = vi.hoisted<{ url: string | null; loading: boolean }>(() => ({
   url: "/ada.png",
   loading: false,
 }));
-const getAccountData = vi.hoisted(() => vi.fn());
 
 vi.mock("@editor/auth/UseSession", () => ({ useAuth: () => auth }));
 vi.mock("@editor/hooks/useProfilePictureUrl", () => ({
   useProfilePictureUrl: () => picture.url,
   useProfilePictureLoading: () => picture.loading,
-}));
-vi.mock("@editor/services/accountService", () => ({
-  accountService: { getAccountData },
 }));
 vi.mock("@editor/services/thumbnailGenerationService", () => ({
   thumbnailGenerationService: { generateThumbnails: vi.fn(async () => []) },
@@ -47,7 +43,7 @@ function Account() {
   );
 }
 
-function setup(enableLogin = false) {
+function setup() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -61,7 +57,7 @@ function setup(enableLogin = false) {
               key={view}
               autoFetch={false}
               bootstrapMode="non-blocking"
-              initialConfig={{ enableLogin }}
+              initialConfig={{ enableLogin: false }}
             >
               <QuickNavHostBridge />
             </AppConfigProvider>
@@ -80,7 +76,6 @@ describe("quick-nav identity during view switches", () => {
     auth.loading = false;
     picture.url = "/ada.png";
     picture.loading = false;
-    getAccountData.mockReset();
   });
 
   it("keeps the name and avatar through unmount, session loading and picture loading", () => {
@@ -120,47 +115,6 @@ describe("quick-nav identity during view switches", () => {
 
     auth.loading = false;
     switchView("editor");
-    expect(
-      screen.getByRole("button", { name: /auth.displayName.user/ }),
-    ).toBeInTheDocument();
-    expect(railPicture()).toBeNull();
-  });
-
-  it("waits for the account endpoint before replacing an identity without an auth name", async () => {
-    let resolveAccount = (_value: { username: string }) => {};
-    getAccountData.mockReturnValue(
-      new Promise<{ username: string }>((resolve) => {
-        resolveAccount = resolve;
-      }),
-    );
-    const switchView = setup(true);
-
-    auth.displayName = null;
-    picture.url = null;
-    switchView("processor");
-    expect(screen.getByRole("button", { name: /Ada/ })).toBeInTheDocument();
-    expect(railPicture()).toHaveAttribute("src", "/ada.png");
-
-    await act(async () => resolveAccount({ username: "Grace" }));
-    expect(screen.getByRole("button", { name: /Grace/ })).toBeInTheDocument();
-    expect(railPicture()).toBeNull();
-  });
-
-  it("replaces the cached identity when the account lookup rejects after sign-out", async () => {
-    let rejectAccount = (_reason: Error) => {};
-    getAccountData.mockReturnValue(
-      new Promise<never>((_resolve, reject) => {
-        rejectAccount = reject;
-      }),
-    );
-    const switchView = setup(true);
-
-    auth.displayName = null;
-    picture.url = null;
-    switchView("processor");
-    expect(screen.getByRole("button", { name: /Ada/ })).toBeInTheDocument();
-
-    await act(async () => rejectAccount(new Error("Signed out")));
     expect(
       screen.getByRole("button", { name: /auth.displayName.user/ }),
     ).toBeInTheDocument();

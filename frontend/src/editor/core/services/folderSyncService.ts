@@ -69,10 +69,7 @@ export const folderSyncService = {
     // silently here or the global handler redirects to /login and loops.
     const response = await apiClient.get<ServerFolder[]>(
       "/api/v1/storage/folders",
-      {
-        suppressErrorToast: true,
-        skipAuthRedirect: true,
-      },
+      { suppressErrorToast: true },
     );
     return (response.data ?? []).map(toFolderRecord);
   },

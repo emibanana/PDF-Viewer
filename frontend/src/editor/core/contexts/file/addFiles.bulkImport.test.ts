@@ -70,7 +70,7 @@ describe("addFiles with skipMetadataHydration", () => {
       );
       const importFiles = (files: File[]) =>
         addFiles(
-          { files, skipMetadataHydration: true, skipUploadTracking: true },
+          { files, skipMetadataHydration: true },
           h.stateRef,
           h.filesRef,
           h.dispatch,
@@ -134,11 +134,7 @@ describe("addFiles with skipMetadataHydration", () => {
       );
       await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
       const importing = addFiles(
-        {
-          files: [duplicate],
-          skipMetadataHydration: true,
-          skipUploadTracking: true,
-        },
+        { files: [duplicate], skipMetadataHydration: true },
         h.stateRef,
         h.filesRef,
         h.dispatch,
@@ -150,11 +146,7 @@ describe("addFiles with skipMetadataHydration", () => {
           expect(isPDFEncrypted).toHaveBeenCalledWith(duplicate),
         );
         await addFiles(
-          {
-            files: [pdf("other.pdf")],
-            skipMetadataHydration: true,
-            skipUploadTracking: true,
-          },
+          { files: [pdf("other.pdf")], skipMetadataHydration: true },
           h.stateRef,
           h.filesRef,
           h.dispatch,
@@ -187,7 +179,6 @@ describe("addFiles with skipMetadataHydration", () => {
         files: [duplicate, duplicate],
         allowDuplicates: true,
         skipMetadataHydration: true,
-        skipUploadTracking: true,
       },
       h.stateRef,
       h.filesRef,
@@ -212,7 +203,6 @@ describe("addFiles with skipMetadataHydration", () => {
       {
         files: [pdf("first.pdf"), pdf("slow.pdf")],
         skipMetadataHydration: true,
-        skipUploadTracking: true,
       },
       h.stateRef,
       h.filesRef,
@@ -247,11 +237,7 @@ describe("addFiles with skipMetadataHydration", () => {
     const h = harness();
     const importFile = (name: string) =>
       addFiles(
-        {
-          files: [pdf(name)],
-          skipMetadataHydration: true,
-          skipUploadTracking: true,
-        },
+        { files: [pdf(name)], skipMetadataHydration: true },
         h.stateRef,
         h.filesRef,
         h.dispatch,
@@ -279,7 +265,6 @@ describe("addFiles with skipMetadataHydration", () => {
         files: [pdf("a.pdf"), pdf("b.pdf")],
         skipWorkspaceDispatch: true,
         skipMetadataHydration: true,
-        skipUploadTracking: true,
         presetClassification: { labels: ["invoice"], confidence: "low" },
       },
       h.stateRef,
@@ -304,7 +289,7 @@ describe("addFiles with skipMetadataHydration", () => {
     generateThumbnailPairWithMetadata.mockReturnValue(new Promise(() => {}));
     const h = harness();
     await addFiles(
-      { files: [pdf("a.pdf")], skipUploadTracking: true },
+      { files: [pdf("a.pdf")] },
       h.stateRef,
       h.filesRef,
       h.dispatch,
@@ -322,11 +307,7 @@ describe("addFiles with skipMetadataHydration", () => {
   test("keeps the bytes when the file is dispatched to the workbench, hydration or not", async () => {
     const h = harness();
     await addFiles(
-      {
-        files: [pdf("a.pdf")],
-        skipMetadataHydration: true,
-        skipUploadTracking: true,
-      },
+      { files: [pdf("a.pdf")], skipMetadataHydration: true },
       h.stateRef,
       h.filesRef,
       h.dispatch,

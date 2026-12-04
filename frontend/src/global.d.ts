@@ -37,9 +37,6 @@ declare global {
 declare module "axios" {
   export interface AxiosRequestConfig<_D = unknown> {
     suppressErrorToast?: boolean;
-    /** Supplies pipeline details only when that request caused the credit prompt. */
-    accountLinkBlockContext?: import("@editor/services/accountLinkBlock").AccountLinkBlockContext;
-    skipAuthRedirect?: boolean;
     skipBackendReadyCheck?: boolean;
     /** Backend endpoint key for desktop routing, when the URL serves more than one. */
     endpointName?: string;
@@ -47,7 +44,6 @@ declare module "axios" {
 
   export interface InternalAxiosRequestConfig<_D = unknown> {
     suppressErrorToast?: boolean;
-    skipAuthRedirect?: boolean;
     skipBackendReadyCheck?: boolean;
     endpointName?: string;
   }

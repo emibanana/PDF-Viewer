@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Alert,
   Anchor,
   Box,
   Group,
-  Loader,
   Modal,
   Paper,
   ScrollArea,
@@ -15,11 +13,9 @@ import {
   TextInput,
 } from "@mantine/core";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { isAxiosError } from "axios";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
 import { useIsPhone } from "@editor/hooks/useIsMobile";
-import apiClient from "@editor/services/apiClient";
 import frontendLicenses from "../../../../../../assets/3rdPartyLicenses.json"; // oxlint-disable-line no-restricted-imports -- asset lives outside @editor alias root
 import {
   dedupeDependencies,
@@ -561,67 +557,9 @@ function LicenseModal({
   );
 }
 
-export function BackendThirdPartyLicensesSection() {
-  const { t } = useTranslation();
-  const [dependencies, setDependencies] = useState<Dependency[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const loadLicenses = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const response = await apiClient.get<LicensesResponse>(
-          "/api/v1/ui-data/licenses",
-          { suppressErrorToast: true },
-        );
-        setDependencies(response.data?.dependencies ?? []);
-      } catch (err: unknown) {
-        setError(
-          isAxiosError(err)
-            ? err.response?.data?.message || err.message
-            : t(
-                "settings.licenses.loadError",
-                "Failed to load third-party licenses",
-              ),
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    void loadLicenses();
-  }, [t]);
-
-  if (loading) {
-    return (
-      <Stack align="center" justify="center" h={200}>
-        <Loader size="lg" />
-      </Stack>
-    );
-  }
-
-  if (error) {
-    return (
-      <Stack gap="lg">
-        <Alert color="red" title={t("admin.error", "Error")}>
-          {error}
-        </Alert>
-      </Stack>
-    );
-  }
-
-  return <LicensesSectionBody dependencies={dependencies} />;
-}
-
 export function FrontendThirdPartyLicensesSection() {
   const dependencies =
     (frontendLicenses as LicensesResponse).dependencies ?? [];
 
   return <LicensesSectionBody dependencies={dependencies} />;
-}
-
-export default function ThirdPartyLicensesSection() {
-  return <BackendThirdPartyLicensesSection />;
 }

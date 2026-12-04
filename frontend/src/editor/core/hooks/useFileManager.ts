@@ -135,10 +135,7 @@ export const useFileManager = () => {
         try {
           const response = await apiClient.get<StoredFileResponse[]>(
             "/api/v1/storage/files",
-            {
-              suppressErrorToast: true,
-              skipAuthRedirect: true,
-            },
+            { suppressErrorToast: true },
           );
           const serverFiles = Array.isArray(response.data) ? response.data : [];
           const serverStubs: StirlingFileStub[] = [];
@@ -267,7 +264,6 @@ export const useFileManager = () => {
               AccessedShareLinkResponse[]
             >("/api/v1/storage/share-links/accessed", {
               suppressErrorToast: true,
-              skipAuthRedirect: true,
             });
             const sharedLinks = Array.isArray(sharedResponse.data)
               ? sharedResponse.data

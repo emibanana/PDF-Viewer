@@ -566,7 +566,6 @@ export default defineConfig(async ({ mode, command }) => {
             ) {
               return startupModules(meta).has(id) ? "vendor-ui" : undefined;
             }
-            if (pkg === "posthog-js" || inScope(pkg, "@posthog")) return "vendor-posthog";
             if (pkg === "@cantoo/pdf-lib" || pkg === "pdf-lib") return "vendor-pdflib";
             if (pkg === "d3" || pkg.startsWith("d3-") || pkg === "decimal.js") {
               return "vendor-charts";

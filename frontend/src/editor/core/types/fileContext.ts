@@ -331,10 +331,7 @@ export interface FileEditHistory {
 
 export interface FileContextState {
   // Core file management - lightweight file IDs only
-  files: {
-    ids: FileId[];
-    byId: Record<FileId, StirlingFileStub>;
-  };
+  files: { ids: FileId[]; byId: Record<FileId, StirlingFileStub> };
 
   // Pinned files - files that won't be consumed by tools
   pinnedFiles: Set<FileId>;
@@ -408,7 +405,6 @@ export interface FileContextActions {
     options?: {
       insertAfterPageId?: string;
       selectFiles?: boolean;
-      skipUploadTracking?: boolean;
       /**
        * Produced in-app rather than uploaded, which stops the policy auto-run enforcing an upload
        * policy on it. Set by anything adding a file already through a policy or a tool.
@@ -429,7 +425,6 @@ export interface FileContextActions {
         fileName: string,
       ) => Promise<boolean>;
       allowDuplicates?: boolean;
-      skipUploadTracking?: boolean;
     },
   ) => Promise<StirlingFile[]>;
   addStirlingFileStubs: (

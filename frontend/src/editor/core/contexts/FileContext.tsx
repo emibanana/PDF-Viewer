@@ -550,7 +550,6 @@ function FileContextInner({
         skipAutoUnzip?: boolean;
         /** Persist to IDB without dispatching to workspace state. */
         skipWorkspaceDispatch?: boolean;
-        skipUploadTracking?: boolean;
         derivedFromTool?: boolean;
         /** Folder every added file is born into (see AddFileOptions). */
         folderId?: string;
@@ -610,7 +609,6 @@ function FileContextInner({
           fileName: string,
         ) => Promise<boolean>;
         allowDuplicates?: boolean;
-        skipUploadTracking?: boolean;
       },
     ): Promise<StirlingFile[]> => {
       const stirlingFiles = await addFiles(
@@ -1163,7 +1161,6 @@ function FileContextInner({
         filesRef,
         dispatchWithUnlock,
         indexedDB,
-        outputFileIds.map((id) => stateRef.current.files.byId[id]),
       );
     },
     [indexedDB, dispatchWithUnlock],

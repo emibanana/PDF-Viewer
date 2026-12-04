@@ -1,24 +1,21 @@
 import type { StepType } from "@reactour/tour";
 import type { TFunction } from "i18next";
 import type { useTourOrchestration } from "@editor/contexts/TourOrchestrationContext";
-import type { useAdminTourOrchestration } from "@editor/contexts/AdminTourOrchestrationContext";
-import { createAdminStepsConfig } from "@editor/components/onboarding/adminStepsConfig";
 import { createUserStepsConfig } from "@editor/components/onboarding/userStepsConfig";
 import { createWhatsNewStepsConfig } from "@editor/components/onboarding/whatsNewStepsConfig";
 
 type WorkbenchTourActions = ReturnType<typeof useTourOrchestration>;
-type AdminTourActions = ReturnType<typeof useAdminTourOrchestration>;
 
 /**
- * Everything a tour's step builder might need, resolved once by the onboarding
- * component from the two orchestration contexts. Each tour picks what it uses.
+ * Everything a tour's step builder might need, resolved once by the tour host.
+ * Each tour picks what it uses.
  */
 export interface TourBuildContext {
   t: TFunction;
   workbench: WorkbenchTourActions;
-  admin: AdminTourActions;
   openFilesModal: () => void;
   closeFilesModal: () => void;
+  openSettingsHelpSection: () => void;
 }
 
 export interface TourDefinition {
@@ -28,28 +25,19 @@ export interface TourDefinition {
 
 /**
  * Registry of guided tours. Adding a tour is a single entry here — no changes
- * to the onboarding component's rendering. Tour ids are open strings so future
- * builds/features can register their own without editing a central union.
+ * to the tour host. Tour ids are open strings so features can register their
+ * own without editing a central union.
  */
 export const TOUR_REGISTRY: Record<string, TourDefinition> = {
-  admin: {
-    id: "admin",
-    build: ({ t, admin }) =>
-      Object.values(
-        createAdminStepsConfig({
-          t,
-          actions: {
-            saveAdminState: admin.saveAdminState,
-            openConfigModal: admin.openConfigModal,
-            navigateToSection: admin.navigateToSection,
-            scrollNavToSection: admin.scrollNavToSection,
-          },
-        }),
-      ),
-  },
   tools: {
     id: "tools",
-    build: ({ t, workbench, admin, openFilesModal, closeFilesModal }) =>
+    build: ({
+      t,
+      workbench,
+      openFilesModal,
+      closeFilesModal,
+      openSettingsHelpSection,
+    }) =>
       Object.values(
         createUserStepsConfig({
           t,
@@ -64,7 +52,7 @@ export const TOUR_REGISTRY: Record<string, TourDefinition> = {
             modifyCropSettings: workbench.modifyCropSettings,
             executeTool: workbench.executeTool,
             openFilesModal,
-            openSettingsHelpSection: () => admin.navigateToSection("help"),
+            openSettingsHelpSection,
           },
         }),
       ),

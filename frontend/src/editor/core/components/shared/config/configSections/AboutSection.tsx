@@ -2,14 +2,10 @@ import { useTranslation } from "react-i18next";
 import { SettingsCard } from "@editor/components/shared/config/SettingsCard";
 import HelpSection from "@editor/components/shared/config/configSections/HelpSection";
 import LegalSection from "@editor/components/shared/config/configSections/LegalSection";
-import {
-  BackendThirdPartyLicensesSection,
-  FrontendThirdPartyLicensesSection,
-} from "@editor/components/shared/config/configSections/ThirdPartyLicensesSection";
+import { FrontendThirdPartyLicensesSection } from "@editor/components/shared/config/configSections/ThirdPartyLicensesSection";
 import "@editor/components/shared/config/configSections/AboutSection.css";
 
 export interface AboutSectionProps {
-  isAdmin: boolean;
   /** Tours need the settings page out of the way before they can run. */
   onRequestClose: () => void;
 }
@@ -17,14 +13,8 @@ export interface AboutSectionProps {
 /**
  * The reference material: tours, legal links and bundled licences. Each card's
  * id is the `#slug` that deep links and search results address.
- *
- * Backend licences come last: it is the only card here that fetches, and the
- * only one that can render an error in place of its list.
  */
-export default function AboutSection({
-  isAdmin,
-  onRequestClose,
-}: AboutSectionProps) {
+export default function AboutSection({ onRequestClose }: AboutSectionProps) {
   const { t } = useTranslation();
   return (
     <div className="settings-section-container">
@@ -34,10 +24,10 @@ export default function AboutSection({
           title={t("settings.help.label", "Tours")}
           description={t(
             "settings.help.description",
-            "Guided walkthroughs of the editor and the admin area.",
+            "Guided walkthroughs of the editor.",
           )}
         >
-          <HelpSection isAdmin={isAdmin} onRequestClose={onRequestClose} />
+          <HelpSection onRequestClose={onRequestClose} />
         </SettingsCard>
 
         <SettingsCard
@@ -62,19 +52,6 @@ export default function AboutSection({
           lazy
         >
           <FrontendThirdPartyLicensesSection />
-        </SettingsCard>
-
-        <SettingsCard
-          id="backendThirdPartyLicenses"
-          title={t("settings.licenses.backendLabel", "Backend Licenses")}
-          description={t(
-            "settings.licenses.backendDescription",
-            "Licenses for backend dependencies bundled with this server.",
-          )}
-          defaultCollapsed
-          lazy
-        >
-          <BackendThirdPartyLicensesSection />
         </SettingsCard>
       </div>
     </div>

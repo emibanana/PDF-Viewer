@@ -29,7 +29,6 @@ import {
   isBaseWorkbench,
 } from "@editor/types/workbench";
 import { useNavigationUrlSync } from "@editor/hooks/useUrlSync";
-import { isAuthRoute } from "@editor/constants/routes";
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
 import { filterToolRegistryByQuery } from "@editor/utils/toolSearch";
 import { useToolHistory } from "@editor/hooks/tools/useUserToolActivity";
@@ -178,12 +177,11 @@ const ToolWorkflowDataContext = createContext<
   ToolWorkflowDataValue | undefined
 >(undefined);
 
-// Login, signup, invite, share, and the account-link page all sit inside these
+// Share and the account-link page sit inside these
 // providers and then navigate into the editor without remounting. Spending the
 // launch there would drop the admin default. A tool URL is not one of these:
 // that address wins.
 function defersStartupView(pathname: string): boolean {
-  if (isAuthRoute(pathname)) return true;
   return (
     pathname === "/link" ||
     pathname.startsWith("/link/") ||

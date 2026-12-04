@@ -525,33 +525,6 @@ describe("a lost session that comes back", () => {
   });
 });
 
-describe("on the login screen", () => {
-  it("neither restores nor records - signing out must not rebuild the workbench there", async () => {
-    mocks.pathname = "/login";
-    sessionStorage.setItem(
-      SESSION_KEY,
-      JSON.stringify({ v: 2, fileIds: ["root-a"], selectedFileIds: [] }),
-    );
-    mocks.getLeafStirlingFileStubs.mockResolvedValue([
-      stub("root-a", "root-a"),
-    ]);
-
-    const store = makeStore();
-    const { unmount } = mount(store);
-    await act(async () => {});
-    expect(actions.addStirlingFileStubs).not.toHaveBeenCalled();
-
-    // And the unmount flush must not write either.
-    store.state.files.ids = ["f1" as never];
-    store.state.files.byId = { f1: stub("f1", "f1") };
-    act(() => store.notify());
-    unmount();
-    expect(JSON.parse(sessionStorage.getItem(SESSION_KEY)!).fileIds).toEqual([
-      "root-a",
-    ]);
-  });
-});
-
 describe("writer", () => {
   it("keeps the saved session when launch intake never opens a file", async () => {
     vi.useFakeTimers();
