@@ -1,6 +1,5 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
-test.use({ stubOptions: { enableLogin: true, isAdmin: true }, seedJwt: true });
 
 /**
  * Warnings that describe a consequence must wait for the cause. Standing ones

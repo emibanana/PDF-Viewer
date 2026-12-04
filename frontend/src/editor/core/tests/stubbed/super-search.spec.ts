@@ -174,20 +174,6 @@ test.describe("Super search — bar basics", () => {
 test.describe("Super search — user without Processor access", () => {
   // Login enabled, signed in as a plain member: no admin role, no portal
   // access. The Processor gate must stay closed.
-  test.use({
-    stubOptions: {
-      enableLogin: true,
-      user: {
-        id: 33,
-        username: "bob",
-        email: "bob@example.com",
-        role: "ROLE_USER",
-        portalAccess: false,
-      },
-    },
-    seedJwt: true,
-  });
-
   test("sees no Processor chips, results or entity fetches", async ({
     page,
   }) => {
@@ -252,20 +238,6 @@ test.describe("Super search — portal access without admin", () => {
   // Self-hosted grants portal access beyond admins (team owners, ACL
   // grantees), but the users roster endpoint is admin-only — the Users lane
   // must not be offered to a session the endpoint would always refuse.
-  test.use({
-    stubOptions: {
-      enableLogin: true,
-      user: {
-        id: 44,
-        username: "owner",
-        email: "owner@example.com",
-        role: "ROLE_USER",
-        portalAccess: true,
-      },
-    },
-    seedJwt: true,
-  });
-
   test("sees Processor lanes but no Users chip and no roster fetch", async ({
     page,
   }) => {
@@ -310,21 +282,6 @@ test.describe("Super search — portal access without admin", () => {
 });
 
 test.describe("Super search — admin with Processor access", () => {
-  test.use({
-    stubOptions: {
-      enableLogin: true,
-      isAdmin: true,
-      user: {
-        id: 1,
-        username: "admin",
-        email: "admin@example.com",
-        role: "ROLE_ADMIN",
-        portalAccess: true,
-      },
-    },
-    seedJwt: true,
-  });
-
   test("sees Processor lanes and live entity results", async ({ page }) => {
     // Entity data the gate-open bar fetches, stubbed with one source row.
     await page.route("**/api/v1/policies", (route) =>
@@ -374,18 +331,6 @@ test.describe("Super search — admin with Processor access", () => {
 
 test.describe("Portal bar — tool results hop into the editor", () => {
   test.use({
-    stubOptions: {
-      enableLogin: true,
-      isAdmin: true,
-      user: {
-        id: 1,
-        username: "admin",
-        email: "admin@example.com",
-        role: "ROLE_ADMIN",
-        portalAccess: true,
-      },
-    },
-    seedJwt: true,
     autoGoto: false,
   });
 
@@ -397,7 +342,6 @@ test.describe("Portal bar — tool results hop into the editor", () => {
       ["**/api/v1/policies/runs", []],
       ["**/api/v1/policies/overview", { pipelines: [] }],
       ["**/api/v1/sources", { sources: [] }],
-      ["**/api/v1/team/my", []],
     ] as const) {
       await page.route(pattern, (route) => route.fulfill({ json }));
     }

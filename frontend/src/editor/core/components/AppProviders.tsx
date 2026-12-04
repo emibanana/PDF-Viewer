@@ -6,8 +6,6 @@ import { ToolWorkflowProvider } from "@editor/contexts/ToolWorkflowContext";
 import { DamagedFileRepairProvider } from "@editor/contexts/DamagedFileRepairContext";
 import { HotkeyProvider } from "@editor/contexts/HotkeyContext";
 import { SidebarProvider } from "@editor/contexts/SidebarContext";
-import { usePreferences } from "@editor/contexts/PreferencesContext";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { WorkbenchBarProvider } from "@editor/contexts/WorkbenchBarContext";
 import { ViewerProvider } from "@editor/contexts/ViewerContext";
 import { SignatureProvider } from "@editor/contexts/SignatureContext";
@@ -19,7 +17,6 @@ import ErrorBoundary from "@editor/components/shared/ErrorBoundary";
 import { useAppInitialization } from "@editor/hooks/useAppInitialization";
 import { useLogoAssets } from "@editor/hooks/useLogoAssets";
 import { useManifestUrl } from "@editor/hooks/useManifestUrl";
-import AppConfigLoader from "@editor/components/shared/AppConfigLoader";
 import { UpdateStartupPopup } from "@editor/components/shared/UpdateStartupPopup";
 import { SaveErrorDialogHost } from "@editor/components/shared/SaveErrorDialogHost";
 import { RedactionProvider } from "@editor/contexts/RedactionContext";
@@ -28,7 +25,6 @@ import { FolderProvider } from "@editor/contexts/FolderContext";
 import { WorkbenchSessionPersistence } from "@editor/components/session/WorkbenchSessionPersistence";
 import { UnsavedPromptHost } from "@editor/components/shared/UnsavedPromptHost";
 import { retireLegacyFolderWorker } from "@editor/services/retireLegacyFolderWorker";
-import type { UserPreferences } from "@editor/services/preferencesService";
 
 // Component to run app-level initialization (must be inside AppProviders for context access)
 function AppInitializer() {
@@ -68,50 +64,11 @@ export interface AppProvidersProps {
   children: ReactNode;
 }
 
-// Component to sync server defaults to preferences when AppConfig loads
-function ServerDefaultsSync() {
-  const { config, configFromServer } = useAppConfig();
-  const { updateServerDefaults } = usePreferences();
-
-  useEffect(() => {
-    // A stand-in (401 default, auth-page fallback, desktop startup config)
-    // must not count as the server's answer. Installing it marks defaults as
-    // loaded and the launch then locks in "tools".
-    if (config && configFromServer) {
-      // Only known values. An absent or unexpected field must not clobber the
-      // hardcoded default via an explicit `undefined` in the merge.
-      const serverDefaults: Partial<UserPreferences> = {
-        hideUnavailableTools: config.defaultHideUnavailableTools ?? false,
-        hideUnavailableConversions:
-          config.defaultHideUnavailableConversions ?? false,
-      };
-      if (
-        config.defaultToolPanelMode === "sidebar" ||
-        config.defaultToolPanelMode === "fullscreen"
-      ) {
-        serverDefaults.defaultToolPanelMode = config.defaultToolPanelMode;
-      }
-      if (
-        config.defaultStartupView === "tools" ||
-        config.defaultStartupView === "read" ||
-        config.defaultStartupView === "automate"
-      ) {
-        serverDefaults.defaultStartupView = config.defaultStartupView;
-      }
-      updateServerDefaults(serverDefaults);
-    }
-  }, [config, configFromServer, updateServerDefaults]);
-
-  return null;
-}
-
 /** The editor's own providers. Expects PlatformProviders above it. */
 export function AppProviders({ children }: AppProvidersProps) {
   return (
     <ErrorBoundary>
       <BannerProvider>
-        <AppConfigLoader />
-        <ServerDefaultsSync />
         {/* Auto-popup on startup when a newer Stirling-PDF release is available.
               No-ops inside Tauri — the desktop popup handles that flow. */}
         <UpdateStartupPopup />

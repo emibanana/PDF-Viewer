@@ -60,28 +60,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
 const STORAGE_KEY = "stirlingpdf_preferences";
 
 class PreferencesService {
-  private serverDefaults: Partial<UserPreferences> = {};
-  // False until a real /app-config has been applied, so a launch can tell "not
-  // loaded yet" apart from "loaded, and the server's choice is the hardcoded
-  // one". Callers must not set this for a stand-in config: the launch treats
-  // the flag as "the server has answered" and would lock in "tools".
-  private serverDefaultsInstalled = false;
-
-  setServerDefaults(defaults: Partial<UserPreferences>): void {
-    this.serverDefaults = defaults;
-    this.serverDefaultsInstalled = true;
-  }
-
-  hasServerDefaults(): boolean {
-    return this.serverDefaultsInstalled;
-  }
-
-  clearServerDefaults(): void {
-    this.serverDefaults = {};
-    this.serverDefaultsInstalled = false;
-  }
-
-  // A missing key is not a choice: it falls through to the server default.
+  // A missing key is not a choice: it falls through to the hardcoded default.
   hasStoredPreference<K extends keyof UserPreferences>(key: K): boolean {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
@@ -106,10 +85,6 @@ class PreferencesService {
     } catch (error) {
       console.error("Error reading preference:", key, error);
     }
-    // Use server defaults if available, otherwise use hardcoded defaults
-    if (key in this.serverDefaults && this.serverDefaults[key] !== undefined) {
-      return this.serverDefaults[key];
-    }
     return DEFAULT_PREFERENCES[key];
   }
 
@@ -132,18 +107,12 @@ class PreferencesService {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const preferences = JSON.parse(stored) as Partial<UserPreferences>;
-        // Merge with server defaults first, then stored preferences
-        return {
-          ...DEFAULT_PREFERENCES,
-          ...this.serverDefaults,
-          ...preferences,
-        };
+        return { ...DEFAULT_PREFERENCES, ...preferences };
       }
     } catch (error) {
       console.error("Error reading preferences", error);
     }
-    // Merge server defaults with hardcoded defaults
-    return { ...DEFAULT_PREFERENCES, ...this.serverDefaults };
+    return { ...DEFAULT_PREFERENCES };
   }
 
   clearAllPreferences(): void {

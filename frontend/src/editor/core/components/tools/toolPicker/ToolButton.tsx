@@ -20,7 +20,6 @@ import {
   getToolDisabledReason,
   resolveDisabledMessage,
 } from "@editor/components/tools/fullscreen/shared";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { CloudBadge } from "@editor/components/shared/CloudBadge";
 import { useWillUseCloud } from "@editor/hooks/useWillUseCloud";
 
@@ -52,15 +51,12 @@ const ToolButton: React.FC<ToolButtonProps> = ({
   badgeCount,
 }) => {
   const { t } = useTranslation();
-  const { config } = useAppConfig();
-  const premiumEnabled = config?.premiumEnabled;
   const { isFavorite, toolAvailability } = useToolWorkflowData();
   const { toggleFavorite } = useToolWorkflowActions();
   const disabledReason = getToolDisabledReason(
     id,
     tool,
     toolAvailability,
-    premiumEnabled,
   );
   const isUnavailable = disabledReason !== null;
   // If onUnavailableClick is provided for a non-comingSoon tool, render as "cloud-available":

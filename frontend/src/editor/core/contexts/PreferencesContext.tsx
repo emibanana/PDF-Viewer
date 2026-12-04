@@ -11,7 +11,6 @@ interface PreferencesContextValue {
     value: UserPreferences[K],
   ) => void;
   resetPreferences: () => void;
-  updateServerDefaults: (defaults: Partial<UserPreferences>) => void;
 }
 
 const PreferencesContext = createContext<PreferencesContextValue | undefined>(
@@ -42,22 +41,12 @@ export const PreferencesProvider: React.FC<{
     setPreferences(preferencesService.getAllPreferences());
   }, []);
 
-  const updateServerDefaults = useCallback(
-    (defaults: Partial<UserPreferences>) => {
-      preferencesService.setServerDefaults(defaults);
-      // Reload preferences to apply server defaults
-      setPreferences(preferencesService.getAllPreferences());
-    },
-    [],
-  );
-
   return (
     <PreferencesContext.Provider
       value={{
         preferences,
         updatePreference,
         resetPreferences,
-        updateServerDefaults,
       }}
     >
       {children}

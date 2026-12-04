@@ -1,6 +1,5 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
-test.use({ stubOptions: { enableLogin: true, isAdmin: true }, seedJwt: true });
 
 /**
  * Every in-app link into settings addresses a control by its `#slug` - the

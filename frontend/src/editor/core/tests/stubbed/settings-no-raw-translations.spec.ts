@@ -1,6 +1,5 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
-test.use({ stubOptions: { enableLogin: true, isAdmin: true }, seedJwt: true });
 
 /**
  * A `t()` call placed as JSX children instead of `{t()}` prints its own source.

@@ -3,7 +3,6 @@ import {
   bypassOnboarding,
   fulfillUnstubbedApis,
   mockAppApis,
-  seedCookieConsent,
   type MockAppApiOptions,
 } from "@editor/tests/helpers/api-stubs";
 import { suppressNativeFilePicker } from "@editor/tests/helpers/ui-helpers";
@@ -12,11 +11,10 @@ import { suppressNativeFilePicker } from "@editor/tests/helpers/ui-helpers";
  * Custom Playwright fixture for backend-free specs.
  *
  * Every test gets a `page` that:
- *   1. Has the cookie-consent cookie seeded (banner never renders)
- *   2. Has onboarding flags set in localStorage (modal never renders)
- *   3. Has all bootstrap API endpoints stubbed via `mockAppApis()`
- *   4. Gets an empty 500 for any other `/api/v1` call, never the dev proxy
- *   5. Has already navigated to `/` by default (set `autoGoto: false` to skip)
+ *   1. Has onboarding flags set in localStorage (modal never renders)
+ *   2. Has all bootstrap API endpoints stubbed via `mockAppApis()`
+ *   3. Gets an empty 500 for any other `/api/v1` call, never the dev proxy
+ *   4. Has already navigated to `/` by default (set `autoGoto: false` to skip)
  *
  * Usage:
  *   import { test, expect } from "@editor/tests/helpers/stub-test-base";
@@ -32,12 +30,8 @@ import { suppressNativeFilePicker } from "@editor/tests/helpers/ui-helpers";
  * To skip the auto-goto entirely (e.g. inspecting cold mount):
  *   test.use({ autoGoto: false });
  *
- * To override the stub options (enable login, change user, …):
- *   test.use({ stubOptions: { enableLogin: true } });
- *
- * To seed a JWT so the user is treated as logged-in (required when
- * `enableLogin: true`, otherwise Landing redirects to /login):
- *   test.use({ stubOptions: { enableLogin: true }, seedJwt: true });
+ * To override the stub options (languages, endpoint availability, …):
+ *   test.use({ stubOptions: { languages: ["en-US", "ar-AR"] } });
  *
  * To register a narrower stub for a tool endpoint, just call `page.route(...)`
  * after the fixture runs — Playwright uses last-registered-wins.
@@ -45,15 +39,9 @@ import { suppressNativeFilePicker } from "@editor/tests/helpers/ui-helpers";
 type StubFixtures = {
   stubOptions: MockAppApiOptions;
   autoGoto: false | string;
-  seedJwt: boolean;
   /** The library's view. Set it where a test reads cards or rows by shape. */
   filesViewMode: "grid" | "list" | null;
 };
-
-// Minimal JWT-shaped value — the proprietary auth client only checks for
-// the token's *presence* in localStorage before treating the user as
-// logged-in; the stubbed `/auth/me` route supplies the actual user.
-const STUB_JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzdHViLXVzZXIifQ.signature";
 
 export const test = base.extend<StubFixtures>({
   stubOptions: [{}, { option: true }],
@@ -61,7 +49,6 @@ export const test = base.extend<StubFixtures>({
   // and /editor renders the editor in every flavour, so tests land straight on
   // the app instead of racing a redirect on every single test.
   autoGoto: ["/editor", { option: true }],
-  seedJwt: [false, { option: true }],
   filesViewMode: [null, { option: true }],
 
   // Set up with the context, before any hook adds its own context routes, so
@@ -72,17 +59,11 @@ export const test = base.extend<StubFixtures>({
   },
 
   page: async (
-    { page, stubOptions, autoGoto, seedJwt, filesViewMode },
+    { page, stubOptions, autoGoto, filesViewMode },
     use,
   ) => {
     suppressNativeFilePicker(page);
-    await seedCookieConsent(page);
     await bypassOnboarding(page);
-    if (seedJwt) {
-      await page.addInitScript((token) => {
-        localStorage.setItem("stirling_jwt", token);
-      }, STUB_JWT);
-    }
     if (filesViewMode) {
       await page.addInitScript((mode) => {
         localStorage.setItem("stirling.filesPageViewMode", mode);
@@ -96,7 +77,7 @@ export const test = base.extend<StubFixtures>({
     await mockAppApis(page, stubOptions);
     if (autoGoto !== false) {
       // waitUntil: 'domcontentloaded' avoids hanging on third-party CDN
-      // resources (posthog, stripe) the stub doesn't mock — the
+      // resources the stub doesn't mock — the
       // default 'load' event waits for ALL subresources, which can time out
       // on slow runners and is rarely what tests actually need.
       await page.goto(autoGoto, { waitUntil: "domcontentloaded" });

@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
-test.use({ stubOptions: { enableLogin: true, isAdmin: true }, seedJwt: true });
 
 function toggleRow(page: Page, label: string) {
   return page
@@ -23,7 +22,6 @@ for (const initial of [undefined, true, false]) {
     await page.route("**/api/v1/admin/settings/section/security", (route) =>
       route.fulfill({
         json: {
-          enableLogin: true,
           ...(initial === undefined ? {} : { honorOwnerPasswords: initial }),
           ...(pending === undefined
             ? {}
@@ -63,7 +61,7 @@ for (const initial of [undefined, true, false]) {
 
 test("an administrator can block changes to signed PDFs", async ({ page }) => {
   await page.route("**/api/v1/admin/settings/section/security", (route) =>
-    route.fulfill({ json: { enableLogin: true } }),
+    route.fulfill({ json: {} }),
   );
   const saved: unknown[] = [];
   await page.route("**/api/v1/admin/settings", (route) => {

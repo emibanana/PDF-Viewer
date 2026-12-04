@@ -11,7 +11,6 @@ import {
   editorHomeRoute,
 } from "@editor/utils/urlRouting";
 import { ToolRegistry } from "@editor/data/toolsTaxonomy";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
 
 /**
  * Hook to sync workbench and tool with URL using registry
@@ -32,8 +31,6 @@ export function useNavigationUrlSync(
    */
   startupSelectedToolRef?: MutableRefObject<ToolId | null>,
 ) {
-  const { config } = useAppConfig();
-  const premiumEnabled = config?.premiumEnabled;
   const navigate = useNavigate();
   const location = useLocation();
   const { pathname } = location;
@@ -49,26 +46,9 @@ export function useNavigationUrlSync(
     here.current = location;
   }, [location]);
 
-  // Check if tool requires premium and redirect if needed
-  const checkPremiumAndSelect = useCallback(
-    (toolId: ToolId) => {
-      const tool = registry[toolId];
-      if (tool?.requiresPremium === true && premiumEnabled !== true) {
-        // Replaced, not pushed: Back would land on an address that bounces again.
-        const target = editorHomeRoute(here.current);
-        if (target) navigate(target, { replace: true });
-        return;
-      }
-      handleToolSelect(toolId);
-    },
-    [registry, premiumEnabled, handleToolSelect, navigate],
-  );
-
   // Initialize workbench and tool from URL on mount
   useEffect(() => {
     if (!enableSync) return;
-    // Wait for config to load before checking premium status
-    if (config === null) return;
     // Only run once on initial mount
     if (hasInitialized.current) return;
 
@@ -77,7 +57,7 @@ export function useNavigationUrlSync(
     if (route.toolId) {
       // URL specifies a tool — navigate to it (URL takes precedence over startup view preference)
       if (route.toolId !== selectedTool) {
-        checkPremiumAndSelect(route.toolId);
+        handleToolSelect(route.toolId);
       }
     }
     // When the URL is the home path (no tool), leave selectedTool untouched so that
@@ -85,8 +65,7 @@ export function useNavigationUrlSync(
 
     hasInitialized.current = true;
   }, [
-    checkPremiumAndSelect,
-    config,
+    handleToolSelect,
     enableSync,
     pathname,
     registry,

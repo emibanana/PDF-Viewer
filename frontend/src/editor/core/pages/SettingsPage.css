@@ -135,11 +135,6 @@
   font-weight: 500;
 }
 
-.settings-page__nav-warning {
-  flex-shrink: 0;
-  color: var(--c-warning);
-}
-
 /* ---- Content ---- */
 
 /* The global search, unpainted at the top of the column - the processor's

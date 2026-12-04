@@ -565,43 +565,6 @@
     0 0 0 0.5px rgba(255, 255, 255, 0.04);
 }
 
-/* Dropzone drop state styling */
-[data-accept] .dropzone-inner {
-  background-color: var(--landing-drop-inner-paper-bg) !important;
-  border-color: var(--landing-drop-inner-paper-border) !important;
-}
-
-/* Plan section card borders - only override in dark mode */
-/* Current plan badge - use light mode green in dark mode */
-[data-mantine-color-scheme="dark"] .current-plan-badge {
-  background-color: var(--color-green-300) !important;
-}
-
-/* Plan section button colors */
-.plan-button:not(:disabled):not([data-disabled]) {
-  background-color: var(--p-azure-700) !important;
-}
-
-[data-mantine-color-scheme="dark"]
-  .plan-button:not(:disabled):not([data-disabled]) {
-  background-color: var(--p-royal-700) !important;
-  /* The fill is set here, so the label has to be set with it — left alone it
-     keeps the scheme's default ink and reads as dark-on-deep-blue. */
-  color: var(--p-white) !important;
-}
-
-/* Lighter grey for disabled plan buttons */
-.plan-button:disabled,
-.plan-button[data-disabled] {
-  background-color: var(--p-c-7e7e7e) !important;
-  color: white;
-}
-
-[data-mantine-color-scheme="dark"] .plan-button:disabled,
-[data-mantine-color-scheme="dark"] .plan-button[data-disabled] {
-  background-color: var(--p-gray-500) !important;
-}
-
 /* !important beats the inline touch-action:none the interaction manager writes for pointerMode. */
 [data-viewer-touch-scroll="on"],
 [data-viewer-touch-scroll="on"] .pdf-page-pointer-layer {

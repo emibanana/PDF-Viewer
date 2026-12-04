@@ -270,27 +270,9 @@ for (const theme of THEMES) {
   });
 }
 
-const adminUse = {
-  stubOptions: {
-    enableLogin: true,
-    isAdmin: true,
-    user: {
-      id: 1,
-      username: "admin",
-      email: "admin@example.com",
-      roles: ["ROLE_ADMIN"],
-    },
-  },
-  seedJwt: true,
-  autoGoto: false as const,
-};
+const adminUse = { autoGoto: false as const };
 
 async function openFormDetectionSettings(page: Page) {
-  await page.route("**/api/v1/proprietary/ui-data/account", (r: Route) =>
-    r.fulfill({
-      json: { username: "admin", email: "admin@example.com", isAdmin: true },
-    }),
-  );
   await page.goto("/editor", { waitUntil: "domcontentloaded" });
   const configBtn = page.locator('[data-testid="config-button"]').first();
   await expect(configBtn).toBeVisible({ timeout: 15_000 });
@@ -424,7 +406,6 @@ test.describe("rtl admin", () => {
   test.use({
     ...adminUse,
     stubOptions: {
-      ...adminUse.stubOptions,
       languages: ["en-US", "ar-AR"],
     },
   });

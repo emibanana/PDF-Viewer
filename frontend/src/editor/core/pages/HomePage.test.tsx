@@ -66,9 +66,6 @@ vi.mock("@editor/contexts/QuickNavHostContext", () => ({
   useQuickNavHost: () => null,
 }));
 vi.mock("@editor/hooks/useDocumentMeta", () => ({ useDocumentMeta: vi.fn() }));
-vi.mock("@editor/hooks/useBaseUrl", () => ({
-  useBaseUrl: () => "http://localhost",
-}));
 vi.mock("@editor/hooks/signing/useOpenSigning", () => ({
   useOpenSigning: vi.fn(),
 }));

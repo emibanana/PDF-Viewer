@@ -1,6 +1,5 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
-test.use({ stubOptions: { enableLogin: true, isAdmin: true }, seedJwt: true });
 
 const SUBNAV = ".settings-page__subnav-item";
 const ACTIVE = `${SUBNAV}[aria-current="true"]`;

@@ -156,7 +156,6 @@ async function stubStorageApis(
   opts: { storageEnabled?: boolean; sharingEnabled?: boolean } = {},
 ): Promise<void> {
   const { storageEnabled = true, sharingEnabled = false } = opts;
-  // No enableLogin; setting it would trigger the auth redirect.
   const configPayload = {
     appVersion: "test",
     storageEnabled,
@@ -743,7 +742,7 @@ test.describe("Files page", () => {
   });
 
   test.describe("Add to Stirling library", () => {
-    test.use({ autoGoto: false, seedJwt: true });
+    test.use({ autoGoto: false });
 
     for (const destination of ["root", "new folder"] as const) {
       test(`uploads to ${destination} after dismissing the picker and keeps Recents open`, async ({
@@ -879,7 +878,7 @@ test.describe("Files page", () => {
     // The inline create-folder affordance is gated on `serverReachable`, which
     // only flips true once a confirmed, non-anonymous user triggers the folder
     // pull (see FolderContext). Seed a JWT so the stubbed session is logged-in.
-    test.use({ autoGoto: false, seedJwt: true });
+    test.use({ autoGoto: false });
 
     test("Move dialog shows Create new folder affordance", async ({ page }) => {
       await stubStorageApis(page);

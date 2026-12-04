@@ -32,20 +32,6 @@ const NO_PORTAL = "this build ships no processor to switch to";
 // Switching editor -> processor unmounts every editor provider; the session record
 // in sessionStorage is what brings the workbench back on return.
 test.describe("Workbench survives the editor/processor switch", () => {
-  test.use({
-    stubOptions: {
-      enableLogin: true,
-      user: {
-        id: 44,
-        username: "owner",
-        email: "owner@example.com",
-        role: "ROLE_USER",
-        portalAccess: true,
-      },
-    },
-    seedJwt: true,
-  });
-
   test("open files and the library return after a round-trip", async ({
     page,
   }) => {
@@ -57,7 +43,6 @@ test.describe("Workbench survives the editor/processor switch", () => {
       ["**/api/v1/policies/runs", []],
       ["**/api/v1/policies/overview", { pipelines: [] }],
       ["**/api/v1/sources", { sources: [] }],
-      ["**/api/v1/team/my", []],
     ] as const) {
       await page.route(pattern, (route) => route.fulfill({ json }));
     }
@@ -118,20 +103,6 @@ test.describe("Workbench survives the editor/processor switch", () => {
 });
 
 test.describe("The view survives a reload", () => {
-  test.use({
-    stubOptions: {
-      enableLogin: true,
-      user: {
-        id: 44,
-        username: "owner",
-        email: "o@e.com",
-        role: "ROLE_USER",
-        portalAccess: true,
-      },
-    },
-    seedJwt: true,
-  });
-
   const currentView = (page: import("@playwright/test").Page) =>
     page.evaluate(() => {
       const r = Array.from(

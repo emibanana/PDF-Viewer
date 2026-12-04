@@ -280,27 +280,9 @@ test("tool-08-dark-results", async ({ page }) => {
   await panel(page).screenshot({ path: shot("tool-08-dark-results") });
 });
 
-const adminUse = {
-  stubOptions: {
-    enableLogin: true,
-    isAdmin: true,
-    user: {
-      id: 1,
-      username: "admin",
-      email: "admin@example.com",
-      roles: ["ROLE_ADMIN"],
-    },
-  },
-  seedJwt: true,
-  autoGoto: false as const,
-};
+const adminUse = { autoGoto: false as const };
 
 async function openFormDetectionSettings(page: Page) {
-  await page.route("**/api/v1/proprietary/ui-data/account", (r: Route) =>
-    r.fulfill({
-      json: { username: "admin", email: "admin@example.com", isAdmin: true },
-    }),
-  );
   await page.goto("/editor", { waitUntil: "domcontentloaded" });
   const configBtn = page.locator('[data-testid="config-button"]').first();
   await expect(configBtn).toBeVisible({ timeout: 15_000 });

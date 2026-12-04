@@ -3,7 +3,6 @@ import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { ToolRegistryEntry } from "@editor/data/toolsTaxonomy";
 import { ToolId } from "@editor/types/toolId";
 import type { ToolAvailabilityMap } from "@editor/hooks/useToolManagement";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
 
 export const getItemClasses = (isDetailed: boolean): string => {
   return isDetailed ? "tool-panel__fullscreen-item--detailed" : "";
@@ -34,7 +33,6 @@ export type ToolDisabledReason =
   | "disabledByAdmin"
   | "missingDependency"
   | "unknownUnavailable"
-  | "requiresPremium"
   | "selfHostedOffline"
   | null;
 
@@ -42,15 +40,9 @@ export const getToolDisabledReason = (
   id: string,
   tool: ToolRegistryEntry,
   toolAvailability?: ToolAvailabilityMap,
-  premiumEnabled?: boolean,
 ): ToolDisabledReason => {
   if (!tool.component && !tool.link && id !== "read" && id !== "multiTool") {
     return "comingSoon";
-  }
-
-  // Check if tool requires premium but premium is not enabled
-  if (tool.requiresPremium === true && premiumEnabled !== true) {
-    return "requiresPremium";
   }
 
   const availabilityInfo = toolAvailability?.[id as ToolId];
@@ -95,12 +87,6 @@ export const resolveDisabledMessage = (
 export const getDisabledLabel = (
   disabledReason: ToolDisabledReason,
 ): { key: string; fallback: string } => {
-  if (disabledReason === "requiresPremium") {
-    return {
-      key: "toolPanel.premiumFeature",
-      fallback: "Premium feature:",
-    };
-  }
   if (disabledReason === "selfHostedOffline") {
     return {
       key: "toolPanel.fullscreen.selfHostedOffline",
@@ -131,8 +117,6 @@ export const getDisabledLabel = (
 export function useToolMeta(id: string, tool: ToolRegistryEntry) {
   const { hotkeys } = useHotkeys();
   const { isFavorite, toggleFavorite, toolAvailability } = useToolWorkflow();
-  const { config } = useAppConfig();
-  const premiumEnabled = config?.premiumEnabled;
 
   const isFav = isFavorite(id as ToolId);
   const binding = hotkeys[id as ToolId];
@@ -140,7 +124,6 @@ export function useToolMeta(id: string, tool: ToolRegistryEntry) {
     id,
     tool,
     toolAvailability,
-    premiumEnabled,
   );
   const disabled = disabledReason !== null;
 

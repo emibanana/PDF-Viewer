@@ -39,9 +39,7 @@ import {
   toolWorkflowReducer,
 } from "@editor/contexts/toolWorkflow/toolWorkflowState";
 import type { ToolPanelMode } from "@editor/constants/toolPanel";
-import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { usePreferences } from "@editor/contexts/PreferencesContext";
-import { preferencesService } from "@editor/services/preferencesService";
 import { useToolRegistry } from "@editor/contexts/ToolRegistryContext";
 import { ToolFileEligibilityProvider } from "@editor/contexts/ToolFileEligibilityContext";
 
@@ -177,19 +175,6 @@ const ToolWorkflowDataContext = createContext<
   ToolWorkflowDataValue | undefined
 >(undefined);
 
-// Share and the account-link page sit inside these
-// providers and then navigate into the editor without remounting. Spending the
-// launch there would drop the admin default. A tool URL is not one of these:
-// that address wins.
-function defersStartupView(pathname: string): boolean {
-  return (
-    pathname === "/link" ||
-    pathname.startsWith("/link/") ||
-    pathname === "/share" ||
-    pathname.startsWith("/share/")
-  );
-}
-
 function isEditorHome(pathname: string): boolean {
   const path =
     pathname.length > 1 && pathname.endsWith("/")
@@ -211,7 +196,6 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
   );
   const { preferences, updatePreference } = usePreferences();
   const { pathname } = useLocation();
-  const { configFromServer } = useAppConfig();
 
   // Store reset functions for tools
   const [toolResetFunctions, setToolResetFunctions] = React.useState<
@@ -413,46 +397,23 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
     }
   }, [preferences.defaultToolPanelMode, state.toolPanelMode]);
 
-  // One launch decision. A stored choice wins without waiting. Otherwise wait
-  // for a real /app-config: a stand-in looks loaded and would lock this in as
-  // "tools". Auth routes must not spend the launch, because sign-in navigates
-  // here without remounting; a deep link does, because the URL wins. A reload
-  // keeps the open view, unless that reload was the login page.
+  // One launch decision. A deep link spends it, because the URL wins; a reload
+  // keeps the open view.
   const hasAppliedStartupView = React.useRef(false);
-  // True once an auth route was showing, so its document reload does not count
-  // as the launch after sign-in moves to the editor.
-  const deferredStartupForAuth = React.useRef(false);
   // Set when the startup view picks the tool, so the URL sync knows this
   // selection came from a preference and must not be written to the address.
   const startupSelectedToolRef = React.useRef<ToolId | null>(null);
   useEffect(() => {
     if (hasAppliedStartupView.current) return;
-    if (defersStartupView(pathname)) {
-      deferredStartupForAuth.current = true;
-      return;
-    }
     const navigation = performance.getEntriesByType?.("navigation")[0] as
       | PerformanceNavigationTiming
       | undefined;
-    const reloaded =
-      !deferredStartupForAuth.current && navigation?.type === "reload";
+    const reloaded = navigation?.type === "reload";
     if (reloaded || !isEditorHome(pathname)) {
       hasAppliedStartupView.current = true;
       return;
     }
-    if (
-      !preferencesService.hasStoredPreference("defaultStartupView") &&
-      (!configFromServer || !preferencesService.hasServerDefaults())
-    ) {
-      return;
-    }
-    // The service, not this render's snapshot: defaults can be installed in the
-    // same commit, before PreferencesProvider re-renders with the merge.
-    const startupView = preferencesService.hasStoredPreference(
-      "defaultStartupView",
-    )
-      ? preferences.defaultStartupView
-      : preferencesService.getPreference("defaultStartupView");
+    const startupView = preferences.defaultStartupView;
     if (startupView === "read") {
       // Reading is a surface, not a tool: selecting the Read tool as well would
       // disagree with the reader's address, and the URL sync would close both.
@@ -467,7 +428,6 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
   }, [
     pathname,
     preferences,
-    configFromServer,
     actions,
     setReaderMode,
     setLeftPanelView,

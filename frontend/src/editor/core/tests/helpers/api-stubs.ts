@@ -117,24 +117,6 @@ const DEFAULT_ENDPOINTS_AVAILABILITY = Object.fromEntries(
 );
 
 export interface MockAppApiOptions {
-  /** Override `enableLogin`. Default `false` — app loads in anonymous mode. */
-  enableLogin?: boolean;
-  /** Override `isAdmin` in app-config. Default `false`. */
-  isAdmin?: boolean;
-  /** Null leaves the server analytics choice unconfigured. */
-  enableAnalytics?: boolean | null;
-  /** Override the logged-in user returned by `/auth/me`. */
-  user?: {
-    id?: number;
-    username?: string;
-    email?: string;
-    roles?: string[];
-    /** Spring role string (e.g. "ROLE_ADMIN") — drives `isAdmin` in the auth seam. */
-    role?: string;
-    /** Portal (Processor) access flag — gates the super search's Processor lanes. */
-    portalAccess?: boolean;
-    orgOwner?: boolean;
-  } | null;
   /** Languages advertised by `/config/app-config`. */
   languages?: string[];
   /** Default locale. */
@@ -171,15 +153,6 @@ export async function mockAppApis(
   opts: MockAppApiOptions = {},
 ): Promise<void> {
   const {
-    enableLogin = false,
-    isAdmin = false,
-    enableAnalytics = false,
-    user = {
-      id: 1,
-      username: "testuser",
-      email: "test@example.com",
-      roles: ["ROLE_USER"],
-    },
     languages = ["en-US"],
     defaultLocale = "en-US",
     endpointsAvailability = {},
@@ -191,33 +164,12 @@ export async function mockAppApis(
     route.fulfill({ json: { status: backendStatus } }),
   );
 
-  // App config — drives the login flow, language list, and feature flags the UI reads at startup
   await page.route("**/api/v1/config/app-config", (route: Route) =>
-    route.fulfill({
-      json: {
-        enableLogin,
-        isAdmin,
-        enableAnalytics,
-        languages,
-        defaultLocale,
-      },
-    }),
+    route.fulfill({ json: { languages, defaultLocale } }),
   );
 
   await page.route("**/api/v1/config/public-config", (route: Route) =>
-    route.fulfill({ json: { enableLogin, languages, defaultLocale } }),
-  );
-
-  // Current user — anonymous by default, configurable for authenticated flows
-  await page.route("**/api/v1/auth/me", (route: Route) =>
-    route.fulfill({ json: { user } }),
-  );
-
-  // The signed-in user's teams. Unstubbed this 401s, and the API client reads a
-  // 401 here as an expired session: refresh, fail, bounce to /login - so any
-  // page that asks (the login-landing setting, the account tab) logs out.
-  await page.route("**/api/v1/team/my", (route: Route) =>
-    route.fulfill({ json: [] }),
+    route.fulfill({ json: { languages, defaultLocale } }),
   );
 
   // Tool availability — every tool enabled unless overridden
@@ -242,69 +194,9 @@ export async function mockAppApis(
     route.fulfill({ json: true }),
   );
 
-  // Login agreement / disclaimer — disabled by default so the blocking modal
-  // never shows; specs exercising it register a narrower route afterwards.
-  await page.route("**/api/v1/config/login-disclaimer*", (route: Route) =>
-    route.fulfill({ json: { enabled: false } }),
-  );
-
   // Footer / branding — non-critical but proxied, so stub to avoid noise
   await page.route("**/api/v1/ui-data/footer-info", (route: Route) =>
     route.fulfill({ json: {} }),
-  );
-
-  // Proprietary bucket (login UI, audit, teams, …) — catch-all so the Vite
-  // proxy doesn't log ECONNREFUSED for every call we haven't individually
-  // stubbed. Specs can override with a narrower route registered afterwards.
-  await page.route("**/api/v1/proprietary/ui-data/login", (route: Route) =>
-    route.fulfill({
-      json: { enabled: enableLogin, loginMethod: "form" },
-    }),
-  );
-
-  await page.route("**/api/v1/proprietary/ui-data/account", (route: Route) =>
-    route.fulfill({ json: user }),
-  );
-
-  await page.route("**/api/v1/proprietary/**", (route: Route) =>
-    route.fulfill({ json: {} }),
-  );
-
-  // License info — stubbed so admin settings doesn't log proxy errors
-  await page.route("**/api/v1/admin/license-info", (route: Route) =>
-    route.fulfill({ json: { licenseType: "FREE", valid: true, maxUsers: 5 } }),
-  );
-
-  // Settings sections touched by the settings page
-  await page.route("**/api/v1/admin/settings", (route: Route) =>
-    route.fulfill({ json: {} }),
-  );
-
-  await page.route("**/api/v1/admin/settings/section/**", (route: Route) =>
-    route.fulfill({ json: {} }),
-  );
-
-  // An empty section never gets a dirty-tracking snapshot, so anything that
-  // compares saved-vs-current reads as unchanged. Give aiEngine real values.
-  await page.route(
-    "**/api/v1/admin/settings/section/aiEngine",
-    (route: Route) =>
-      route.fulfill({
-        json: {
-          enabled: false,
-          url: "http://stirling-pdf-engine:5001",
-          rag: { embeddingProvider: "voyageai", embeddingModel: "voyage-3" },
-        },
-      }),
-  );
-
-  // Same trap on the merged Legal and Advanced pages, which each pull in a
-  // card that fetches on mount.
-  await page.route("**/api/v1/admin/login-agreement/**", (route: Route) =>
-    route.fulfill({ json: { content: "", enabled: false } }),
-  );
-  await page.route("**/api/v1/ui-data/tessdata-languages", (route: Route) =>
-    route.fulfill({ json: { languages: [] } }),
   );
 
   // Info sub-resources
@@ -375,28 +267,6 @@ export async function bypassOnboarding(page: Page): Promise<void> {
       /* sessionStorage may be unavailable in some contexts — ignore */
     }
   });
-}
-
-/**
- * Seed the cookie-consent cookie so the banner (#cc-main) never renders.
- * The banner overlays the viewport and intercepts clicks on firefox/webkit.
- */
-export async function seedCookieConsent(page: Page): Promise<void> {
-  await page.context().addCookies([
-    {
-      name: "cc_cookie",
-      value: JSON.stringify({
-        categories: ["necessary"],
-        revision: 0,
-        data: null,
-        rfc_cookie: false,
-        consentTimestamp: new Date().toISOString(),
-        consentId: "playwright-test",
-      }),
-      domain: "localhost",
-      path: "/",
-    },
-  ]);
 }
 
 /**

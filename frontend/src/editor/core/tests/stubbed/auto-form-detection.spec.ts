@@ -2,7 +2,6 @@ import { test, expect, type Page } from "@playwright/test";
 import {
   bypassOnboarding,
   mockAppApis,
-  seedCookieConsent,
 } from "@editor/tests/helpers/api-stubs";
 import {
   SETTINGS_SURFACE,
@@ -44,7 +43,6 @@ test.describe("Auto Form Detection tool", () => {
   test("tile is present even when the model endpoint is disabled", async ({
     page,
   }) => {
-    await seedCookieConsent(page);
     await bypassOnboarding(page);
     await stubModelStatus(page);
     await mockAppApis(page, {
@@ -59,7 +57,6 @@ test.describe("Auto Form Detection tool", () => {
   test("clicking the tile opens the tool when the endpoint is enabled", async ({
     page,
   }) => {
-    await seedCookieConsent(page);
     await bypassOnboarding(page);
     await stubModelStatus(page);
     await mockAppApis(page, {
@@ -75,31 +72,9 @@ test.describe("Auto Form Detection tool", () => {
   test("admin sees the AI Form Detection box inside the System section", async ({
     page,
   }) => {
-    await seedCookieConsent(page);
     await bypassOnboarding(page);
-    // Seed JWT so the auth-gated dashboard chrome renders for the admin user.
-    await page.addInitScript(() => {
-      localStorage.setItem(
-        "stirling_jwt",
-        "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiJ9.signature",
-      );
-    });
     await stubModelStatus(page);
-    await mockAppApis(page, {
-      enableLogin: true,
-      isAdmin: true,
-      user: {
-        id: 1,
-        username: "admin",
-        email: "admin@example.com",
-        roles: ["ROLE_ADMIN"],
-      },
-    });
-    await page.route("**/api/v1/proprietary/ui-data/account", (route) =>
-      route.fulfill({
-        json: { username: "admin", email: "admin@example.com", isAdmin: true },
-      }),
-    );
+    await mockAppApis(page);
     await page.goto("/editor");
 
     const configBtn = page.locator('[data-testid="config-button"]').first();

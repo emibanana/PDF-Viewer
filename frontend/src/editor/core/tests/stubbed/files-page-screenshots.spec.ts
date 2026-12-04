@@ -143,7 +143,6 @@ test.describe("Files page screenshots", () => {
     filesViewMode: "grid",
     autoGoto: false,
     viewport: { width: 1600, height: 900 },
-    seedJwt: true,
   });
 
   test("01_empty_state_ctas", async ({ page }) => {

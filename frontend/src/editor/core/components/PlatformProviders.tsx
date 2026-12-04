@@ -4,21 +4,8 @@ import { createAppQueryClient } from "@editor/query/queryClient";
 import { ToolRegistryProvider } from "@editor/contexts/ToolRegistryProvider";
 import { PreferencesProvider } from "@editor/contexts/PreferencesContext";
 import { ThemeProvider } from "@editor/components/shared/ThemeProvider";
-import {
-  AppConfigProvider,
-  AppConfigProviderProps,
-  AppConfigRetryOptions,
-} from "@editor/contexts/AppConfigContext";
-
-type AppConfigProviderOverrides = Omit<
-  AppConfigProviderProps,
-  "children" | "retryOptions"
->;
-
 export interface PlatformProvidersProps {
   children: ReactNode;
-  appConfigRetryOptions?: AppConfigRetryOptions;
-  appConfigProviderProps?: Partial<AppConfigProviderOverrides>;
 }
 
 /**
@@ -26,22 +13,13 @@ export interface PlatformProvidersProps {
  * survives switching between apps; each app's own providers sit inside it and
  * must not mount a second copy of anything here.
  */
-export function PlatformProviders({
-  children,
-  appConfigRetryOptions,
-  appConfigProviderProps,
-}: PlatformProvidersProps) {
+export function PlatformProviders({ children }: PlatformProvidersProps) {
   const [queryClient] = useState(createAppQueryClient);
   return (
     <PreferencesProvider>
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
-          <AppConfigProvider
-            retryOptions={appConfigRetryOptions}
-            {...appConfigProviderProps}
-          >
-            <ToolRegistryProvider>{children}</ToolRegistryProvider>
-          </AppConfigProvider>
+          <ToolRegistryProvider>{children}</ToolRegistryProvider>
         </QueryClientProvider>
       </ThemeProvider>
     </PreferencesProvider>

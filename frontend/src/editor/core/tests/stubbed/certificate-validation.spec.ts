@@ -40,18 +40,6 @@ const MOCK_PARTICIPANT = {
 // (called in beforeEach so each test starts from a clean active session)
 // ---------------------------------------------------------------------------
 async function mockParticipantApis(page: Page) {
-  // Mock auth so AppProviders/Landing don't redirect to /login
-  await page.route("**/api/v1/auth/me", (route) =>
-    route.fulfill({
-      json: {
-        id: 1,
-        username: "testuser",
-        email: "test@example.com",
-        roles: ["ROLE_USER"],
-      },
-    }),
-  );
-
   await page.route("**/api/v1/workflow/participant/session**", (route) =>
     route.fulfill({ json: MOCK_SESSION }),
   );

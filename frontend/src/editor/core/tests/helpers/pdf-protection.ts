@@ -2,8 +2,6 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { init } from "@embedpdf/pdfium";
 import { readEncryptionDictionary } from "@editor/tests/helpers/pdf-encryption";
-import type { Page } from "@playwright/test";
-import { liveApiHeaders } from "@editor/tests/helpers/live-api";
 
 const require = createRequire(import.meta.url);
 const modulePromise = readFile(
@@ -56,24 +54,4 @@ export async function readPdfProtection(buffer: Buffer, password = "") {
     if (document) module.FPDF_CloseDocument(document);
     module.pdfium.wasmExports.free(pointer);
   }
-}
-
-/** Combines local PDF facts with the running instance's policy for live workflow assertions. */
-export async function inspectPdfProtection(
-  page: Page,
-  buffer: Buffer,
-  password = "",
-) {
-  const access = await readPdfProtection(buffer, password);
-  const config = await page.request.get("/api/v1/config/app-config", {
-    headers: await liveApiHeaders(page),
-  });
-  if (!config.ok())
-    throw new Error(`App config returned HTTP ${config.status()}`);
-  return {
-    ...access,
-    honorOwnerPasswords: (await config.json()).honorOwnerPasswords as
-      | boolean
-      | undefined,
-  };
 }

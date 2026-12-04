@@ -12,8 +12,6 @@ async function openSigned(page: Page, route: string, block: boolean) {
   await page.route("**/api/v1/config/app-config", (r) =>
     r.fulfill({
       json: {
-        enableLogin: false,
-        isAdmin: false,
         languages: ["en-US"],
         defaultLocale: "en-US",
         blockSignedPdfEdits: block,

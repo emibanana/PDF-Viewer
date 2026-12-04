@@ -251,8 +251,6 @@ test("local opening applies the administrator policy without claiming owner auth
   await page.route("**/api/v1/config/app-config", (route) =>
     route.fulfill({
       json: {
-        enableLogin: false,
-        enableAnalytics: false,
         languages: ["en-US"],
         defaultLocale: "en-US",
         honorOwnerPasswords: false,
