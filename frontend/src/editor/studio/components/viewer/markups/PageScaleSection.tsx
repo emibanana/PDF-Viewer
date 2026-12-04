@@ -110,7 +110,7 @@ export function PageScaleSection({ fileKey, pageIndex, totalPages }: PageScaleSe
         data-testid="markups-calibrate"
       >
         {calibration.active
-          ? t("markups.scale.calibrating", "Calibrating: click two points of a known length (Esc cancels)")
+          ? t("markups.scale.calibrating", "Calibrating")
           : t("markups.scale.calibrate", "Calibrate")}
       </Button>
       <div className="markups-fields">

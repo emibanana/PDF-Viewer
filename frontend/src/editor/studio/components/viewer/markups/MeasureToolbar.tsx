@@ -151,9 +151,8 @@ export function MeasureToolbar() {
   const toolLock = useMarkupsUi((state) => state.toolLock);
   const calibrating = useCalibration().active;
   const { armTool } = useMeasureActions();
-  const hint = calibrating
-    ? t("markups.calibrate.hint", "Click two points a known distance apart. Esc cancels.")
-    : armedToolId
+  const hint =
+    !calibrating && armedToolId
       ? t(
           "markups.props.armedHint",
           "Click to place points, or drag to draw an area as a rectangle. Hold Shift to keep a line horizontal or vertical. Double-click or Enter finishes. Esc cancels the shape, then stops the tool.",
