@@ -10,7 +10,6 @@ Ctrl/Cmd + wheel (and touchpad pinch) must zoom about the mouse pointer: the pag
 | `zoomBy(factor, center)` on the zoom API | `core/components/viewer/ZoomAPIBridge.tsx`, `core/contexts/viewer/viewerBridges.ts`, `viewerActions.ts` |
 | Hook mounted on the viewer root | `core/components/viewer/EmbedPdfViewer.tsx` |
 | Viewport and page markers the hook reads | `data-viewer-viewport` (`usePagesPastInset.ts`, set in `LocalEmbedPDF.tsx`), `data-page-index` (`LocalEmbedPDF.tsx`) |
-| Patch log | `docs/core-patches.md` |
 
 ## Why it jumped, and what fixes it
 

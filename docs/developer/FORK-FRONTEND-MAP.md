@@ -1,19 +1,19 @@
 # Frontend map for this fork
 
-Read this before touching `frontend/`. This fork is a local-only Windows desktop viewer with no backend. Product status lives in `docs/ROADMAP.md`; edits to upstream code are listed in `docs/core-patches.md`.
+Read this before touching `frontend/`. This fork is a local-only Windows desktop viewer with no backend. Product status lives in `docs/ROADMAP.md`.
 
 ## Layers and the licence boundary
 
 | Path (under `frontend/src/`)                             | What it is                                 | Ours to edit?                                                                                                                                               |
 | -------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `editor/studio/`                                         | Our own layer, written from scratch (MIT). | Yes. Put new code here.                                                                                                                                     |
-| `editor/core/`                                           | Upstream editor UI (MIT).                  | Sparingly. Log every edit in `docs/core-patches.md`.                                                                                                        |
+| `editor/core/`                                           | Our editor UI: viewer, page editor, workbench, shared components. Began as Stirling-PDF code (MIT); we never merge from upstream. | Yes. Edit it directly. |
 | `editor/{desktop,proprietary,cloud,saas}/`, `processor/` | Upstream, restrictive licence.             | No. Never copy or port code from them. `scripts/licence-guard.mjs` fails the build if the studio bundle reaches them. They are excluded from our typecheck. |
 | `../src-tauri/`                                          | Rust host (MIT).                           | Yes.                                                                                                                                                        |
 
 ## How `@editor/*` resolves
 
-In studio mode (`vite --mode studio`, `tsconfig.studio.vite.json`) `@editor/x` resolves to `studio/x` first, then `core/x`. A studio file at the same path as a core file replaces it for the whole app, which is how we override upstream without editing it. Prefer a shadow file over a core edit when the file is small. Copying a 1000-line core file into studio makes upstream merges harder, so edit core there and log it.
+In studio mode (`vite --mode studio`, `tsconfig.studio.vite.json`) `@editor/x` resolves to `studio/x` first, then `core/x`. A studio file at the same path as a core file replaces it for the whole app. `core/` is ours, so change behaviour in `core/` directly; do not add a shadow file just to avoid touching core. Where a studio file already shadows a core one (`studio/services/tableOfContentsService.ts`, `studio/components/viewer/readerPanel/`, `studio/components/viewer/markups/` and others), edit the studio file: it is what the app runs, and core's copy is a stub or fallback for core-only tests.
 
 ## Checks (run from `frontend/`)
 

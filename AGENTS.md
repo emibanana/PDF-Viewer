@@ -1,6 +1,6 @@
 ## This repository is a fork from Stirling-PDF
 
-The Java backend, Gradle build and Docker setup have been deleted; some sections below are still upstream text, so trust the docs linked here first. Our work is in `frontend/src/editor/studio/`, `frontend/src-tauri/` and small, logged edits to `frontend/src/editor/core/`. Never copy code from the `desktop`, `proprietary`, `cloud`, `saas` or `processor` layers (restrictive licence).
+The Java backend, Gradle build and Docker setup have been deleted; some sections below are still upstream text, so trust the docs linked here first. Our work is in `frontend/src/editor/core/` (the editor UI; it began as upstream code and is now maintained here, with no upstream merges), `frontend/src/editor/studio/` and `frontend/src-tauri/`. Never copy code from the `desktop`, `proprietary`, `cloud`, `saas` or `processor` layers (restrictive licence).
 
 Read on demand, only for the area you are touching:
 
@@ -11,7 +11,7 @@ Read on demand, only for the area you are touching:
 - Build tools and dependencies a PC may lack are installed per user under `%USERPROFILE%\tools\<name>` by a `scripts/windows/` installer and wired in through `dev-env.ps1`, which every build script dot-sources. Never ask for admin or persist PATH. Details: `docs/developer/FORK-FRONTEND-MAP.md`
 - Units: metric only (m, cm, mm, km). Never add imperial units, presets or labels; a file's imperial `/VP` scale is ignored on read. Details: `docs/developer/FORK-FRONTEND-MAP.md`
 - Publishing a release (the in-app updater downloads and runs it): the GitHub release must be published (not a draft or pre-release), its tag a plain `vX.Y.Z` that matches the app version, and it must carry an asset named `PDF-Viewer_<version>_x64_user.msi` (the per-user MSI from `build-msi.ps1 -Scope user`). Without that asset the updater falls back to opening the release page. Details and the other constraints: `docs/developer/FORK-FRONTEND-MAP.md`
-- Every edit we made to upstream `core/`: `docs/core-patches.md` (add a row when you edit core)
+- Licence boundary: the `desktop`, `proprietary`, `cloud`, `saas` and `processor` upstream layers carry a restrictive licence and are not ours to copy from
 
 Frontend checks that matter (from `frontend/`): `npx tsc --noEmit -p tsconfig.studio.vite.json`, `npx oxlint --config oxlint.config.ts --max-warnings=0`, `npx vitest run --project core --project studio`. Keep the relevant doc above updated when you learn something the next agent would otherwise have to rediscover.
 
@@ -88,7 +88,7 @@ After modifying any files in the project, run the relevant check: `task frontend
 ## Architecture Overview
 
 ### Project Structure
-- **Frontend**: React SPA in `/frontend`; `src/editor/studio` is ours, `src/editor/core` is upstream
+- **Frontend**: React SPA in `/frontend`; `src/editor/core` and `src/editor/studio` are both ours
   - **File Storage**: IndexedDB for client-side file persistence and thumbnails
 - **Host**: Tauri 2 (Rust) in `frontend/src-tauri`: window, single-instance file forwarding, atomic save
 - **PDF Processing**: PDFium (viewer) and pdf-lib (`studio/services/pdfEdit`), all client-side. There is no server

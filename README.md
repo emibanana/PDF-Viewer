@@ -142,7 +142,7 @@ npx tauri dev
 | `frontend/src/editor/studio/` | Our UI layer. A file here with the same path as one in `core/` replaces it in our build |
 | `frontend/src-tauri/` | Rust host: window, file open and save, single instance, Windows fonts |
 | `frontend/scripts/studio/` | Brand and locale tooling |
-| `frontend/src/editor/core/` | Upstream editor UI (MIT). Our edits here are kept small and logged in [docs/core-patches.md](docs/core-patches.md) |
+| `frontend/src/editor/core/` | The editor UI: viewer, page editor, file workbench, shared components. Began as Stirling-PDF code (MIT), now maintained here |
 
 Start with [AGENTS.md](AGENTS.md) and [docs/developer/FORK-FRONTEND-MAP.md](docs/developer/FORK-FRONTEND-MAP.md) for how the layers fit together. `main` is the product branch.
 
