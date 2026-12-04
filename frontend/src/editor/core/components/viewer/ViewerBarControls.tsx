@@ -85,7 +85,7 @@ export const BarButton = forwardRef<HTMLButtonElement, BarButtonProps>(
         data-testid={testId}
         {...rest}
       >
-        <Icon name={icon} size={size ? 18 : "1rem"} />
+        <Icon name={icon} size={size ? 18 : undefined} />
       </ActionIcon>
     ) : (
       <Button

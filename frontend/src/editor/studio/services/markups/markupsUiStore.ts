@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { isCountSymbol, type CountSymbol } from "@editor/services/markups/markupModel";
-import { ALL_SNAP_MODES, type SnapKind, type SnapModes } from "@editor/services/markups/snapGeometry";
+import { DEFAULT_SNAP_MODES, type SnapKind, type SnapModes } from "@editor/services/markups/snapGeometry";
 
 export const BOTTOM_DOCK_MIN_HEIGHT = 140;
 export const BOTTOM_DOCK_MAX_HEIGHT = 720;
@@ -42,7 +42,7 @@ const PERSISTED_KEYS = [
   "toolLock",
   "countSymbol",
 ] as const;
-const SNAP_KINDS: readonly SnapKind[] = ["endpoint", "intersection", "midpoint", "nearest"];
+const SNAP_KINDS: readonly SnapKind[] = ["endpoint", "intersection", "midpoint", "centre", "nearest"];
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -63,8 +63,10 @@ function loadPersisted(): Partial<MarkupsUiState> {
     if (typeof source.snapModes === "object" && source.snapModes !== null) {
       const stored = source.snapModes as Record<string, unknown>;
       result.snapModes = Object.fromEntries(
-        SNAP_KINDS.map((kind) => [kind, typeof stored[kind] === "boolean" ? stored[kind] : ALL_SNAP_MODES[kind]]),
+        SNAP_KINDS.map((kind) => [kind, typeof stored[kind] === "boolean" ? stored[kind] : DEFAULT_SNAP_MODES[kind]]),
       ) as SnapModes;
+      // Saved before Centre existed, Nearest was only ever the default, not a choice.
+      if (typeof stored.centre !== "boolean") result.snapModes.nearest = DEFAULT_SNAP_MODES.nearest;
     }
     if (typeof source.bottomDockHeight === "number") {
       result.bottomDockHeight = clamp(source.bottomDockHeight, BOTTOM_DOCK_MIN_HEIGHT, BOTTOM_DOCK_MAX_HEIGHT);
@@ -85,7 +87,7 @@ function defaultState(): MarkupsUiState {
     selectedPageIndex: null,
     armedToolId: null,
     snapEnabled: true,
-    snapModes: ALL_SNAP_MODES,
+    snapModes: DEFAULT_SNAP_MODES,
     toolLock: false,
     countSymbol: "check",
   };

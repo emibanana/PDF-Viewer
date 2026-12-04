@@ -19,8 +19,10 @@ import {
   applyToolLock,
   armAnyTool,
   bindMarkupController,
+  deleteMarkups,
   disarmTool,
   getMarkupSelection,
+  getSelectedMarkups,
   isMeasureToolArmed,
 } from "@editor/services/markups/markupController";
 import { registerCalloutTool } from "@editor/components/viewer/markups/calloutCreateTool";
@@ -145,6 +147,13 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
       if (shortcut) {
         event.preventDefault();
         armFromShortcut(shortcut.toolId);
+        return;
+      }
+      if ((event.key === "Delete" || event.key === "Backspace") && !(event.ctrlKey || event.metaKey || event.altKey)) {
+        const selected = getSelectedMarkups();
+        if (selected.length === 0) return;
+        event.preventDefault();
+        deleteMarkups(selected.map(({ pageIndex, id }) => ({ pageIndex, id })));
         return;
       }
       if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;

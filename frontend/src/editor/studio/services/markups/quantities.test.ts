@@ -44,7 +44,13 @@ describe("cutouts", () => {
     const annotation = {
       type: PdfAnnotationSubtype.POLYGON,
       vertices: outline,
-      custom: { markup: { v: 1, kind: "area", cutouts: [relativeCutout({ type: PdfAnnotationSubtype.POLYGON, vertices: outline }, square(12, 12, 2))] } },
+      custom: {
+        markup: {
+          v: 1,
+          kind: "area",
+          cutouts: [relativeCutout({ type: PdfAnnotationSubtype.POLYGON, vertices: outline }, square(12, 12, 2))],
+        },
+      },
     };
     const measurement = computeMeasurement(annotation, metres);
     expect(measurement?.area).toBeCloseTo(100 - 4);
@@ -65,12 +71,12 @@ describe("cutouts", () => {
 });
 
 describe("count and angle rows", () => {
-  it("counts each count markup and totals them whatever the page units", () => {
-    const rows = buildMarkupRows([count("a"), count("b"), { ...count("c"), contents: "3" }], options);
-    expect(rows.map((row) => row.count)).toEqual([1, 1, 3]);
+  it("counts each symbol once and ignores the group total Bluebeam writes in /Contents", () => {
+    const rows = buildMarkupRows([count("a"), count("b"), { ...count("c"), contents: "6" }], options);
+    expect(rows.map((row) => row.count)).toEqual([1, 1, 1]);
     expect(rows[0].unit).toBe("");
     const totals = computeTotals(rows);
-    expect(totals.sums.count).toEqual({ value: 5, unit: "" });
+    expect(totals.sums.count).toEqual({ value: 3, unit: "" });
   });
 
   it("shows an angle in degrees", () => {
@@ -158,12 +164,19 @@ describe("xlsx", () => {
       ],
       rows: buildMarkupRows([{ ...count("a"), contents: "=SUM(A1)" }], options),
       groupBySubject: false,
-      labels: { rowType: "Row type", markup: "Markup", subtotal: "Subtotal", total: "Total", group: "Group", mixedUnits: "mixed" },
+      labels: {
+        rowType: "Row type",
+        markup: "Markup",
+        subtotal: "Subtotal",
+        total: "Total",
+        group: "Group",
+        mixedUnits: "mixed",
+      },
       format,
     });
     const xml = buildSheetXml(table);
     expect(xml).toContain('<c r="C2"><v>1</v></c>');
-    expect(xml).toContain("<t xml:space=\"preserve\">=SUM(A1)</t>");
+    expect(xml).toContain('<t xml:space="preserve">=SUM(A1)</t>');
     expect(xml).toContain('<c r="C3" s="1"><v>1</v></c>');
     expect(xml).not.toMatch(/<f>/);
   });

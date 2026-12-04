@@ -334,6 +334,12 @@
   color: inherit !important;
 }
 
+/* The one glyph size of every bar button, so no call site sets its own. */
+.workbench-bar-action-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 .workbench-bar-action-icon:hover {
   color: var(--c-text) !important;
 }

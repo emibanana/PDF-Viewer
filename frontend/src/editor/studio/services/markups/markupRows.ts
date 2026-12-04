@@ -222,10 +222,12 @@ export function withMarkupField(custom: unknown, columnId: string, value: string
   return Object.keys(meta).length > 0 ? { ...rest, markupMeta: meta } : rest;
 }
 
-function countOf(annotation: MarkupRowSource, type: MarkupTypeId): number | null {
-  if (type !== "count") return null;
-  const written = Number.parseInt(annotation.contents ?? "", 10);
-  return Number.isFinite(written) && written > 0 ? written : 1;
+/**
+ * One symbol is one item. `/Contents` is not read: Bluebeam writes the whole group's total
+ * (`/NumCounts`) on every symbol of the group, so summing it per symbol multiplies the count.
+ */
+function countOf(type: MarkupTypeId): number | null {
+  return type === "count" ? 1 : null;
 }
 
 function colourOf(annotation: MarkupRowSource): string {
@@ -272,7 +274,7 @@ export function buildMarkupRow(annotation: MarkupRowSource, options: MarkupRowOp
     volume: measurement?.volume ?? null,
     extent: measurement?.height ?? measurement?.depth ?? null,
     angle: measurement?.angle ?? null,
-    count: countOf(annotation, type),
+    count: countOf(type),
     cutouts: measurement?.cutouts ?? 0,
     fields: readMarkupFields(annotation.custom),
     unit: type === "count" || type === "angle" ? "" : (measurement?.unit ?? ""),

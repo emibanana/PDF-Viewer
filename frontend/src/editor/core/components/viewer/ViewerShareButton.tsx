@@ -189,7 +189,7 @@ export default function ViewerShareButton({
             disabled={isDisabled}
             aria-label={label}
           >
-            <Icon name="share-2" size={"1rem"} />
+            <Icon name="share-2" />
           </ActionIcon>
         </div>
       </Tooltip>

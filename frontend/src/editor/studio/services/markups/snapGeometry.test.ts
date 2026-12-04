@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  ALL_SNAP_MODES,
-  buildSnapIndex,
-  findSnap,
-  intersectSegments,
-  type SnapSegment,
-} from "./snapGeometry";
+import { ALL_SNAP_MODES, buildSnapIndex, findSnap, intersectSegments, type SnapSegment } from "./snapGeometry";
 import { segmentsFromOperatorList, type PathOperatorCodes } from "./snapPaths";
 
 const line = (ax: number, ay: number, bx: number, by: number): SnapSegment => ({
@@ -54,6 +48,19 @@ describe("findSnap", () => {
       kind: "endpoint",
     });
     expect(findSnap(index, { x: 80, y: 40 }, 10, ALL_SNAP_MODES, "horizontal")).toBeNull();
+  });
+
+  it("snaps to the centre line of a thick line instead of its surface", () => {
+    const bar = buildSnapIndex([line(0, 0, 100, 0), line(0, 6, 100, 6)]);
+    const modes = { ...ALL_SNAP_MODES, nearest: false };
+    expect(findSnap(bar, { x: 70, y: 1 }, 10, modes)).toEqual({ point: { x: 70, y: 3 }, kind: "centre" });
+    expect(findSnap(bar, { x: 50, y: 0.5 }, 10, modes)?.kind).toBe("centre");
+    expect(findSnap(bar, { x: 70, y: 1 }, 10, { ...modes, centre: false })).toBeNull();
+  });
+
+  it("does not pair edges that are too far apart to be one line", () => {
+    const wide = buildSnapIndex([line(0, 0, 100, 0), line(0, 40, 100, 40)]);
+    expect(findSnap(wide, { x: 70, y: 3 }, 10, { ...ALL_SNAP_MODES, nearest: false })).toBeNull();
   });
 
   it("does not treat the inside of a flattened curve as an endpoint or midpoint", () => {

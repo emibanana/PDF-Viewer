@@ -49,7 +49,7 @@ export function ViewerInlineControls() {
         onClick={() => viewer.zoomActions.zoomOut()}
         aria-label={t("viewer.zoomOut", "Zoom out")}
       >
-        <Icon name="zoom-out" size={"1rem"} />
+        <Icon name="zoom-out" />
       </ActionIcon>
 
       <div className="viewer-inline-controls__slider-wrap">
@@ -77,7 +77,7 @@ export function ViewerInlineControls() {
         onClick={() => viewer.zoomActions.zoomIn()}
         aria-label={t("viewer.zoomIn", "Zoom in")}
       >
-        <Icon name="zoom-in" size={"1rem"} />
+        <Icon name="zoom-in" />
       </ActionIcon>
 
       <span className="viewer-inline-controls__zoom-pct">

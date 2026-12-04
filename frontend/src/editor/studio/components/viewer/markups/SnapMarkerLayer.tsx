@@ -10,6 +10,7 @@ const SHAPES: Record<SnapKind, string> = {
   endpoint: "M3 3H13V13H3Z",
   midpoint: "M8 2.5L13.5 13H2.5Z",
   intersection: "M3 3L13 13M13 3L3 13",
+  centre: "M2 8H14M8 4V12",
   nearest: "M3 3H13L3 13H13Z",
 };
 
@@ -20,7 +21,7 @@ const FREE_SHAPE = "M4.5 4.5H11.5V11.5H4.5ZM8 6V10M6 8H10";
  * The drawing cursor on one page while a measurement tool or a calibration is in use: hairlines
  * across the whole page through the point the next click will place, and a small glyph on it.
  * The glyph is a shape per kind of snap (square corner, triangle middle, cross intersection,
- * hourglass nearest) when the point was pulled onto the drawing, else a square with a cross.
+ * line centre, hourglass nearest) when the point was pulled onto the drawing, else a square with a cross.
  * Also tells the snap store this page's zoom and has it read the page's lines.
  */
 export function SnapMarkerLayer({ documentId, pageIndex }: { documentId: string; pageIndex: number }) {

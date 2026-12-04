@@ -18,11 +18,14 @@ export interface SnapSegment {
 
 export type Axis = "horizontal" | "vertical";
 
-export type SnapKind ="endpoint" | "intersection" | "midpoint" | "nearest";
+export type SnapKind = "endpoint" | "intersection" | "midpoint" | "centre" | "nearest";
 
 export type SnapModes = Record<SnapKind, boolean>;
 
-export const ALL_SNAP_MODES: SnapModes = { endpoint: true, intersection: true, midpoint: true, nearest: true };
+export const ALL_SNAP_MODES: SnapModes = { endpoint: true, intersection: true, midpoint: true, centre: true, nearest: true };
+
+/** What a fresh install uses: Nearest lands on the surface of a thick line, so it is opt-in. */
+export const DEFAULT_SNAP_MODES: SnapModes = { ...ALL_SNAP_MODES, nearest: false };
 
 export interface SnapResult {
   point: SnapPoint;
@@ -40,6 +43,10 @@ const CELL = 24;
 const MAX_CELLS_PER_AXIS = 64;
 /** Intersections are tested among this many nearest candidates, which bounds a dense hatch to a fixed cost. */
 const MAX_INTERSECTION_CANDIDATES = 48;
+/** Two parallel edges closer than this, in page points, are read as the two sides of one thick line. */
+const CENTRE_MAX_GAP = 12;
+/** Largest sine of the angle between two edges that still counts as parallel. */
+const PARALLEL_SLACK = 0.01;
 
 const cellKey = (cx: number, cy: number) => (cx + 32768) * 65536 + (cy + 32768);
 
@@ -139,10 +146,86 @@ function crossAxis(s: SnapSegment, p: SnapPoint, axis: Axis): SnapPoint | null {
   return horizontal ? { x, y: p.y } : { x: p.x, y };
 }
 
+interface CentreLine extends SnapSegment {
+  /** Ids of the two edges it lies between. */
+  edges: [number, number];
+}
+
+/** The centre lines of every pair of edges around `p` that look like one thick line. */
+function centreLines(
+  index: SnapIndex,
+  near: readonly { id: number; segment: SnapSegment }[],
+  p: SnapPoint,
+  radius: number,
+): CentreLine[] {
+  const byDistance = (ids: number[]) =>
+    ids
+      .map((id) => ({
+        id,
+        segment: index.segments[id],
+        distance: closestPointOnSegment(index.segments[id].a, index.segments[id].b, p).distance,
+      }))
+      .sort((x, y) => x.distance - y.distance)
+      .slice(0, MAX_INTERSECTION_CANDIDATES);
+  const partners = byDistance(candidateIds(index, p, radius + CENTRE_MAX_GAP)).filter((entry) => !entry.segment.curve);
+  const lines: CentreLine[] = [];
+  for (const edge of byDistance(near.map(({ id }) => id))) {
+    for (const partner of partners) {
+      if (partner.id === edge.id) continue;
+      const line = centreSegment(edge.segment, partner.segment);
+      if (line) lines.push({ ...line, edges: [edge.id, partner.id] });
+    }
+  }
+  return lines;
+}
+
+/**
+ * Where `p` lands on `segment`: its closest point, or with an axis the point where the axis
+ * crosses it (or its closest point when it runs along the axis). Nothing when out of reach.
+ */
+function alongSegment(
+  segment: SnapSegment,
+  p: SnapPoint,
+  axis: Axis | undefined,
+  reach: (point: SnapPoint) => Candidate[],
+): Candidate[] {
+  const { point, distance } = closestPointOnSegment(segment.a, segment.b, p);
+  if (!axis) return [{ point, distance }];
+  const crossing = crossAxis(segment, p, axis);
+  if (crossing) return reach(crossing);
+  const parallel = Math.abs(axis === "horizontal" ? segment.b.y - segment.a.y : segment.b.x - segment.a.x) < 1e-9;
+  return parallel ? reach(point) : [];
+}
+
+/**
+ * The middle line of a thick line drawn as two parallel edges `s` and `o`, over the stretch where
+ * they face each other; null when they are not parallel, touch, or are further apart than a line
+ * is thick.
+ */
+export function centreSegment(s: SnapSegment, o: SnapSegment): SnapSegment | null {
+  if (s.curve || o.curve) return null;
+  const length = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
+  const otherLength = Math.hypot(o.b.x - o.a.x, o.b.y - o.a.y);
+  if (length < 1e-9 || otherLength < 1e-9) return null;
+  const ux = (s.b.x - s.a.x) / length;
+  const uy = (s.b.y - s.a.y) / length;
+  if (Math.abs(ux * (o.b.y - o.a.y) - uy * (o.b.x - o.a.x)) / otherLength > PARALLEL_SLACK) return null;
+  const offset = (o.a.x - s.a.x) * -uy + (o.a.y - s.a.y) * ux;
+  if (Math.abs(offset) < 0.05 || Math.abs(offset) > CENTRE_MAX_GAP) return null;
+  const alongA = (o.a.x - s.a.x) * ux + (o.a.y - s.a.y) * uy;
+  const alongB = (o.b.x - s.a.x) * ux + (o.b.y - s.a.y) * uy;
+  const from = Math.max(0, Math.min(alongA, alongB));
+  const to = Math.min(length, Math.max(alongA, alongB));
+  if (to - from <= 0) return null;
+  const at = (t: number): SnapPoint => ({ x: s.a.x + ux * t - (uy * offset) / 2, y: s.a.y + uy * t + (ux * offset) / 2 });
+  return { a: at(from), b: at(to), endA: true, endB: true, curve: false };
+}
+
 /**
  * The snap point for `p` within `radius` page points. A corner or crossing beats a midpoint,
  * which beats any point along a line, so a click near a vertex lands on it rather than on the
- * line running through it. Null when nothing is in reach or every mode is off.
+ * line running through it. Null when nothing is in reach or every mode is off. The middle of a
+ * thick line (two parallel edges) is a "centre" snap and ranks above its edges' own midpoints.
  *
  * With `axis` the result stays on the horizontal or vertical line through `p` (Shift while
  * drawing): a feature within reach is projected onto that line, and a line the axis crosses
@@ -160,7 +243,7 @@ export function findSnap(
   const near = ids
     .map((id) => {
       const segment = index.segments[id];
-      return { segment, ...closestPointOnSegment(segment.a, segment.b, p) };
+      return { id, segment, ...closestPointOnSegment(segment.a, segment.b, p) };
     })
     .filter((entry) => entry.distance <= radius);
   if (near.length === 0) return null;
@@ -174,7 +257,10 @@ export function findSnap(
   };
 
   if (modes.endpoint) {
-    const ends = near.flatMap(({ segment }) => [...(segment.endA ? reach(segment.a) : []), ...(segment.endB ? reach(segment.b) : [])]);
+    const ends = near.flatMap(({ segment }) => [
+      ...(segment.endA ? reach(segment.a) : []),
+      ...(segment.endB ? reach(segment.b) : []),
+    ]);
     const best = closest(ends);
     if (best) return { point: best.point, kind: "endpoint" };
   }
@@ -192,25 +278,23 @@ export function findSnap(
     if (best) return { point: best.point, kind: "intersection" };
   }
 
+  const centres = modes.centre ? centreLines(index, near, p, radius) : [];
+  if (centres.length > 0) {
+    const along = closest(centres.flatMap((line) => alongSegment(line, p, axis, reach)));
+    if (along) return { point: along.point, kind: "centre" };
+  }
+
   if (modes.midpoint) {
+    const edges = new Set(centres.flatMap((line) => line.edges));
     const middles = near
-      .filter(({ segment }) => !segment.curve)
+      .filter(({ id, segment }) => !segment.curve && !edges.has(id))
       .flatMap(({ segment }) => reach({ x: (segment.a.x + segment.b.x) / 2, y: (segment.a.y + segment.b.y) / 2 }));
     const best = closest(middles);
     if (best) return { point: best.point, kind: "midpoint" };
   }
 
   if (modes.nearest) {
-    const best = closest(
-      near.flatMap(({ segment, point, distance }) => {
-        if (!axis) return [{ point, distance }];
-        // A line the axis crosses snaps at the crossing; one running along the axis, at its nearest point.
-        const crossing = crossAxis(segment, p, axis);
-        if (crossing) return reach(crossing);
-        const parallel = Math.abs(axis === "horizontal" ? segment.b.y - segment.a.y : segment.b.x - segment.a.x) < 1e-9;
-        return parallel ? reach(point) : [];
-      }),
-    );
+    const best = closest(near.flatMap(({ segment }) => alongSegment(segment, p, axis, reach)));
     if (best) return { point: best.point, kind: "nearest" };
   }
   return null;

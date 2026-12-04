@@ -173,7 +173,7 @@ export default function OverflowToolbar({ items, className }: OverflowToolbarPro
                     onClick={() => setOpened((o) => !o)}
                     data-testid="workbench-bar-overflow"
                   >
-                    <Icon name="ellipsis" size="1rem" />
+                    <Icon name="ellipsis" />
                   </ActionIcon>
                 </Tooltip>
               </div>

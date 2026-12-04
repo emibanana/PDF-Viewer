@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { attachSinglePageView, CURRENT_PAGE_ATTR, SINGLE_PAGE_ATTR } from "./singlePageView";
+import { attachSinglePageView } from "./singlePageView";
 
 const PAGE_HEIGHT = 100;
 const BOX_HEIGHT = 100;
@@ -10,7 +10,8 @@ function build(pageHeight = PAGE_HEIGHT) {
   const viewport = document.createElement("div");
   let scrollTop = 0;
   Object.defineProperty(viewport, "scrollTop", { get: () => scrollTop, set: (value: number) => (scrollTop = value) });
-  const rect = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 0, width: 0 }) as DOMRect;
+  const rect = (top: number, height: number) =>
+    ({ top, bottom: top + height, height, left: 0, right: 0, width: 0 }) as DOMRect;
   viewport.getBoundingClientRect = () => rect(0, BOX_HEIGHT);
   const pages = [0, 1, 2].map((index) => {
     const page = document.createElement("div");
@@ -29,35 +30,33 @@ const wheel = (viewport: HTMLElement, deltaY: number) => {
   return event;
 };
 
-describe("attachSinglePageView", () => {
-  let detach: () => void;
-  beforeEach(() => {
-    vi.spyOn(performance, "now").mockReturnValue(0);
-  });
-  afterEach(() => {
-    detach?.();
-    document.body.innerHTML = "";
-    vi.restoreAllMocks();
-  });
+let detach: () => void;
 
-  it("marks the page that fills the box and clears the marks on cleanup", () => {
-    const { viewport, pages } = build();
+beforeEach(() => {
+  vi.spyOn(performance, "now").mockReturnValue(0);
+});
+afterEach(() => {
+  detach?.();
+  document.body.innerHTML = "";
+  vi.restoreAllMocks();
+});
+
+describe("attachSinglePageView", () => {
+  it("hides nothing and stops turning pages once detached", () => {
+    const { viewport, pages, scrollTop } = build();
     detach = attachSinglePageView(viewport);
-    expect(viewport.hasAttribute(SINGLE_PAGE_ATTR)).toBe(true);
-    expect(pages.map((page) => page.hasAttribute(CURRENT_PAGE_ATTR))).toEqual([true, false, false]);
+    expect(pages.every((page) => page.attributes.length === 1)).toBe(true);
     detach();
-    expect(viewport.hasAttribute(SINGLE_PAGE_ATTR)).toBe(false);
-    expect(pages.some((page) => page.hasAttribute(CURRENT_PAGE_ATTR))).toBe(false);
+    expect(wheel(viewport, 40).defaultPrevented).toBe(false);
+    expect(scrollTop()).toBe(0);
   });
 
   it("turns to the next page on a wheel step when the page fits, and back again after the cooldown", () => {
-    const { viewport, pages, scrollTop } = build();
+    const { viewport, scrollTop } = build();
     detach = attachSinglePageView(viewport);
     const down = wheel(viewport, 40);
     expect(down.defaultPrevented).toBe(true);
     expect(scrollTop()).toBe(PAGE_HEIGHT);
-    expect(pages[1].hasAttribute(CURRENT_PAGE_ATTR)).toBe(true);
-    expect(pages[0].hasAttribute(CURRENT_PAGE_ATTR)).toBe(false);
 
     wheel(viewport, -40);
     expect(scrollTop()).toBe(PAGE_HEIGHT);
@@ -88,22 +87,12 @@ describe("attachSinglePageView", () => {
   });
 });
 
-describe("when several pages fit the box", () => {
-  it("marks the topmost of equally visible pages", () => {
-    const viewport = document.createElement("div");
-    const rect = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 0, width: 0 }) as DOMRect;
-    viewport.getBoundingClientRect = () => rect(0, 300);
-    const pages = [0, 1, 2].map((index) => {
-      const page = document.createElement("div");
-      page.dataset.pageIndex = String(index);
-      page.getBoundingClientRect = () => rect(index * 100 + (index === 2 ? 0.4 : 0), 100);
-      viewport.append(page);
-      return page;
-    });
-    document.body.append(viewport);
-    const detach = attachSinglePageView(viewport);
-    expect(pages.map((page) => page.hasAttribute(CURRENT_PAGE_ATTR))).toEqual([true, false, false]);
-    detach();
-    document.body.innerHTML = "";
+describe("a page shorter than the box", () => {
+  it("is centred when turned to", () => {
+    const { viewport, scrollTop } = build(80);
+    detach = attachSinglePageView(viewport);
+    wheel(viewport, 40);
+    // Page 1 starts at 80 and is 80 tall in a 100 box: its centre (120) goes to the box centre (50).
+    expect(scrollTop()).toBe(70);
   });
 });

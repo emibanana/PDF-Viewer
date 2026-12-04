@@ -48,13 +48,14 @@ export function useToolLabels(): Record<MarkupKind, string> {
   };
 }
 
-const SNAP_KIND_ORDER: readonly SnapKind[] = ["endpoint", "midpoint", "intersection", "nearest"];
+const SNAP_KIND_ORDER: readonly SnapKind[] = ["endpoint", "midpoint", "intersection", "centre", "nearest"];
 
 /** The marker's own shapes, so the button says which point it switches. */
 const SNAP_ICONS: Record<SnapKind, IconName> = {
   endpoint: "square",
   midpoint: "triangle",
   intersection: "x",
+  centre: "align-center-horizontal",
   nearest: "hourglass",
 };
 
@@ -100,6 +101,7 @@ function SnapControls() {
     endpoint: t("markups.snap.endpoint", "Endpoint"),
     midpoint: t("markups.snap.midpoint", "Midpoint"),
     intersection: t("markups.snap.intersection", "Intersection"),
+    centre: t("markups.snap.centre", "Centre line"),
     nearest: t("markups.snap.nearest", "Nearest"),
   };
   return (

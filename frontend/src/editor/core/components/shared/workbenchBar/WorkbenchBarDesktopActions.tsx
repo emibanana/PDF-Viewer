@@ -60,7 +60,7 @@ export default function WorkbenchBarDesktopActions({
             disabled={exportDisabled || !onPrint}
             aria-label={t("workbenchBar.print", "Print PDF")}
           >
-            <Icon name="printer" size={"1rem"} />
+            <Icon name="printer" />
           </ActionIcon>,
           tooltipFor(
             printDisabledReason ?? t("workbenchBar.print", "Print PDF"),
@@ -80,7 +80,7 @@ export default function WorkbenchBarDesktopActions({
               aria-label={saveLabel}
             >
               <span className="workbench-bar-unsaved-anchor">
-                <Icon name={saveIconName} size="1rem" />
+                <Icon name={saveIconName} />
                 {saveUnsaved && <span className="workbench-bar-unsaved-dot" />}
               </span>
             </ActionIcon>,
@@ -95,7 +95,7 @@ export default function WorkbenchBarDesktopActions({
               disabled={exportDisabled}
               aria-label={saveAsLabel}
             >
-              <Icon name="save-pen" size="1rem" />
+              <Icon name="save-pen" />
             </ActionIcon>,
             tooltipFor(saveAsLabel),
           )}
@@ -118,7 +118,7 @@ export default function WorkbenchBarDesktopActions({
             disabled={actionsDisabled}
             aria-label={closeLabel}
           >
-            <Icon name="x" size={"1rem"} />
+            <Icon name="x" />
           </ActionIcon>,
           closeLabel,
         )}

@@ -5563,6 +5563,7 @@ resetCrop = "Reset crop"
 title = "Image"
 
 [markups.snap]
+centre = "Centre line"
 endpoint = "Endpoint"
 hint = "Pull points onto the drawing's lines. Hold Alt to place a point freely."
 intersection = "Intersection"
