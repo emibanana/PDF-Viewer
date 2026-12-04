@@ -513,7 +513,6 @@ export default defineConfig(async ({ mode, command }) => {
       rollupOptions: {
         input: {
           index: path.resolve(__dirname, "index.html"),
-          "msal-redirect": path.resolve(__dirname, "msal-redirect.html"),
         },
         output: {
           assetFileNames: mjsToJsAssetFileNames,

@@ -1,7 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useSaveStoredFile } from "@editor/hooks/useSaveStoredFile";
-import type { SaveTarget } from "@editor/services/saveTargets";
 import type { StirlingFileStub } from "@editor/types/fileContext";
 import type { FileId } from "@editor/types/file";
 
@@ -10,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   download: vi.fn(),
   updateStub: vi.fn(),
   enforce: vi.fn(async (files: File[]) => files),
-  targets: [] as SaveTarget[],
   getStirlingFile: vi.fn(async (): Promise<File | null> => null),
 }));
 
@@ -19,9 +17,6 @@ vi.mock("@editor/contexts/FileContext", () => ({
   useFileActions: () => ({
     actions: { updateStirlingFileStub: mocks.updateStub },
   }),
-}));
-vi.mock("@editor/hooks/useSaveTargets", () => ({
-  useSaveTargets: () => mocks.targets,
 }));
 vi.mock("@editor/services/downloadService", () => ({
   downloadFile: mocks.download,
@@ -37,22 +32,8 @@ const pdf = () => new File(["%PDF"], "old-name.pdf");
 const stub = (extra: Partial<StirlingFileStub> = {}): StirlingFileStub =>
   ({ id: "f1" as FileId, name: "Report.pdf", ...extra }) as StirlingFileStub;
 
-function target(save: SaveTarget["save"]): SaveTarget {
-  return {
-    id: "cloud",
-    handles: (s) => s.id === ("f1" as FileId),
-    isUnsaved: () => true,
-    saveLabel: () => "Update in cloud",
-    saveAllLabel: () => "Save all to cloud",
-    statusLabel: () => "Not in cloud",
-    icon: "cloud-upload",
-    save,
-  };
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.targets = [];
   mocks.download.mockResolvedValue({ savedPath: "C:/docs/Report.pdf" });
 });
 
@@ -89,24 +70,6 @@ it("a local copy never changes the file's disk link", async () => {
   expect(mocks.updateStub).not.toHaveBeenCalled();
 });
 
-it("sends a handled file to its target instead of downloading", async () => {
-  const save = vi.fn(async () => "saved" as const);
-  mocks.targets = [target(save)];
-  const { result } = renderHook(() => useSaveStoredFile());
-  expect(await result.current.saveStoredFile(stub(), pdf())).toBe("saved");
-  expect(save).toHaveBeenCalled();
-  expect(mocks.download).not.toHaveBeenCalled();
-});
-
-it("falls back to the built-in save when the target hands it back", async () => {
-  mocks.targets = [target(async () => "fallback")];
-  const { result } = renderHook(() => useSaveStoredFile());
-  expect(await result.current.saveStoredFile(stub(), pdf())).toBe("saved");
-  expect(mocks.download).toHaveBeenCalledWith(
-    expect.objectContaining({ localPath: undefined }),
-  );
-});
-
 it("reports a cancelled Save As", async () => {
   mocks.download.mockResolvedValue({ cancelled: true });
   const { result } = renderHook(() => useSaveStoredFile());
@@ -128,15 +91,12 @@ it("reports a storage error as a failed save", async () => {
   expect(mocks.alert).toHaveBeenCalled();
 });
 
-it("counts unsaved disk edits and asks the target for its own files", () => {
-  const { result, rerender } = renderHook(() => useSaveStoredFile());
+it("counts unsaved disk edits", () => {
+  const { result } = renderHook(() => useSaveStoredFile());
   expect(
     result.current.isUnsaved(stub({ isDirty: true, localFilePath: "C:/a" })),
   ).toBe(true);
   expect(result.current.isUnsaved(stub({ isDirty: true }))).toBe(false);
-  mocks.targets = [target(async () => "saved")];
-  rerender();
-  expect(result.current.isUnsaved(stub())).toBe(true);
 });
 
 it("does not run export policies again on a file that already had them", async () => {
@@ -163,15 +123,6 @@ it("does nothing when the file's disk copy already holds this version", async ()
   expect(outcome).toBe("saved");
   expect(mocks.download).not.toHaveBeenCalled();
   expect(mocks.updateStub).not.toHaveBeenCalled();
-});
-
-it("does nothing when the save target already holds this version", async () => {
-  const save = vi.fn(async () => "saved" as const);
-  mocks.targets = [{ ...target(save), isUnsaved: () => false }];
-  const { result } = renderHook(() => useSaveStoredFile());
-  expect(await result.current.saveStoredFile(stub(), pdf())).toBe("saved");
-  expect(save).not.toHaveBeenCalled();
-  expect(mocks.download).not.toHaveBeenCalled();
 });
 
 it("writes over a disk copy that changed under the file, even with nothing unsaved", async () => {

@@ -44,7 +44,6 @@ import { useIsMobile, useIsPhone } from "@editor/hooks/useIsMobile";
 import "@editor/components/shared/WorkbenchBar.css";
 import { NotificationBell } from "@editor/components/notifications/NotificationBell";
 import { useWorkbenchSave } from "@editor/hooks/useWorkbenchSave";
-import { useSaveButton } from "@editor/components/shared/workbenchBar/useSaveButton";
 import { useCloseViewerDocument } from "@editor/components/viewer/useCloseViewerDocument";
 
 const SECTION_ORDER: WorkbenchBarSection[] = ["top", "middle", "bottom"];
@@ -150,10 +149,9 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
     }).filter((entry) => entry.buttons.length > 0);
   }, [buttons]);
 
-  const saveButton = useSaveButton({
-    saver: workbenchSave.saver,
-    targets: workbenchSave.targetStubs,
-  });
+  const saveUnsaved = workbenchSave.targetStubs.some(
+    workbenchSave.saver.isUnsaved,
+  );
 
   const printAccess = usePdfAccess(activeFileId);
   const canPrint =
@@ -198,9 +196,9 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
     showsFileActions: !isCustomView,
     actionsDisabled,
     policyEnforcing,
-    saveLabel: saveButton.label ?? t("save", "Save"),
-    saveIconName: saveButton.icon ?? "save",
-    saveUnsaved: saveButton.unsaved,
+    saveLabel: t("save", "Save"),
+    saveIconName: "save",
+    saveUnsaved,
     onPrint: canPrint ? handlePrint : undefined,
     printDisabledReason,
     onExport: () => void workbenchSave.save(),

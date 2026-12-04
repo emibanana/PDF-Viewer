@@ -75,7 +75,7 @@ export function useWorkbenchSave(): WorkbenchSave {
   // A save to disk links the file to wherever it lands, so every one goes home.
   const savesHome =
     SAVES_TO_DISK ||
-    targetStubs.some((stub) => saver.targetFor(stub) || stub.localFilePath);
+    targetStubs.some((stub) => stub.localFilePath);
 
   const handleExportAll = useCallback(
     async (forceNewFile = false) => {

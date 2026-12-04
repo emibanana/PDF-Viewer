@@ -14,7 +14,6 @@ import { saveOperationResults } from "@editor/services/operationResultsSaveServi
 import { useFileActions, useFileSelectors } from "@editor/contexts/FileContext";
 import i18n from "@editor/i18n";
 import { useSaveStoredFile } from "@editor/hooks/useSaveStoredFile";
-import { useSaveButton } from "@editor/components/shared/workbenchBar/useSaveButton";
 import type { FileId } from "@editor/types/file";
 
 /**
@@ -68,10 +67,6 @@ function ReviewStepContent<TParams = unknown>({
   const outputStubs = selectors.getStirlingFileStubs(
     (operation.outputFileIds ?? []) as FileId[],
   );
-  // Results inherit their source's home, so Save sends them back there too.
-  const savesToTarget = outputStubs.some((stub) => saver.targetFor(stub));
-  const saveButton = useSaveButton({ saver, targets: outputStubs });
-  const saveLabel = saveButton.label ?? terminology.download;
 
   const handleUndo = async () => {
     try {
@@ -100,16 +95,6 @@ function ReviewStepContent<TParams = unknown>({
 
   const handleDownload = async () => {
     if (!operation.downloadUrl) return;
-    if (savesToTarget) {
-      for (const stub of outputStubs) {
-        const outcome = await saver.saveStoredFile(
-          stub,
-          selectors.getFile(stub.id),
-        );
-        if (outcome === "cancelled") break;
-      }
-      return;
-    }
     try {
       await saveOperationResults({
         downloadUrl: operation.downloadUrl,
@@ -206,11 +191,11 @@ function ReviewStepContent<TParams = unknown>({
         <Stack gap="xs" style={{ marginBottom: "1rem" }}>
           <Button
             data-testid="download-result-button"
-            leftSection={<Icon name={saveButton.icon ?? icons.download} />}
+            leftSection={<Icon name={icons.download} />}
             fullWidth
             onClick={handleDownload}
           >
-            {saveLabel}
+            {terminology.download}
           </Button>
           <Button
             data-testid="save-result-as-button"

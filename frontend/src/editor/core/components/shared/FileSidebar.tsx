@@ -13,7 +13,6 @@ import {
   CreatePdfMenuItems,
   RichMenuItem,
 } from "@editor/components/createPdf/CreatePdfMenuItems";
-import { useNavigate } from "react-router-dom";
 import { useStableCallback } from "@editor/hooks/useStableCallback";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { NavSurface } from "@editor/ui/NavSurface";
@@ -22,10 +21,6 @@ import { Icon, type IconName } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
 import { useFileState, useFileActions } from "@editor/contexts/file/fileHooks";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
-import {
-  useCloudFilePickers,
-  type CloudFilePicker,
-} from "@editor/hooks/useCloudFilePickers";
 import {
   useNavigationState,
   useNavigationActions,
@@ -81,11 +76,6 @@ import { useToolEligibleFileIds } from "@editor/contexts/ToolFileEligibilityCont
 import { useWorkbenchFileDrop } from "@editor/components/layout/useWorkbenchFileDrop";
 import { useDamagedFileRepair } from "@editor/contexts/DamagedFileRepairContext";
 import "@editor/components/shared/FileSidebar.css";
-import {
-  CONNECTED_ACCOUNTS_SETTINGS_PATH,
-  useOneDriveSave,
-} from "@editor/hooks/useOneDriveSave";
-import { hasUnsavedCloudChanges } from "@editor/services/oneDriveSave";
 
 // Shared with the processor sidebar via tokens, so the two cannot drift.
 const SIDEBAR_WIDTH = "var(--sidebar-w)";
@@ -103,7 +93,6 @@ export interface FileSidebarProps {
   accountHoisted?: boolean;
   /** Override the Open-from-computer handler (e.g. upload to /files folder). */
   onUploadFiles?: (files: File[]) => void | Promise<void>;
-  onPickCloudFiles?: (files: File[]) => void | Promise<void>;
   /** Embedded in another panel: just the file cards, no wordmark, actions or footer. */
   compact?: boolean;
   /** With `compact`, shows only this many of the most recent files. */
@@ -216,8 +205,6 @@ function ClearRecentsButton({
 interface LibraryHeaderProps {
   stubs: StirlingFileStub[];
   scrolled: boolean;
-  cloudPickers: CloudFilePicker[];
-  onCloudPick: (picker: CloudFilePicker) => void;
   onAddFiles: () => void;
   /** Set only for a flat list; a grouped list carries it on its Recent group. */
   onClearRecents?: () => void;
@@ -226,8 +213,6 @@ interface LibraryHeaderProps {
 function LibraryHeader({
   stubs,
   scrolled,
-  cloudPickers,
-  onCloudPick,
   onAddFiles,
   onClearRecents,
 }: LibraryHeaderProps) {
@@ -274,15 +259,6 @@ function LibraryHeader({
             onClick={onAddFiles}
             testId="pdf-library-add-from-computer"
           />
-          {cloudPickers.map((picker) => (
-            <RichMenuItem
-              key={picker.id}
-              icon={<Icon name={picker.icon} size={16} />}
-              label={picker.actionLabel}
-              onClick={() => onCloudPick(picker)}
-              testId={picker.testId}
-            />
-          ))}
           <Menu.Divider />
           <Menu.Label>{t("createPdf.button", "Create PDF")}</Menu.Label>
           <CreatePdfMenuItems items={createPdf.items} />
@@ -498,8 +474,6 @@ interface FileLibrarySectionProps extends Omit<
   LibraryFileListProps,
   "scrollRef"
 > {
-  cloudPickers: CloudFilePicker[];
-  onCloudPick: (picker: CloudFilePicker) => void;
   onAddFiles: () => void;
   /** Swaps the recent list for an "Add from recent files" button. */
   listHidden: boolean;
@@ -507,8 +481,6 @@ interface FileLibrarySectionProps extends Omit<
 }
 
 function FileLibrarySection({
-  cloudPickers,
-  onCloudPick,
   onAddFiles,
   listHidden,
   onAddFromRecent,
@@ -520,8 +492,6 @@ function FileLibrarySection({
       <LibraryHeader
         stubs={list.stubs}
         scrolled={scrolled}
-        cloudPickers={cloudPickers}
-        onCloudPick={onCloudPick}
         onAddFiles={onAddFiles}
         onClearRecents={
           list.groups || listHidden ? undefined : list.onClearRecents
@@ -546,7 +516,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
       onOpenSettings,
       accountHoisted = false,
       onUploadFiles,
-      onPickCloudFiles,
       extraActions,
       compact = false,
       maxFiles,
@@ -565,8 +534,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
     );
 
     const { config } = useAppConfig();
-    const cloudPickers = useCloudFilePickers();
-    const navigate = useNavigate();
     const { state } = useFileState();
     const { actions: fileActions } = useFileActions();
     const damagedRepair = useDamagedFileRepair();
@@ -783,21 +750,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
       }
     });
 
-    const oneDriveSave = useOneDriveSave();
-    const oneDriveHandlers = useMemo(() => {
-      const forStub =
-        (act: (stub: StirlingFileStub) => unknown) => (fileId: FileId) => {
-          const stub = allFileStubs.find((s) => s.id === fileId);
-          if (stub) void act(stub);
-        };
-      return {
-        save: forStub(oneDriveSave.save),
-        saveCopy: forStub(oneDriveSave.saveCopy),
-        saveToFolder: forStub(oneDriveSave.saveToFolder),
-        open: forStub(oneDriveSave.openInOneDrive),
-      };
-    }, [allFileStubs, oneDriveSave]);
-
     const handleDuplicate = useStableCallback(async (fileId: FileId) => {
       const stub = allFileStubs.find((s) => s.id === fileId);
       if (!stub) return;
@@ -937,55 +889,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
         }),
       [t],
     );
-
-    const handleCloudPick = useCallback(
-      async (picker: CloudFilePicker) => {
-        const files = await picker.openPicker({ multiple: true });
-        if (files.length === 0) return;
-        try {
-          await trackIngest(async () => {
-            if (onPickCloudFiles) {
-              await onPickCloudFiles(files);
-              return;
-            }
-            await addFiles(files);
-            if (!staysOnAdd) {
-              navActions.setWorkbench("viewer");
-            }
-          });
-        } catch (err) {
-          console.error("[FileSidebar] Cloud file ingest failed", err);
-          reportUploadFailure(err);
-        }
-      },
-      [
-        trackIngest,
-        addFiles,
-        navActions,
-        staysOnAdd,
-        onPickCloudFiles,
-        reportUploadFailure,
-      ],
-    );
-
-    const failedPicker = cloudPickers.find((picker) => picker.error);
-    useEffect(() => {
-      if (!failedPicker?.error) return;
-      alert({
-        alertType: "error",
-        title: failedPicker.failedTitle,
-        body: failedPicker.error,
-        expandable: false,
-        durationMs: 8000,
-        ...(failedPicker.reconnectNeeded
-          ? {
-              buttonText: t("oneDriveSave.reconnect", "Reconnect"),
-              buttonCallback: () => navigate(CONNECTED_ACCOUNTS_SETTINGS_PATH),
-            }
-          : {}),
-      });
-      failedPicker.clearError();
-    }, [failedPicker, navigate, t]);
 
     // Which file is currently open in the viewer - stable ID, never index-derived.
     const viewedWorkbenchId =
@@ -1163,26 +1066,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
           onSaveToCloud={handleSaveToCloud}
           canSaveToCloud={storageEnabled && fileOrigin !== "shared-with-me"}
           isUploadedToCloud={fileOrigin === "cloud"}
-          hasOneDriveOrigin={Boolean(stub.cloudOrigin)}
-          oneDriveUnsaved={
-            oneDriveSave.available && hasUnsavedCloudChanges(stub)
-          }
-          oneDriveName={stub.cloudOrigin?.name}
-          onOpenInOneDrive={
-            stub.cloudOrigin?.webUrl ? oneDriveHandlers.open : undefined
-          }
-          savingToOneDrive={oneDriveSave.saving === stub.id}
-          onSaveToOneDrive={
-            oneDriveSave.available ? oneDriveHandlers.save : undefined
-          }
-          onSaveCopyToOneDrive={
-            oneDriveSave.available ? oneDriveHandlers.saveCopy : undefined
-          }
-          onSaveToOneDriveFolder={
-            oneDriveSave.canSaveToFolder
-              ? oneDriveHandlers.saveToFolder
-              : undefined
-          }
           onVersionHistory={handleVersionHistory}
           hasVersionHistory={(stub.versionNumber ?? 1) > 1}
           primaryLabel={
@@ -1251,8 +1134,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
                 groupOpen={groupOpen}
                 onGroupOpenChange={setGroupOpenState}
                 renderFileRow={renderFileRow}
-                cloudPickers={cloudPickers}
-                onCloudPick={(picker) => void handleCloudPick(picker)}
                 onAddFiles={openNativeFilePicker}
                 listHidden={!showRecentList}
                 onAddFromRecent={() => setRecentPickerOpen(true)}

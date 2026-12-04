@@ -2,7 +2,6 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { alert } from "@editor/components/toast";
 import { useFileActions } from "@editor/contexts/FileContext";
-import { useSaveTargets } from "@editor/hooks/useSaveTargets";
 import { downloadFile } from "@editor/services/downloadService";
 import { fileStorage } from "@editor/services/fileStorage";
 import { enforceExportPolicies } from "@editor/services/policyExport";
@@ -10,8 +9,9 @@ import {
   noteSaveCancelled,
   reportSaveFailure,
 } from "@editor/services/saveFeedback";
-import type { SaveOutcome, SaveTarget } from "@editor/services/saveTargets";
 import type { StirlingFileStub } from "@editor/types/fileContext";
+
+export type SaveOutcome = "saved" | "cancelled" | "failed";
 
 export interface SaveOptions {
   /** Export policies already ran on the file passed in, so they do not run again. */
@@ -19,9 +19,7 @@ export interface SaveOptions {
 }
 
 export interface SaveStoredFile {
-  /** The target Save sends this file to, or undefined for disk and downloads. */
-  targetFor: (stub: StirlingFileStub) => SaveTarget | undefined;
-  /** Unsaved against where Save sends this file. */
+  /** Edited since it was last written to its disk path. */
   isUnsaved: (stub: StirlingFileStub) => boolean;
   /** Save where the toolbar's Save would; nothing to do when that home already
    *  holds this version. */
@@ -42,21 +40,10 @@ export interface SaveStoredFile {
 export function useSaveStoredFile(): SaveStoredFile {
   const { t } = useTranslation();
   const { actions } = useFileActions();
-  const targets = useSaveTargets();
-
-  const targetFor = useCallback(
-    (stub: StirlingFileStub) => targets.find((target) => target.handles(stub)),
-    [targets],
-  );
 
   const isUnsaved = useCallback(
-    (stub: StirlingFileStub) => {
-      const target = targetFor(stub);
-      return target
-        ? target.isUnsaved(stub)
-        : Boolean(stub.isDirty && stub.localFilePath);
-    },
-    [targetFor],
+    (stub: StirlingFileStub) => Boolean(stub.isDirty && stub.localFilePath),
+    [],
   );
 
   const write = useCallback(
@@ -81,7 +68,7 @@ export function useSaveStoredFile(): SaveStoredFile {
       // is how the user keeps their version over the disk one.
       const homeCurrent =
         local === "save" &&
-        Boolean(targetFor(stub) || stub.localFilePath) &&
+        Boolean(stub.localFilePath) &&
         !isUnsaved(stub) &&
         !stub.diskConflictAt;
       if (homeCurrent) return "saved";
@@ -98,13 +85,7 @@ export function useSaveStoredFile(): SaveStoredFile {
           ? [source]
           : await enforceExportPolicies([source], [stub.id]);
         const data = enforced ?? source;
-        const target = local === "save" ? targetFor(stub) : undefined;
-        if (target) {
-          const outcome = await target.save(stub, data);
-          if (outcome === "cancelled") noteSaveCancelled();
-          if (outcome !== "fallback") return outcome;
-        }
-        const linksToDisk = local === "save" && !target;
+        const linksToDisk = local === "save";
         const result = await downloadFile({
           data,
           // Stub name, not File.name: a rename only writes the stub.
@@ -134,7 +115,7 @@ export function useSaveStoredFile(): SaveStoredFile {
         return "failed";
       }
     },
-    [actions, targetFor, isUnsaved, t],
+    [actions, isUnsaved, t],
   );
 
   const saveStoredFile = useCallback(
@@ -149,7 +130,7 @@ export function useSaveStoredFile(): SaveStoredFile {
   );
 
   return useMemo(
-    () => ({ targetFor, isUnsaved, saveStoredFile, saveLocalCopy }),
-    [targetFor, isUnsaved, saveStoredFile, saveLocalCopy],
+    () => ({ isUnsaved, saveStoredFile, saveLocalCopy }),
+    [isUnsaved, saveStoredFile, saveLocalCopy],
   );
 }
