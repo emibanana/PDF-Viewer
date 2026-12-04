@@ -25,7 +25,6 @@ discardChanges = "Discard & Leave"
 download = "Download"
 downloadUnavailable = "Download unavailable for this item"
 edit = "Edit"
-editSecret = "Edit this value"
 editYourNewFiles = "Edit your new file(s)"
 exportAndContinue = "Export & Continue"
 false = "False"
@@ -428,9 +427,7 @@ tags = "resize,modify,dimension,adapt"
 title = "Adjust Page Scale"
 
 [admin]
-close = "Close"
 error = "Error"
-expand = "Expand"
 
 [admin.settings]
 discard = "Discard"
@@ -1908,9 +1905,6 @@ width = "Width"
 [app]
 description = "A free, private PDF editor you can run on any infrastructure."
 
-[appBanner]
-dismiss = "Dismiss"
-
 [appUpdate]
 autoCheck = "Check for updates when the app starts"
 availableBody = "You have {{current}}. Download the update and install it now?"
@@ -2106,9 +2100,6 @@ declined = "Declined"
 fetchFailed = "Failed to load signing data"
 finalized = "Finalized"
 location = "Location"
-logoTitle = "Logo"
-name = "Name"
-noLogo = "No Logo"
 pageNumber = "Page Number"
 password = "Certificate Password"
 passwordOptional = "Leave empty if no password"
@@ -2117,7 +2108,6 @@ pemPrivateKeyLabel = "Private key (.pem / .key)"
 pending = "Pending"
 readyToFinalize = "Ready to finalize"
 reason = "Reason"
-serverCertMessage = "Using server certificate - no files or password required"
 showLogo = "Show Logo"
 signatureProgress = "{{signedCount}}/{{totalCount}} signatures"
 tags = "authenticate,PEM,P12,official,encrypt,sign,certificate,PKCS12,JKS,server,manual,auto"
@@ -2126,48 +2116,7 @@ viewed = "Viewed"
 
 [certSign.appearance]
 invisible = "Invisible"
-visibility = "Visibility"
 visible = "Visible"
-
-[certSign.appearance.options]
-title = "Signature Details"
-
-[certSign.appearance.tooltip.header]
-title = "About Signature Appearance"
-
-[certSign.appearance.tooltip.invisible]
-bullet1 = "Provides security without visual changes"
-bullet2 = "Meets legal requirements for digital signing"
-bullet3 = "Doesn't affect document layout or design"
-text = "The signature is added to the PDF for security but won't be visible when viewing the document. Perfect for legal requirements without changing the document's appearance."
-title = "Invisible Signatures"
-
-[certSign.appearance.tooltip.visible]
-bullet1 = "Shows signer name and date on the document"
-bullet2 = "Can include reason and location for signing"
-bullet3 = "Choose which page to place the signature"
-bullet4 = "Optional logo can be included"
-text = "Shows a signature block on the PDF with your name, date, and optional details. Useful when you want readers to clearly see the document is signed."
-title = "Visible Signatures"
-
-[certSign.certType.tooltip.convert]
-text = "Convert your file to a Java keystore (.jks) with keytool, then pick JKS."
-title = "Key not listed?"
-
-[certSign.certType.tooltip.header]
-title = "About Certificate Types"
-
-[certSign.certType.tooltip.what]
-text = "It's a secure ID for your signature that proves you signed. Unless you're required to sign via certificate, we recommend using another secure method like Type, Draw, or Upload."
-title = "What's a certificate?"
-
-[certSign.certType.tooltip.which]
-bullet1 = "PKCS#12 (.p12 / .pfx) – one combined file (most common)"
-bullet2 = "PFX (.pfx) – Microsoft's version of PKCS12"
-bullet3 = "PEM – separate private-key and certificate .pem files"
-bullet4 = "JKS – Java .jks keystore for dev / CI-CD workflows"
-text = "Choose the format that matches your certificate file:"
-title = "Which option should I use?"
 
 [certSign.collab.addParticipants]
 add_one = "Add {{count}} Participant"
@@ -2224,36 +2173,27 @@ closed = "This session is finalized. You can view the final document, but no fur
 completeAndSign = "Complete & Sign"
 createNewSignature = "Create New Signature"
 decline = "Decline Request"
-declineButton = "Decline"
 deleteSelected = "Delete selected signature"
 drawSignature = "Draw your signature below"
 fileTooLarge = "File size must be less than 5MB"
 fontBrushScript = "Brush Script MT (cursive)"
 fontFamily = "Font Family"
 fontSize = "Font Size: {{size}}px"
-fontSizePlaceholder = "Size"
 from = "From"
 invalidFileType = "Please select an image file"
 location = "Location (Optional)"
 locationPlaceholder = "Where are you signing from?"
 noCertificate = "Please select a certificate file"
-p12File = "P12/PFX Certificate File"
 password = "Certificate Password"
 penColor = "Pen Color"
 penSize = "Pen Size: {{size}}px"
 reason = "Reason (Optional)"
 reasonPlaceholder = "Why are you signing?"
 removeImage = "Remove Image"
-savedSignatures = "Saved Signatures"
 selectFile = "Select Image File"
-selectSignatureTitle = "Select or Create Signature"
 signatureImageAlt = "Signature"
-signatureInfo = "These settings are configured by the document owner"
-signatureSettings = "Signature Settings"
 signatureText = "Signature Text"
 signatureTextPlaceholder = "Enter your name..."
-signatureTypeLabel = "Signature Type"
-signButton = "Sign Document"
 textColor = "Text Color"
 typeSignature = "Type your name to create a signature"
 uploadCert = "Upload a certificate"
@@ -2284,11 +2224,6 @@ move = "Move Signature"
 place = "Place Signature"
 title = "Sign or move mode"
 
-[certSign.collab.signRequest.modeTabs]
-draw = "Draw"
-image = "Upload"
-text = "Type"
-
 [certSign.collab.signRequest.preview]
 create = "Add signature"
 imageAlt = "Selected signature"
@@ -2308,26 +2243,7 @@ type = "Type"
 upload = "Upload"
 
 [certSign.collab.signRequest.steps]
-back = "Back"
-cancelPlacement = "Cancel Placement"
-certificate = "Certificate"
-clickMultipleTimes = "Click on the PDF multiple times to place signatures. Drag any signature to move or resize it."
-clickToPlace = "Click on the PDF where you would like your signature to appear."
 continue = "Continue to Certificate Selection"
-continueToPlacement = "Continue to Placement"
-continueToReview = "Continue to Review"
-createSignature = "Create Signature"
-invisible = "Invisible"
-location = "Location:"
-multipleSignatures = "{{count}} signatures will be applied to the PDF"
-oneSignature = "1 signature will be applied to the PDF"
-placeOnPdf = "Place on PDF"
-reason = "Reason:"
-reviewTitle = "Review Before Signing"
-signaturePlaced = "Signature placed on page {{page}}. You can adjust the position by clicking again or continue to review."
-visibility = "Visibility:"
-visible = "Visible"
-yourSignatures = "Your Signatures ({{count}})"
 
 [certSign.collab.userSelector]
 loadError = "Failed to load users"
@@ -2337,41 +2253,6 @@ placeholder = "Select users..."
 signInRequired = "Sign in to request signatures from other people."
 you = "{{name}} (You)"
 
-[certSign.error]
-failed = "An error occurred while processing signatures."
-
-[certSign.hardware]
-allExpired = "None of the digital IDs here can sign today."
-backToDigitalIds = "Back to digital IDs"
-customLibrary = "Other location…"
-digitalId = "Digital ID"
-driver = "Card software (PKCS#11)"
-driverPath = "Card software path"
-driverPathPlaceholder = "Full path to the PKCS#11 library (.dll, .so or .dylib)"
-driverSetup = "Read card directly"
-expiredOn = "Expired {{date}}"
-expiresOn = "Expires {{date}}"
-hideExpired = "Hide expired"
-listCerts = "Show digital IDs"
-macLoadError = "Could not read the macOS keychain"
-noCerts = "No digital IDs found. Check your card is inserted, then refresh."
-noDriver = "No card software was detected. Install the software that came with your card, then reopen this - or enter its path below."
-notListed = "Don't see your ID?"
-onDevice = "Stored on this device"
-onToken = "On a security key or smart card"
-osStoreHint = "Insert your smart card or security key, then choose your digital ID."
-pin = "PIN"
-pkcs11Hint = "For cards your computer doesn't list. Choose the software that came with your card and enter its PIN."
-pkcs11LoadError = "Could not read the card. Check the PIN and card software."
-refreshList = "Refresh list"
-selectDriver = "Select card software"
-serial = "Serial …{{serial}}"
-showExpired = "Show {{count}} expired"
-slot = "Slot (optional)"
-useDriver = "Read the card directly"
-validFrom = "Valid from {{date}}"
-windowsLoadError = "Could not read the Windows certificate store"
-
 [certSign.sessions]
 deleted = "Session deleted"
 fetchFailed = "Failed to load session details"
@@ -2380,44 +2261,7 @@ loaded = "Signed PDF loaded"
 pdfNotReady = "PDF Not Ready"
 pdfNotReadyDesc = "The signed PDF is being generated. Please try again in a moment."
 
-[certSign.signMode.tooltip.auto]
-text = "Signs with a server <b>self-signed</b> certificate. Same <b>tamper-evident seal</b> and <b>audit trail</b>; typically shows <b>Unverified</b> in viewers."
-title = "Auto - Zero-setup, instant system seal"
-use = "Use when: you need speed and consistent internal identity across reviews and records."
-
-[certSign.signMode.tooltip.header]
-title = "About PDF Signatures"
-
-[certSign.signMode.tooltip.manual]
-text = "Use your own certificate files for brand-aligned identity. Can display <b>Trusted</b> when your CA/chain is recognized."
-title = "Manual - Bring your certificate"
-use = "Use for: customer-facing, legal, compliance."
-
-[certSign.signMode.tooltip.overview]
-text = "Both modes seal the document (any edits are flagged as tampering) and record who/when/how for auditing. Viewer trust depends on the certificate chain."
-title = "How signatures work"
-
-[certSign.signMode.tooltip.rule]
-text = "Need recipient <b>Trusted</b> status? <b>Manual</b>. Need a fast, tamper-evident seal and audit trail with no setup? <b>Auto</b>."
-title = "Rule of thumb"
-
-[certSign.source]
-device = "This device"
-noOtherSources = "No other certificate sources are available."
-server = "Server"
-serverCertUnavailable = "The server's signing certificate isn't available."
-signsAs = "Signs as"
-upload = "Upload"
-
 [changeCreds]
-changeUsername = "Update your username. You will be logged out after updating."
-credsUpdated = "Account updated"
-description = "Changes saved. Please log in again."
-error = "Unable to update username. Please verify your password and try again."
-header = "Update Your Account Details"
-newUsername = "New Username"
-oldPassword = "Current Password"
-ssoManaged = "Your account is managed by your identity provider."
 title = "Change Credentials"
 
 [changeMetadata]
@@ -2574,66 +2418,6 @@ title = "Change Permissions"
 [changePermissions.tooltip.warning]
 text = "Compatible PDF applications honour these permissions. Keep a separate permissions password to control changes to the restrictions."
 
-[checkAccessibility]
-clauseRef = "{{profile}} §{{clauses}}"
-
-[checkAccessibility.category]
-altText = "Alternative text"
-fonts = "Fonts"
-language = "Language"
-links = "Links & annotations"
-metadata = "Metadata & settings"
-structure = "Tags & structure"
-
-[checkAccessibility.categoryTip]
-altText = "Images need a short text description for screen readers to read out instead."
-fonts = "Fonts need to be in the file, with every character linked to real text, so the text can be read aloud and copied."
-language = "Screen readers need to know the document's language to pronounce it correctly."
-links = "Links, comments and form fields need tags and descriptions, and a tab order that follows the page."
-metadata = "The title, PDF/UA declaration and other settings that assistive technology reads from the file."
-structure = "Tags tell screen readers what each part of a page is, such as a heading, list or table, and the order to read it in."
-
-[checkAccessibility.checks]
-label = "{{passed}} of {{total}} checks passed"
-
-[checkAccessibility.facts]
-declares = "Declares PDF/UA"
-displaysTitle = "Shows its title"
-fonts = "Fonts embedded"
-language = "Declares a language"
-notEncrypted = "Not encrypted"
-tagged = "Tagged"
-title = "Has a title"
-
-[checkAccessibility.factTip]
-declares = "The file's metadata says it follows PDF/UA."
-displaysTitle = "PDF readers show the title, not the file name, when the file opens."
-fonts = "Every font the text uses is included in the file."
-language = "The file says which language its text is in."
-notEncrypted = "The file isn't encrypted. Encryption can stop assistive technology reading it."
-tagged = "The file has tags describing its structure. Without them, screen readers only get plain text."
-title = "The file has a title in its metadata."
-
-[checkAccessibility.figures]
-summary_one = "{{count}} image needs a description (page {{pages}})"
-summary_other = "{{count}} images need a description (pages {{pages}})"
-
-[checkAccessibility.issue]
-appliesTo = "Applies to"
-clauseValue = "{{spec}} §{{clause}}, test {{test}}"
-instances_one = "{{count}} instance"
-instances_other = "{{count}} instances"
-onPages_one = "Page {{pages}}"
-onPages_other = "Pages {{pages}}"
-onPagesPartial_one = "Page {{pages}} (list may be incomplete)"
-onPagesPartial_other = "Pages {{pages}} (list may be incomplete)"
-pages = "Pages"
-pagesPartialValue = "{{pages}} (only the first occurrences record a page, so this list may be incomplete)"
-requirement = "Requirement"
-rule = "Rule"
-standard = "Standard"
-where = "Where"
-
 [checkAccessibility.objects]
 annotation = "An annotation"
 bookmark = "A bookmark"
@@ -2655,14 +2439,6 @@ tag = "A {{name}} tag"
 tagTree = "The tag tree"
 textPiece = "A piece of text"
 translatedMetadata = "A metadata entry with translations"
-
-[checkAccessibility.result]
-fail = "Fail"
-failSummary = "Screen readers may not be able to read all of this document."
-partial = "Partial"
-partialSummary = "Screen readers can read this document, but some checks fail."
-pass = "Pass"
-passSummary = "Passes every automated PDF/UA check."
 
 [checkAccessibility.rules]
 annotationLanguage = "Comment or link text doesn't have a language set, so screen readers don't know which language to read it in. Set the document's language to fix this."
@@ -2784,7 +2560,6 @@ copyCode = "Copy code"
 copyFailed = "Copy failed"
 dismiss = "Dismiss"
 done = "Done"
-enterValue = "Enter value"
 error = "Error"
 expand = "Expand"
 filterEmpty = "Nothing to filter on"
@@ -2803,7 +2578,6 @@ search = "Search"
 settingsSections = "Settings sections"
 showAllTotal = "Show all {{total}}"
 showLess = "Show less"
-stepOf = "Step {{current}} of {{total}}"
 
 [compare]
 clearSelected = "Clear selected"
@@ -2940,42 +2714,8 @@ title = "Compress"
 [compressPdfs]
 tags = "squish,small,tiny"
 
-[config.overview]
-description = "Current application settings and configuration details."
-error = "Error"
-loading = "Loading configuration..."
-title = "Application Configuration"
-warning = "Configuration Warning"
-
-[config.overview.sections]
-basic = "Basic Configuration"
-integration = "Integration Configuration"
-security = "Security Configuration"
-system = "System Configuration"
-
 [connectedAccounts]
-connect = "Connect"
-connectAnother = "Connect another"
-connectFailed = "The account couldn't be connected. Check that the server's app registration is set up, then try again."
-disconnect = "Disconnect"
-google = "Google Drive"
-intro = "Connect your own accounts once. The editor can then open files from them without signing in again, and your pipelines can read from and save to them as you."
-microsoft = "Microsoft (OneDrive & SharePoint)"
-needsReconnect = "PDF Viewer can no longer reach this account, so pipelines using it are paused."
-none = "Your administrator hasn't turned on connected accounts."
-personal = "Personal account"
 popupBlocked = "Your browser blocked the sign-in window. Allow pop-ups for this site and try again."
-reconnect = "Sign in again"
-work = "Work account"
-
-[connectedAccounts.disconnectConfirm]
-body = "Sources and pipelines that use this account will stop. After you connect it again, update their account settings to use the new connection."
-confirm = "Disconnect"
-title = "Disconnect {{account}}?"
-
-[connectedAccounts.status]
-connected = "Connected"
-needsSignIn = "Needs sign-in"
 
 [convert]
 cbrToPdf = "CBR → PDF"
@@ -3145,14 +2885,6 @@ title = "Database Import/Export"
 [defaultApp]
 title = "Set as Default PDF App"
 
-[desktopFileLink.conflict]
-hint = "Keeping your changes overwrites the file on disk when you next save."
-keepMine = "Keep my changes"
-prompt = "This file changed on disk while you had unsaved changes here. Only one version can be kept."
-remaining = "{{count}} more to review"
-title = "File changed on disk"
-useDisk = "Use the disk version"
-
 [desktopUpdate]
 downloading = "Downloading update..."
 installing = "Installing update..."
@@ -3180,17 +2912,6 @@ tags = "automation,folder,scanning,watch folder,hot folder,automatic processing,
 
 [devSsoGuide]
 tags = "SSO,single sign-on,authentication,SAML,OAuth,OIDC,login,enterprise,identity provider,IdP"
-
-[dropdownList]
-noItems = "No items available"
-noResults = "No results found"
-searchPlaceholder = "Search..."
-selectedCount = "{{count}} selected"
-selectOption = "Select an option"
-
-[editableSecretField]
-edit = "Edit"
-editSecretValue = "Edit secret value"
 
 [editTableOfContents]
 submit = "Apply table of contents"
@@ -3384,15 +3105,6 @@ passwordProtected = "This PDF is password-protected."
 unknown = "Could not open the PDF (unknown error)."
 unsupportedSecurity = "This PDF uses an unsupported security scheme."
 
-[error.processing]
-cancelled = "Processing was cancelled by user."
-corruption = "This PDF file appears to be corrupted or encrypted. Please try a different file."
-failed = "Processing failed: {{message}}"
-memory = "Insufficient memory to process this file. Try closing other applications or processing a smaller file."
-network = "Network connection failed. Please check your internet connection and try again."
-parsing = "Failed to process PDF: {{message}}"
-timeout = "Processing timed out. This file may be too large or complex to process."
-
 [errorBoundary]
 title = "Something went wrong"
 tryAgain = "Try Again"
@@ -3429,45 +3141,15 @@ description = "Extracts the selected pages into a new PDF, preserving order."
 dismiss = "Hide the feedback button"
 label = "Feedback"
 
-[fileCard]
-openInFileEditor = "Open in File Editor"
-viewInViewer = "View in Viewer"
-
-[fileDropdownMenu]
-closeFile = "Close file"
-
 [fileEditor]
 saveFailed = "Save failed"
 
 [fileManager]
-addToUpload = "Add to Upload"
-clearAll = "Clear All"
-clearSelection = "Clear"
-delete = "Delete"
-deleteAll = "Delete All"
 download = "Download"
 downloadSelected = "Download Files"
-filesSelected = "files"
-filesStored = "files stored"
 loadingFiles = "Loading files..."
-noFiles = "No files available"
-noFilesFound = "No files found matching your search"
-openInFileEditor = "Open in File Editor"
-openInPageEditor = "Open in Page Editor"
-reloadFiles = "Reload Files"
 saveSelected = "Save Files"
-searchFiles = "Search files..."
-showAll = "Show All"
-showAllCount_one = "Show All ({{count}} file)"
-showAllCount_other = "Show All ({{count}} files)"
-sortBy = "Sort files"
-sortByDate = "Sort by Date"
-sortByName = "Sort by Name"
-sortBySize = "Sort by Size"
-storage = "Storage"
-storageUsed = "Storage used"
 title = "Upload PDF Files"
-unsupported = "Unsupported"
 
 [filePicker]
 error = "Could not add these files. Please try again."
@@ -3512,13 +3194,11 @@ workbench = "Workbench"
 [fileSidebar]
 addFiles = "Add files"
 addingFiles = "Adding files…"
-collapse = "Collapse sidebar"
 dataLostBody = "Couldn't find this file's contents. Add it again to keep working with it."
 dataLostTitle = "File data is unavailable"
 downloadFailed = "Download failed"
 dropHint = "Open files to get started"
 duplicateFailed = "Could not duplicate file"
-expand = "Expand sidebar"
 googleDrive = "Open from Google Drive"
 library = "PDF Library"
 noFiles = "No files yet"
@@ -3587,8 +3267,6 @@ deleteFilesTitle_other = "Delete {{count}} files?"
 download = "Download"
 downloadVersion = "Download this version"
 file = "File"
-newFolder = "New folder"
-newFolderStorageDisabled = "Server folder storage isn't enabled."
 offlineNoFolderEdits = "Server folder sync unavailable - folder changes are disabled. Check sign-in and storage configuration."
 open = "Open"
 openVersionInWorkspace = "Open in workspace"
@@ -3596,7 +3274,6 @@ remove = "Delete"
 removeVersion = "Remove this version"
 rename = "Rename"
 renamed = "Renamed"
-signInRequired = "Sign in to use cloud storage."
 versionActions = "Version actions"
 versionCollapse = "Collapse middle versions"
 versionHistory = "Version history"
@@ -3627,24 +3304,9 @@ removeDiskSubfolder = "Subfolders of a mounted directory are removed on disk"
 [filesPage.field]
 versionHistory = "Version journey"
 
-[filesPage.syncError]
-network = "Could not reach the server."
-
 [fileStorage.unreadable]
 body = "\"{{name}}\" is saved in this browser but its contents can no longer be read. Upload the file again to keep working on it."
 title = "File data is unavailable"
-
-[fileSync.openFailed]
-multiple_one = "Couldn't open {{count}} file including \"{{name}}\"."
-multiple_other = "Couldn't open {{count}} files including \"{{name}}\"."
-single = "Couldn't open \"{{name}}\"."
-singleWithStatus = "Couldn't open \"{{name}}\" (HTTP {{status}})."
-title = "Some files couldn't be opened"
-
-[fileSync.pullFailed]
-body = "Showing only files cached in this browser. Refresh to retry once the connection is back."
-signInTitle = "Sign-in required to load cloud files"
-unreachableTitle = "Could not reach the cloud library"
 
 [fileToPDF]
 tags = "transformation,format,document,picture,slide,text,conversion,office,docs,word,excel,powerpoint"
@@ -3654,17 +3316,11 @@ title = "File to PDF"
 dropFilesHere = "Drop files here or click the upload button"
 dropFilesHereOpen = "Drop files here or click the open button"
 droppedFileUnreadable = "Could not read a dropped file."
-filesAvailableCount_one = "{{count}} file available"
-filesAvailableCount_other = "{{count}} files available"
-loadFromStorage = "Load from Storage"
 noFilesInStorage = "No files available in storage. Upload some files first."
 noFilesInStorageOpen = "No files available in storage. Open some files first."
 open = "Open"
 openFile = "Open File"
 openFiles = "Open Files"
-selectedCount = "{{count}} selected"
-selectFile = "Select {{name}}"
-selectFromStorage = "Select from Storage"
 upload = "Upload"
 uploadFile = "Upload File"
 uploadFiles = "Upload Files"
@@ -3676,7 +3332,6 @@ confirmPassword = "Confirm New Password"
 currentPassword = "Current Password"
 enterCurrentPassword = "Enter your current password"
 enterNewPassword = "Enter new password (min 8 characters)"
-error = "Error"
 loggedInAs = "Logged in as"
 newPassword = "New Password"
 passwordChangedSuccess = "Password changed successfully! Please log in again."
@@ -3688,7 +3343,6 @@ reEnterNewPassword = "Re-enter new password"
 setPasswordTitle = "Set Your Password"
 title = "First Time Login"
 welcomeMessage = "For security reasons, you must change your password on your first login."
-welcomeTitle = "Welcome!"
 
 [flatten]
 submit = "Flatten"
@@ -3731,10 +3385,6 @@ title = "What does 'Flatten only forms' mean?"
 
 [flatten.tooltip.header]
 title = "About Flattening PDFs"
-
-[footer]
-discord = "Discord"
-issues = "GitHub"
 
 [formFill]
 allSaved = "All saved"
@@ -3840,13 +3490,6 @@ empty = "This PDF has no form fields yet."
 groupSizeHint = "Use Option size"
 hint = "Select a field to edit its properties, drag it on the page, or delete it."
 restore = "Restore"
-
-[formFill.sidebar]
-close = "Close sidebar"
-empty = "No form fields found in this PDF"
-loading = "Loading form fields..."
-pageNumber = "Page {{page}}"
-title = "Form Fields"
 
 [getPdfInfo]
 downloadJson = "Download JSON"
@@ -3956,72 +3599,6 @@ images = "Images"
 javaScript = "JavaScript"
 layers = "Layers"
 multimedia = "Multimedia"
-
-[groupSigning.steps]
-back = "Back"
-
-[groupSigning.steps.configureDefaults]
-continue = "Continue"
-invisible = "Signatures will be invisible (metadata only)"
-locationLabel = "Location:"
-preview = "Preview"
-reasonLabel = "Reason:"
-visible = "Signatures will be visible on page {{page}}"
-
-[groupSigning.steps.review]
-document = "Document"
-dueDate = "Due Date (Optional)"
-dueDatePlaceholder = "Select due date..."
-invisible = "Invisible (metadata only)"
-location = "Location:"
-logo = "Logo:"
-logoHidden = "No logo"
-logoShown = "PDF Viewer logo shown"
-participantCount_one = "{{count}} participant selected"
-participantCount_other = "{{count}} participants selected"
-participants = "Participants"
-reason = "Reason:"
-send = "Send Signing Requests"
-signatureSettings = "Signature Settings"
-title = "Review Session Details"
-visibility = "Visibility:"
-visible = "Visible on page {{page}}"
-
-[groupSigning.steps.selectDocument]
-continue = "Continue"
-noFile = "Please select a single PDF file from your active files to create a signing session."
-selectedFile = "Selected document"
-
-[groupSigning.steps.selectParticipants]
-continue = "Continue"
-count_one = "{{count}} participant selected"
-count_other = "{{count}} participants selected"
-label = "Select participants"
-placeholder = "Choose participants to sign..."
-
-[groupSigning.tooltip]
-header = "About Group Signing"
-
-[groupSigning.tooltip.finalization]
-bullet1 = "The final PDF includes all accepted signatures"
-bullet2 = "Review outstanding participants before finalizing with partial signatures"
-bullet3 = "Finalization closes the request; outstanding participants can no longer sign"
-description = "After at least one participant has signed, the owner can finalize the request and generate the signed PDF."
-title = "Finalization Process"
-
-[groupSigning.tooltip.roles]
-bullet1 = "Owner (you): Creates session, configures signature defaults, finalizes document"
-bullet2 = "Participants: Choose a certificate and optionally place a visible signature on the PDF"
-bullet3 = "Participants can adjust their signature reason and location before submitting"
-description = "The owner sets request defaults; each participant chooses their certificate and optional visible mark."
-title = "Participant Roles"
-
-[groupSigning.tooltip.sequential]
-bullet1 = "Participants do not need to wait for another signer"
-bullet2 = "Track each participant's progress in Signing Sessions"
-bullet3 = "A due date is a reminder; it does not expire access"
-description = "Assigned participants can review and sign independently, in any order."
-title = "Signing in Any Order"
 
 [guestBanner]
 title = "You're using PDF Viewer as a guest!"
@@ -4352,11 +3929,6 @@ header = "HTML To PDF"
 tags = "markup,web-content,transformation,convert"
 title = "HTML To PDF"
 
-[image.upload]
-hint = "Upload a PNG, JPG, SVG, or other image file to place on the PDF. SVG files will be converted to PNG for compatibility."
-label = "Upload Image"
-placeholder = "Select image file"
-
 [imageToPDF]
 header = "Image to PDF"
 title = "Image to PDF"
@@ -4372,24 +3944,6 @@ uploadFromComputer = "Browse files"
 
 [language]
 direction = "ltr"
-
-[legacyBilling]
-loadError = "We couldn't check your existing subscription. Try again before purchasing another plan."
-loading = "Checking your subscription..."
-pro = "Pro (legacy)"
-retry = "Try again"
-team = "Team (legacy)"
-teamUsers = "Your team: {{used}} of {{limit}} users"
-unlimitedUsers = "Your team: unlimited users ({{used}} in use)"
-usersUnavailable = "We couldn't confirm your team's user allowance. Contact support to check your legacy plan."
-
-[legacyBilling.status]
-active = "Active"
-incomplete = "Payment pending"
-past_due = "Payment overdue"
-paused = "Paused"
-trialing = "Trial"
-unpaid = "Unpaid"
 
 [legal]
 accessibility = "Accessibility"
@@ -4851,50 +4405,6 @@ title = "OCR / Scan Cleanup"
 [ocr.error]
 failed = "OCR operation failed"
 
-[ocr.tooltip.advanced.clean]
-text = "Preprocesses the input by removing noise, enhancing contrast, and optimizing the image for better OCR recognition before processing."
-title = "Clean Input File"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Post-processes the final PDF by removing OCR artifacts and optimizing the text layer for better readability and smaller file size."
-title = "Clean Final Output"
-
-[ocr.tooltip.advanced.compatibility]
-text = "Uses OCR 'sandwich PDF' mode: results in larger files, but more reliable with certain languages and older PDF software. By default we use hOCR for smaller, modern PDFs."
-title = "Compatibility Mode"
-
-[ocr.tooltip.advanced.deskew]
-text = "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned."
-title = "Deskew Pages"
-
-[ocr.tooltip.advanced.header]
-title = "Advanced OCR Processing"
-
-[ocr.tooltip.advanced.sidecar]
-text = "Generates a separate .txt file alongside the PDF containing all extracted text content for easy access and processing."
-title = "Create Text File"
-
-[ocr.tooltip.header]
-title = "OCR Settings Overview"
-
-[ocr.tooltip.languages]
-text = "Improve OCR accuracy by specifying the expected languages. Choose one or more languages to guide detection."
-title = "Languages"
-
-[ocr.tooltip.mode]
-bullet1 = "Auto skips pages that already contain text layers."
-bullet2 = "Force re-OCRs every page and replaces all the text."
-bullet3 = "Strict halts if any selectable text is found."
-text = "Optical Character Recognition (OCR) helps you turn scanned or screenshotted pages into text you can search, copy, or highlight."
-title = "OCR Mode"
-
-[ocr.tooltip.output]
-bullet1 = "Searchable PDF embeds text behind the original image."
-bullet2 = "HOCR XML returns a structured machine-readable file."
-bullet3 = "Plain-text sidecar creates a separate .txt file with raw content."
-text = "Decide how you want the text output formatted:"
-title = "Output"
-
 [onboarding]
 allTools = "This is the <strong>Tools</strong> panel, where you can browse and select from all available PDF tools."
 close = "Close"
@@ -5019,62 +4529,7 @@ tags = "Overlay"
 title = "Overlay PDFs"
 
 [ownership]
-acceptInvite = "They can create an account or sign in, then accept the invitation."
-accessUpdated = "Their owner access is ready."
-accountLinkDisabled = "This server still has a cloud link, but account linking is turned off. Ask the server operator to enable account linking, then resume this transfer or unlink the server in settings."
-anotherTeam = "Already on another team?"
-billing = "The subscription, wallet, payment method and existing licenses stay in place. Billing contact details do not change automatically."
-billingDetails = "Billing details"
-billingUnchanged = "Subscription and billing stay in place"
-bothDone = "Server and cloud ownership are now aligned."
-cancel = "Cancel transfer"
-check = "Check again"
-checkAccount = "Check account"
-chooseEmail = "Choose their account in {{team}}, or enter an email to invite them."
-close = "Close transfer dialog"
-cloudAccount = "PDF Viewer account"
-cloudScopeStyled = "<user>{{name}}</user> will manage {{team}}, its members and billing."
-cloudTargetChanged = "Choose another cloud member. This account is no longer eligible for the handover."
-confirm = "I understand the access and ownership changes."
-done = "Ownership transferred"
-error = "We couldn't complete this step. Check the recipient is active and the server is connected, then check again. A pending transfer can be resumed here."
-finish = "Finish server transfer"
-inProgress = "Another recipient already has a pending transfer. Close this dialog and resume it from Users."
-instances = "This team has {{count}} linked servers. Their cloud billing stays with this team; other servers' local owners do not change."
-invitationSent = "Invitation sent"
-invite = "Send invitation"
-inviteAddress = "Invite <account>{{email}}</account> to {{team}}."
-inviteBlocked = "The invitation could not be sent. Check available team seats and whether the recipient already has a paid subscription."
-linkChanged = "The server's cloud link changed. Ask the server operator to restore the original link before resuming."
-linkedServerCount = "{{count}} linked servers"
-linkRevoked = "This server's cloud link is no longer valid. Cancel the transfer, then reconnect your PDF Viewer account in settings. Ownership will not change."
-localScope = "They will own this server and manage billing and cloud connections. You keep administrator access, but lose access to those settings."
-membershipDetails = "Team membership details"
-membershipFirst = "They must join the team before you can confirm the transfer."
-membershipRequired = "The recipient must join this cloud team before ownership can transfer. Ask them to accept their invitation, then check again."
-newOwnerLabel = "New owner"
-newOwnerStyled = "<user>{{name}}</user> is now the owner."
-noEmailMatches = "No matching members. Enter an email to invite."
-otherTeam = "If they belong to another team, accepting may move their account. A paid account or ownership of another team may need resolving first. We won't move their subscription or merge teams."
-ownerChanged = "Cloud ownership changed after this transfer started. Cancel this transfer and start again with the current cloud owner."
-ownerRequired = "Sign in as the current cloud team owner, then try this step again."
-partialError = "Cloud ownership has transferred. Finish the server transfer to keep both owners aligned."
-partialTargetChanged = "Restore the selected server user's access and original account details, then finish the server transfer. Cloud ownership has already transferred."
-personalTeam = "Personal teams cannot transfer ownership."
-prepareHelp = "The recipient must have completed their first server login. You can retry here, or return to Users to choose someone else."
-searchEmail = "Search or enter an email"
-serverAccount = "Server account"
-serverDetails = "Linked server details"
-signIn = "Sign in to cloud"
-startFromInstanceBody = "This team has linked servers. On the self-hosted server, open Settings → Users and change the recipient's role to Org Owner. That flow transfers cloud ownership before completing the server transfer."
-startFromInstanceTitle = "Start from your self-hosted server"
-stayOwner = "You stay the owner until transfer."
-targetChanged = "The recipient's account changed. Restore their access or cancel this transfer and choose them again."
 title = "Transfer ownership"
-transfer = "Transfer ownership"
-waitingForEmail = "Waiting for {{email}} to join {{team}}."
-working = "Checking and updating ownership..."
-yourCloudAccess = "You'll become a team member and lose owner access."
 
 [pageEdit]
 deselectAll = "None"
@@ -5093,43 +4548,6 @@ title = "Multi Page Layout"
 
 [pageRemover]
 title = "Page Remover"
-
-[pageSelection.tooltip]
-description = "Choose which pages to use for the operation. Supports single pages, ranges, formulas, and the all keyword."
-
-[pageSelection.tooltip.complex]
-bullet1 = "<strong>1,3-5,8,2n</strong> → pages 1, 3–5, 8, plus evens"
-bullet2 = "<strong>10-,2n-1</strong> → from page 10 to end + odd pages"
-description = "Mix different types."
-title = "Complex Combinations"
-
-[pageSelection.tooltip.header]
-title = "Page Selection Guide"
-
-[pageSelection.tooltip.individual]
-bullet1 = "<strong>1,3,5</strong> → selects pages 1, 3, 5"
-bullet2 = "<strong>2,7,12</strong> → selects pages 2, 7, 12"
-description = "Enter numbers separated by commas."
-title = "Individual Pages"
-
-[pageSelection.tooltip.mathematical]
-bullet1 = "<strong>2n</strong> → all even pages (2, 4, 6…)"
-bullet2 = "<strong>2n-1</strong> → all odd pages (1, 3, 5…)"
-bullet3 = "<strong>3n</strong> → every 3rd page (3, 6, 9…)"
-bullet4 = "<strong>4n-1</strong> → pages 3, 7, 11, 15…"
-description = "Use n in formulas for patterns."
-title = "Mathematical Functions"
-
-[pageSelection.tooltip.ranges]
-bullet1 = "<strong>3-6</strong> → selects pages 3–6"
-bullet2 = "<strong>10-15</strong> → selects pages 10–15"
-bullet3 = "<strong>5-</strong> → selects pages 5 to end"
-description = "Use - for consecutive pages."
-title = "Page Ranges"
-
-[pageSelection.tooltip.special]
-bullet1 = "<strong>all</strong> → selects all pages"
-title = "Special Keywords"
 
 [pageTracks]
 blankPage = "Blank page"
@@ -5471,7 +4889,6 @@ applyToOtherPages_other = "Apply to {{count}} other pages"
 artifactGroup = "Skipped by screen readers"
 artifactText = "Decorative"
 cannotChange = "This image's accessibility can't be changed."
-cannotDescribeFormField = "This form field's description can't be changed."
 cannotDescribeLink = "This link's description can't be changed."
 cannotRetag = "This text's tag can't be changed."
 cannotSetDecorative = "This can't be marked or unmarked as decorative."
@@ -5651,13 +5068,6 @@ skipQuestion = "Or skip it for screen readers"
 textQuestion = "What is this text?"
 todo = "Needs attention"
 
-[pdfTextEditor.review.closePrompt]
-body = "Your tags are not in your workspace yet. Closing accessibility settings without saving loses them."
-discard = "Discard"
-keep = "Keep tagging"
-save = "Save and close"
-title = "Save your tags?"
-
 [pdfTextEditor.review.summary]
 progress = "Tagging progress"
 tagged = "{{done}} of {{total}} tagged"
@@ -5829,21 +5239,6 @@ undoTooltip = "Undo ({{shortcut}})"
 unlock = "Unlock selection"
 unlockTooltip = "Unlock selection - makes it editable again"
 
-[pdfTextEditor.tooltip.alpha]
-text = "This alpha viewer is still evolving-certain fonts, colors, transparency effects, and layout details may shift slightly. Please double-check the generated PDF before sharing."
-title = "Alpha Viewer"
-
-[pdfTextEditor.tooltip.header]
-title = "Preview Limitations"
-
-[pdfTextEditor.tooltip.previewVariance]
-text = "Some visuals (such as table borders, shapes, or annotation appearances) may not display exactly in the preview. The exported PDF keeps the original drawing commands whenever possible."
-title = "Preview Variance"
-
-[pdfTextEditor.tooltip.textFocus]
-text = "This workspace focuses on editing text and repositioning embedded images. Complex page artwork, form widgets, and layered graphics are preserved for export but are not fully editable here."
-title = "Text and Image Focus"
-
 [pdfTextEditor.trail]
 save = "Save"
 saveTooltip = "Save to your workspace ({{shortcut}})"
@@ -5941,190 +5336,10 @@ title = "Print File"
 [processingFolders.setup]
 title = "Process a folder"
 
-[provider.googledrive]
-name = "Google Drive"
-scope = "Files & pipelines"
-
-[provider.googledrive.accountScope]
-description = "drive reaches every file (Google must verify a public app for it); drive.file only files people pick or PDF Viewer creates"
-label = "Drive access"
-
-[provider.googledrive.allowAccountConnections]
-description = "One sign-in for the editor and their pipelines. Turn off to allow only organisation connections."
-label = "Let people connect their own account"
-
-[provider.googledrive.apiKey]
-description = "Google API Key for Google Picker API from Google Cloud Console"
-label = "API Key"
-
-[provider.googledrive.appId]
-description = "Google Drive App ID from Google Cloud Console"
-label = "App ID"
-
-[provider.googledrive.clientId]
-description = "Google OAuth 2.0 Client ID from Google Cloud Console"
-label = "Client ID"
-
-[provider.googledrive.clientSecret]
-description = "Lets people connect their Google account for their pipelines. Add the redirect URI below as an authorised redirect URI of the OAuth client."
-label = "Client secret"
-
-[provider.googledrive.enabled]
-description = "Covers opening files from Google Drive in the editor and connecting a Google account for pipelines. Organisation connections under Integrations work without it."
-label = "Enable Google Drive"
-
 [provider.googledrive.errors]
 connectFailed = "Couldn't connect your Google account. Try again from Settings > Connected accounts."
 notConfigured = "Google Drive is not configured"
 pickerFailed = "Failed to open Google Drive picker"
-
-[provider.googledrive.redirectUri]
-description = "Add this as an authorised redirect URI of the OAuth client in Google Cloud Console."
-label = "Redirect URI"
-
-[provider.microsoft]
-name = "Microsoft 365 (OneDrive & SharePoint)"
-scope = "Files & pipelines"
-
-[provider.microsoft.allowAccountConnections]
-description = "One sign-in for the editor and their pipelines. Turn off to allow only organisation connections."
-label = "Let people connect their own account"
-
-[provider.microsoft.allowEditorSaves]
-description = "Turn off to keep edits in PDF Viewer: files opened from OneDrive then download instead, and the server refuses saves to OneDrive."
-label = "Let the editor save back to OneDrive"
-
-[provider.microsoft.clientId]
-description = "From one Microsoft Entra app registration."
-label = "Application (client) ID"
-
-[provider.microsoft.clientSecret]
-description = "Needed for connected accounts. Stays on the server."
-label = "Client secret"
-
-[provider.microsoft.enabled]
-description = "Let people open files from OneDrive and SharePoint, and use them in pipelines"
-label = "Enable OneDrive & SharePoint"
-
-[provider.microsoft.pickerRedirectUri]
-description = "Add this as a Single-page application redirect URI on the same app registration, for signing in from the editor."
-label = "Single-page application redirect URI"
-
-[provider.microsoft.redirectUri]
-description = "Add this as a Web redirect URI on the Entra app registration."
-label = "Redirect URI"
-
-[provider.microsoft.setupSteps]
-connect = "Save, restart, then connect an account under Connected accounts."
-permissions = "Add the Microsoft Graph delegated permissions Files.ReadWrite.All and Files.Read.All, and the SharePoint delegated permissions MyFiles.Read and AllSites.Read so work and school accounts can open the file picker."
-redirects = "Add the two redirect URIs below to it: one as Web, one as Single-page application."
-register = "Register an app in the Microsoft Entra admin center. Allow personal Microsoft accounts if people use personal OneDrive."
-secret = "Create a client secret, then paste its value and the app's client ID below."
-
-[provider.microsoft.tenant]
-description = "common for work, school and personal accounts; organizations for work and school only; or a tenant ID to admit one organisation"
-label = "Directory (tenant) ID"
-
-[provider.oauth2.generic]
-name = "Generic OAuth2"
-scope = "SSO"
-
-[provider.oauth2.generic.autoCreateUser]
-description = "Automatically create user accounts on first OAuth2 login"
-label = "Auto Create Users"
-
-[provider.oauth2.generic.blockRegistration]
-description = "Prevent new user registration via OAuth2"
-label = "Block Registration"
-
-[provider.oauth2.generic.clientId]
-description = "The OAuth2 client ID from your provider"
-label = "Client ID"
-
-[provider.oauth2.generic.clientSecret]
-description = "The OAuth2 client secret from your provider"
-label = "Client Secret"
-
-[provider.oauth2.generic.enabled]
-description = "Enable authentication using a custom OAuth2 provider"
-label = "Enable Generic OAuth2"
-
-[provider.oauth2.generic.issuer]
-description = "Provider that supports OpenID Connect Discovery (/.well-known/openid-configuration)"
-label = "Issuer URL"
-
-[provider.oauth2.generic.provider]
-description = "The name of your OAuth2 provider (e.g., Azure AD, Okta)"
-label = "Provider Name"
-
-[provider.oauth2.generic.scopes]
-description = "Comma-separated OAuth2 scopes"
-label = "Scopes"
-
-[provider.oauth2.generic.useAsUsername]
-description = "Field to use as username"
-label = "Use as Username"
-
-[provider.oauth2.github]
-scope = "Sign-in authentication"
-
-[provider.oauth2.github.clientId]
-description = "The OAuth2 client ID from GitHub Developer Settings"
-label = "Client ID"
-
-[provider.oauth2.github.clientSecret]
-description = "The OAuth2 client secret from GitHub Developer Settings"
-label = "Client Secret"
-
-[provider.oauth2.github.scopes]
-description = "Comma-separated OAuth2 scopes"
-label = "Scopes"
-
-[provider.oauth2.github.useAsUsername]
-description = "Field to use as username (email, login, name)"
-label = "Use as Username"
-
-[provider.oauth2.google]
-scope = "Sign-in authentication"
-
-[provider.oauth2.google.clientId]
-description = "The OAuth2 client ID from Google Cloud Console"
-label = "Client ID"
-
-[provider.oauth2.google.clientSecret]
-description = "The OAuth2 client secret from Google Cloud Console"
-label = "Client Secret"
-
-[provider.oauth2.google.scopes]
-description = "Comma-separated OAuth2 scopes"
-label = "Scopes"
-
-[provider.oauth2.google.useAsUsername]
-description = "Field to use as username (email, name, given_name, family_name)"
-label = "Use as Username"
-
-[provider.oauth2.keycloak]
-scope = "SSO"
-
-[provider.oauth2.keycloak.clientId]
-description = "The OAuth2 client ID from Keycloak"
-label = "Client ID"
-
-[provider.oauth2.keycloak.clientSecret]
-description = "The OAuth2 client secret from Keycloak"
-label = "Client Secret"
-
-[provider.oauth2.keycloak.issuer]
-description = "URL of the Keycloak realm's OpenID Connect Discovery endpoint"
-label = "Issuer URL"
-
-[provider.oauth2.keycloak.scopes]
-description = "Comma-separated OAuth2 scopes"
-label = "Scopes"
-
-[provider.oauth2.keycloak.useAsUsername]
-description = "Field to use as username (email, name, given_name, family_name, preferred_username)"
-label = "Use as Username"
 
 [provider.onedrive]
 pickerLoading = "Connecting to OneDrive..."
@@ -6138,86 +5353,6 @@ popupBlocked = "Your browser blocked the Microsoft sign-in window. Allow pop-ups
 reconnect = "Your Microsoft account needs to sign in again. Reconnect it in Settings > Connected accounts."
 serverError = "OneDrive or the PDF Viewer server had a problem. Try again, or ask your administrator if it keeps happening."
 unreachable = "Couldn't reach OneDrive. Check your connection and try again."
-
-[provider.saml2]
-name = "SAML2"
-scope = "SSO (SAML)"
-
-[provider.saml2.autoCreateUser]
-description = "Automatically create user accounts on first SAML2 login"
-label = "Auto Create Users"
-
-[provider.saml2.blockRegistration]
-description = "Prevent new user registration via SAML2"
-label = "Block Registration"
-
-[provider.saml2.enabled]
-description = "Enable SAML2 authentication (Enterprise only)"
-label = "Enable SAML2"
-
-[provider.saml2.idpCert]
-description = "The certificate path (e.g., classpath:okta.cert)"
-label = "IDP Certificate"
-
-[provider.saml2.idpIssuer]
-description = "The ID of your provider"
-label = "IDP Issuer"
-
-[provider.saml2.idpMetadataUri]
-description = "The URI for your provider's metadata"
-label = "IDP Metadata URI"
-
-[provider.saml2.idpSingleLoginUrl]
-description = "The URL for initiating SSO"
-label = "IDP Single Login URL"
-
-[provider.saml2.idpSingleLogoutUrl]
-description = "The URL for initiating SLO"
-label = "IDP Single Logout URL"
-
-[provider.saml2.privateKey]
-description = "Your private key path"
-label = "Private Key"
-
-[provider.saml2.provider]
-description = "The name of your SAML2 provider"
-label = "Provider Name"
-
-[provider.saml2.registrationId]
-description = "The name of your Service Provider (SP) app name"
-label = "Registration ID"
-
-[provider.saml2.spCert]
-description = "Your signing certificate path"
-label = "SP Certificate"
-
-[provider.smtp]
-name = "SMTP Mail"
-scope = "Email Notifications"
-
-[provider.smtp.enabled]
-description = "Enable email notifications and SMTP functionality"
-label = "Enable Mail"
-
-[provider.smtp.from]
-description = "The email address to use as the sender"
-label = "From Address"
-
-[provider.smtp.host]
-description = "The hostname or IP address of your SMTP server"
-label = "SMTP Host"
-
-[provider.smtp.password]
-description = "Password for SMTP authentication"
-label = "SMTP Password"
-
-[provider.smtp.port]
-description = "The port number for SMTP connection (typically 25, 465, or 587)"
-label = "SMTP Port"
-
-[provider.smtp.username]
-description = "Username for SMTP authentication"
-label = "SMTP Username"
 
 [quickAccess]
 allTools = "Tools"
@@ -7306,37 +6441,6 @@ rotateRight = "Rotate right"
 trim = "Trim to signature"
 trimHint = "Crops the empty space around it"
 
-[signatureSettings.tooltip]
-header = "Signature Appearance Settings"
-
-[signatureSettings.tooltip.location]
-bullet1 = "Examples: \"New York, USA\", \"London Office\", \"Remote\""
-bullet2 = "Not the same as page position"
-bullet3 = "May be required for certain legal jurisdictions"
-description = "Optional geographic location where the signature was applied. Stored in certificate metadata."
-title = "Signature Location"
-
-[signatureSettings.tooltip.logo]
-bullet1 = "Displayed alongside signature and text"
-bullet2 = "Supports PNG, JPG formats"
-bullet3 = "Enhances professional appearance"
-description = "Add a company logo to visible signatures for branding and authenticity."
-title = "Company Logo"
-
-[signatureSettings.tooltip.reason]
-bullet1 = "Examples: \"Approval\", \"Contract Agreement\", \"Review Complete\""
-bullet2 = "Visible in PDF signature properties"
-bullet3 = "Useful for audit trails and compliance"
-description = "Optional text explaining why the document is being signed. Stored in certificate metadata."
-title = "Signature Reason"
-
-[signatureSettings.tooltip.visibility]
-bullet1 = "<b>Visible</b>: Signature appears on PDF with custom appearance"
-bullet2 = "<b>Invisible</b>: Certificate embedded without visual mark"
-bullet3 = "Invisible signatures still provide cryptographic validation"
-description = "Controls whether the signature is visible on the document or embedded invisibly."
-title = "Signature Visibility"
-
 [signedPdf]
 editsBlocked = "This PDF is digitally signed, and changes to signed PDFs are turned off. You can still view or print it, convert it to another format, or sign it again."
 editsBlockedStatus = "Signed: edits blocked"
@@ -7664,13 +6768,10 @@ tags = "split,chapters,bookmarks,organize"
 accessed = "Accessed"
 accessFailed = "Unable to load activity."
 addUser = "Add"
-bulkDescription = "Create one link to share all checked files with signed-in users."
-bulkTitle = "Share checked files"
 commenterHint = "Commenting is coming soon."
 copied = "Link copied to clipboard"
 copy = "Copy"
 copyFailed = "Copy failed"
-description = "Create a share link for this file. Signed-in users with the link can access it."
 download = "Download"
 downloaded = "Downloaded"
 downloadsCount = "Downloads: {{count}}"
@@ -7679,8 +6780,6 @@ emailWarningConfirm = "Share anyway"
 emailWarningTitle = "Email address"
 errorTitle = "Share failed"
 failure = "Unable to generate a share link. Please try again."
-fileCount_one = "{{count}} file"
-fileCount_other = "{{count}} files"
 fileLabel = "File"
 generate = "Generate Link"
 generated = "Share link generated"
@@ -7689,8 +6788,6 @@ invalidUsername = "Enter a valid username or email address."
 lastAccessed = "Last accessed"
 linkAccessTitle = "Share link access"
 linkLabel = "Share link"
-linksDisabled = "Share links are disabled."
-linksDisabledBody = "Share links are disabled by your server settings."
 manage = "Manage sharing"
 manageDescription = "Create and manage links to share this file."
 manageLoadFailed = "Unable to load share links."
@@ -7730,18 +6827,14 @@ viewsCount = "Views: {{count}}"
 [storageUpload]
 bulkDescription = "This uploads the checked files to your server storage."
 bulkTitle = "Upload checked files"
-description = "This uploads the current file to server storage for your own access."
 errorTitle = "Upload failed"
 failure = "Upload failed. Please check your login and storage settings."
 featureDisabled = "Saving to the server isn't enabled on this server."
 fileCount_one = "{{count}} file"
 fileCount_other = "{{count}} files"
-fileLabel = "File"
-hint = "Public links and access modes are controlled by your server settings."
 more = " +{{count}} more"
 success = "Uploaded to server"
 title = "Upload to Server"
-updateButton = "Update on Server"
 uploadButton = "Upload to Server"
 
 [superSearch]
@@ -7766,9 +6859,6 @@ tools = "Tools"
 title = "PDF Viewer Survey"
 
 [swagger]
-clickHere = "click here"
-fallback = "If it didn't open automatically,"
-opening = "Opening Swagger UI in a new tab..."
 tags = "api,documentation,swagger,endpoints,development"
 title = "API Documentation"
 
@@ -7785,12 +6875,6 @@ right = "Right"
 
 [textInput]
 clear = "Clear input"
-
-[time.relative]
-daysAgo = "{{count}}d ago"
-hoursAgo = "{{count}}h ago"
-justNow = "just now"
-minutesAgo = "{{count}}m ago"
 
 [timestampPdf]
 tags = "timestamp,RFC 3161,TSA,time stamp authority,document timestamp,proof of existence,timestamp token,trusted timestamp,sign timestamp,notarize"
@@ -7812,32 +6896,6 @@ signInRequired = "This needs a PDF Viewer account. Sign in to continue."
 signInToUse = "Sign in to use"
 singleFileScope = "Only applying to: {{fileName}}"
 viewerMode = "Switch to the file editor to add multiple files."
-
-[toolFormat]
-ANY = "any file"
-CBR = "a comic book archive (CBR)"
-CBZ = "a comic book archive (CBZ)"
-CSV = "a CSV file"
-EBOOK = "an ebook"
-EMAIL = "an email"
-EXCEL = "a spreadsheet"
-HTML = "a web page"
-IMAGE = "images"
-JAVASCRIPT = "a JavaScript file"
-JSON = "a JSON file"
-MARKDOWN = "a Markdown file"
-NONE = "no file"
-PCL = "a PCL print file"
-PDF = "a PDF"
-PDF_ENCRYPTED = "a password-protected PDF"
-POSTSCRIPT = "a PostScript file"
-PPT = "a presentation"
-TEXT = "a text file"
-VIDEO = "a video"
-WORD = "a Word document"
-XML = "an XML file"
-XPS = "an XPS document"
-ZIP = "a ZIP archive"
 
 [toolLoading]
 generic = "Loading tool..."
@@ -7904,20 +6962,6 @@ notFound = "Tool not found: {{tool}}"
 
 [tooltip]
 close = "Close tooltip"
-
-[toolWorkflows]
-draftName = "{{first}} + {{count}} more steps"
-longName = "{{first}} → … → {{last}} ({{count}} steps)"
-
-[toolWorkflows.ranBy]
-install = "Your colleagues have done this {{count, number}} times."
-team = "Your team has done this {{count, number}} times."
-user = "You've done this {{count, number}} times."
-
-[toolWorkflows.ranByShort]
-install = "Colleagues ran this {{count, number}} times"
-team = "Your team ran this {{count, number}} times"
-user = "You ran this {{count, number}} times"
 
 [unlockPDFForms]
 tags = "remove,delete,form,field,readonly"
@@ -8140,12 +7184,6 @@ renderMarkdown = "Render markdown"
 sortedBy = "Sorted by: {{column}}"
 textStats = "{{lines}} lines · {{size}}"
 
-[viewer.nonPdf.fileType]
-file = "File"
-image = "Image"
-spreadsheet = "Spreadsheet"
-text = "Text"
-
 [viewer.portfolio]
 addFile = "Add file"
 count_one = "{{count}} file in this portfolio"
@@ -8215,10 +7253,8 @@ size = "Size"
 choose = "Choose Image"
 
 [watermark.settings.spacing]
-height = "Height Spacing"
 horizontal = "Horizontal Spacing"
 vertical = "Vertical Spacing"
-width = "Width Spacing"
 
 [watermark.settings.text]
 placeholder = "Enter watermark text"
