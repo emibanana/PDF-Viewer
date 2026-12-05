@@ -8,7 +8,6 @@ import {
 } from "react";
 import { Text, Loader, Stack } from "@mantine/core";
 import { Icon } from "@editor/ui/Icon";
-import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useAllFiles, useFileManagement } from "@editor/contexts/FileContext";
@@ -158,7 +157,6 @@ export const AttachmentSidebar = ({
   // Member name -> the file it was opened as, so reopening one returns to it.
   const openedMembers = useRef<Map<string, string>>(new Map());
   const {
-    handleToolSelectForced,
     previewFile,
     setPreviewFile,
     registerPreviewImport,
@@ -563,14 +561,6 @@ export const AttachmentSidebar = ({
     }
   };
 
-  const handleAddAttachment = useCallback(() => {
-    // Close the attachment sidebar before opening the tool so the user
-    // doesn't end up looking at two stacked side panels (the sidebar on
-    // the right + the tool's settings on the left).
-    toggleAttachmentSidebar();
-    handleToolSelectForced("addAttachments");
-  }, [handleToolSelectForced, toggleAttachmentSidebar]);
-
   const filteredAttachments = useMemo(() => {
     const attachments =
       portfolio?.members ??
@@ -841,14 +831,6 @@ export const AttachmentSidebar = ({
           <Text size="sm" c="dimmed" ta="center">
             {t("viewer.attachments.empty", "No attachments in this document")}
           </Text>
-          <Button
-            variant="tertiary"
-            size="sm"
-            onClick={handleAddAttachment}
-            leftSection={<Icon name="plus" size="1rem" />}
-          >
-            {t("viewer.attachments.addAttachment", "Add attachment")}
-          </Button>
         </Stack>
       )}
 
@@ -863,19 +845,6 @@ export const AttachmentSidebar = ({
               })}
             </Text>
           )}
-          <Button
-            variant="tertiary"
-            size="sm"
-            fullWidth
-            justify="start"
-            onClick={handleAddAttachment}
-            leftSection={<Icon name="plus" size="0.9rem" />}
-            style={{ marginBottom: "var(--space-xs)" }}
-          >
-            {isPortfolio
-              ? t("viewer.portfolio.addFile", "Add file")
-              : t("viewer.attachments.addAttachment", "Add attachment")}
-          </Button>
           <div className="attachment-list">
             {renderAttachments(filteredAttachments)}
           </div>

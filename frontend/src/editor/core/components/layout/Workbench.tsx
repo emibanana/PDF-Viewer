@@ -9,7 +9,7 @@ import {
   useNavigationActions,
 } from "@editor/contexts/NavigationContext";
 import { isBaseWorkbench } from "@editor/types/workbench";
-import { useIsMobile, useIsPhone } from "@editor/hooks/useIsMobile";
+import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
 import styles from "@editor/components/layout/Workbench.module.css";
 
@@ -25,7 +25,6 @@ import { useWorkbenchSaveShortcuts } from "@editor/hooks/useWorkbenchSaveShortcu
 import WorkbenchFloatingSearch from "@editor/components/shared/WorkbenchFloatingSearch";
 import LandingPage from "@editor/components/shared/LandingPage";
 import DismissAllErrorsButton from "@editor/components/shared/DismissAllErrorsButton";
-import { NotificationBell } from "@editor/components/notifications/NotificationBell";
 
 // Workbench panels are loaded on demand. Viewer pulls in pdfjs-dist and the
 // full @embedpdf plugin set; PageTracks are only needed once a file
@@ -53,7 +52,6 @@ export default function Workbench() {
 
   const { handleToolSelect } = useToolWorkflow();
   // Below this width the rail, and the bell it carries, is gone.
-  const isPhone = useIsPhone();
 
   const hasFiles = activeFiles.length > 0;
   const { t } = useTranslation();
@@ -179,13 +177,6 @@ export default function Workbench() {
           )}
         </div>
       )}
-      {/* Phone only: above that the rail carries the bell, and here no bar does. */}
-      {isPhone && !showWorkbenchBar && topControlsAvailable && (
-        <div style={{ position: "absolute", top: 12, right: 12, zIndex: 20 }}>
-          <NotificationBell />
-        </div>
-      )}
-
       {showWorkbenchBar && (
         <div className={styles.workbenchBarShell}>
           <div className={styles.workbenchBarWrapper}>

@@ -24,10 +24,6 @@ import {
   useNavigationState,
 } from "@editor/contexts/NavigationContext";
 import { useSetViewerTextTarget } from "@editor/contexts/viewer/ViewerPageTool";
-import {
-  defaultParameters,
-  RedactParameters,
-} from "@editor/hooks/tools/redact/useRedactParameters";
 import { MARKUP_ANNOTATION_COLORS } from "@editor/components/viewer/annotationDefaults";
 import { alert } from "@editor/components/toast";
 import { getExternalHref } from "@editor/utils/externalUrl";
@@ -324,11 +320,7 @@ function TextSelectionMenuInner({
     selection?.clear(documentId);
 
     // Bring the full Redact tool UI
-    const manualConfig: RedactParameters = {
-      ...defaultParameters,
-      mode: "manual",
-    };
-    setRedactionConfig?.(manualConfig);
+    setRedactionConfig?.({ mode: "manual" });
     setRedactionMode?.(true);
     navActions?.setHasUnsavedChanges(true);
     navActions?.setToolAndWorkbench("redact", "viewer");

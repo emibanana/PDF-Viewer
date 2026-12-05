@@ -11,9 +11,8 @@ import {
   getPdfAccess,
   rememberPdfAccess,
 } from "@editor/services/pdfAccessService";
-import { useFileContext, useFileSelection } from "@editor/contexts/FileContext";
+import { useFileContext } from "@editor/contexts/FileContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
-import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
 import { useNavigationState } from "@editor/contexts/NavigationContext";
 import { createStirlingFilesAndStubs } from "@editor/services/fileStubHelpers";
 import type { FileId } from "@editor/types/file";
@@ -21,7 +20,6 @@ import type { OperationId } from "@editor/types/toolId";
 import type { BaseToolProps } from "@editor/types/tool";
 import { useEditorStore } from "@editor/tools/pdfTextEditor/hooks/useEditorStore";
 import { useEditorSelection } from "@editor/tools/pdfTextEditor/hooks/useEditorSelection";
-import { useEditorOcr } from "@editor/tools/pdfTextEditor/hooks/useEditorOcr";
 import {
   clearEditorSession,
   setEditorSession,
@@ -78,7 +76,6 @@ import { jpegExifOrientation } from "@editor/utils/jpegOrientation";
 import { MergeRunsCommand } from "@editor/tools/pdfTextEditor/commands/MergeRunsCommand";
 import { UngroupParagraphCommand } from "@editor/tools/pdfTextEditor/commands/UngroupParagraphCommand";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
-import { assertEditorOcrAllowed } from "@editor/tools/pdfTextEditor/util/ocrProtection";
 import {
   detectSaveRisks,
   hasSaveRisks,
@@ -144,8 +141,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [store],
   );
   const { addFiles, consumeFiles, selectors } = useFileContext();
-  const { setSelectedFiles } = useFileSelection();
-  const { handleToolSelect } = useToolWorkflowActions();
   const { selectedTool, workbench } = useNavigationState();
   // Saving replaces the workbench file, so for a moment the selection points at
   // a file the editor has not adopted yet. Auto-load must sit that out.
@@ -236,8 +231,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       assertFilesNotBlocked(policyIds);
       setApplying(true);
       try {
-        if (toolId === "ocr")
-          assertEditorOcrAllowed(store.document, sourceId, t);
         const sourceAccess = getPdfAccess(sourceId);
         if (toolId === "pdfTextEditor" && sourceAccess?.encrypted) {
           assertPdfSessionEditable(sourceAccess);
@@ -252,8 +245,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
           );
           if (!isCurrent()) return null;
           assertFilesNotBlocked(policyIds);
-          if (toolId === "ocr")
-            assertEditorOcrAllowed(store.document, sourceId, t);
           await consumeFiles([sourceId], stirlingFiles, stubs);
           // A file opened meanwhile is not the one just written.
           if (!isCurrent()) return null;
@@ -280,24 +271,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [addFiles, adoptFile, consumeFiles, selectors, setSourceFile, store, t],
   );
 
-  const applyOcrResult = useCallback(
-    async (file: File, isCurrent: () => boolean) => {
-      const stored = await applyToWorkbench(file, file.name, "ocr", isCurrent);
-      if (!stored || !isCurrent()) return;
-      setOpenedFileName(stored.name);
-      const loading = load(stored);
-      const token = store.currentLoadToken;
-      await loading;
-      if (mountedRef.current && store.isCurrentLoad(token)) pinWorkbench();
-    },
-    [applyToWorkbench, load, pinWorkbench, setOpenedFileName, store],
-  );
-  const ocr = useEditorOcr({
-    store,
-    fileName: openedFileName,
-    fileId: sourceFileId,
-    onComplete: applyOcrResult,
-  });
 
   const doSave = useCallback(
     async (download: boolean) => {
@@ -734,15 +707,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     (show: boolean) => store.setShowRulers(show),
     [store],
   );
-  const runOcr = ocr.runOcr;
-  const onRunOcr = useCallback(() => {
-    if (!savingRef.current && !applying) void runOcr();
-  }, [applying, runOcr]);
-  const removePassword = useCallback(() => {
-    if (!sourceFileId) return;
-    setSelectedFiles([sourceFileId]);
-    handleToolSelect("removePassword");
-  }, [sourceFileId, setSelectedFiles, handleToolSelect]);
   const onOpenFind = useCallback(() => {
     if (store.toggleFindOpen()) pinWorkbench();
   }, [store, pinWorkbench]);
@@ -758,8 +722,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       .find((r) => r.id === ids[0]);
     return !!run && (run.paragraphLineCount ?? 0) > 1;
   }, [panel]);
-  const ocrAvailable =
-    panel.state.loading && !ocr.running ? null : ocr.available;
   const inspector = useMemo<
     Omit<SidebarProps, "store" | "state" | "selection" | "initialTab">
   >(
@@ -768,11 +730,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       canUngroup,
       onGroup: handleMergeSelection,
       onUngroup: handleUngroupSelection,
-      onRunOcr,
-      ocrRunning: ocr.running,
-      ocrAvailable,
-      ocrBlockedReason: ocr.blockedReason,
-      onRemovePassword: sourceFileId ? removePassword : undefined,
       onSetGroupingMode,
       onSetWidthMode,
       onSetShowRulers,
@@ -782,12 +739,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       canUngroup,
       handleMergeSelection,
       handleUngroupSelection,
-      onRunOcr,
-      ocr.running,
-      ocrAvailable,
-      ocr.blockedReason,
       sourceFileId,
-      removePassword,
       onSetGroupingMode,
       onSetWidthMode,
       onSetShowRulers,

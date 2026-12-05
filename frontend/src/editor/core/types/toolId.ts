@@ -6,14 +6,13 @@ import {
 
 export type ToolKind = "regular" | "super" | "link";
 
-// ocr, convert, repair and certSign have no tool page or menu entry any more. Their operations
-// stay because live features (text-editor OCR, create-PDF, damaged-file repair, signing) still
-// run them; remove them together with those features.
+// convert, certSign and editTableOfContents have no tool page or menu entry. Their operations stay
+// because live features (create-PDF, signing, the bookmark sidebar's inline add) record them in a
+// file's history.
 export const OPERATION_ONLY_TOOL_IDS = [
-  "ocr",
   "convert",
-  "repair",
   "certSign",
+  "editTableOfContents",
 ] as const;
 export type OperationOnlyToolId = (typeof OPERATION_ONLY_TOOL_IDS)[number];
 
@@ -32,7 +31,6 @@ export const CORE_REGULAR_TOOL_IDS = [
   "addImage",
   "rotate",
   "annotate",
-  "editTableOfContents",
   "adjustContrast",
   "crop",
   "compare",
@@ -41,10 +39,8 @@ export const CORE_REGULAR_TOOL_IDS = [
   "flatten",
   "extractPages",
   "reorganizePages",
-  "addAttachments",
   "changeMetadata",
   "getPdfInfo",
-  "showJS",
   "pdfTextEditor",
   "formFill",
 ] as const;

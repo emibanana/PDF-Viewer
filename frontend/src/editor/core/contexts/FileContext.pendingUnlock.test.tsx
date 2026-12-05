@@ -13,7 +13,7 @@ import {
   useFileActions,
   useFileSelectors,
 } from "@editor/contexts/FileContext";
-import apiClient from "@editor/services/apiClient";
+import { decryptPdf } from "@editor/services/decryptPdf";
 import {
   getPdfAccess,
   rememberPdfAccess,
@@ -58,7 +58,7 @@ vi.mock("@editor/services/pdfAccessService", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("@editor/services/apiClient", () => ({ default: { post: vi.fn() } }));
+vi.mock("@editor/services/decryptPdf", () => ({ decryptPdf: vi.fn() }));
 vi.mock("@editor/utils/thumbnailUtils", () => ({
   generateThumbnailPairWithMetadata: vi.fn(),
 }));
@@ -179,7 +179,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 beforeEach(() => {
-  vi.mocked(apiClient.post).mockReset();
+  vi.mocked(decryptPdf).mockReset();
   localInspection.mockReset();
   vi.mocked(generateProcessedFileMetadata).mockResolvedValue({
     pages: [],
@@ -609,7 +609,7 @@ describe("encrypted bytes opened by another editor", () => {
         permissions: hasOwnerPassword ? 0 : -4,
         pageCount: 1,
       };
-      const post = vi.mocked(apiClient.post);
+      const post = vi.mocked(decryptPdf);
       post.mockReset();
       localInspection.mockResolvedValueOnce({ data: security });
       if (hasOwnerPassword) {
@@ -631,7 +631,7 @@ describe("encrypted bytes opened by another editor", () => {
           },
         });
       }
-      post.mockResolvedValueOnce({ data: new Blob(["password removed"]) });
+      post.mockResolvedValueOnce(new File(["password removed"], "out.pdf"));
       localInspection.mockResolvedValueOnce({
         data: {
           ...security,
@@ -663,15 +663,10 @@ describe("encrypted bytes opened by another editor", () => {
         password: "",
         permissions: security.permissions,
       });
-      const request = post.mock.calls.find(
-        ([url]) => url === "/api/v1/security/remove-password",
-      )!;
-      const form = request[1] as FormData;
-      expect(form.get("password")).toBe("reader");
-      expect(form.get("sourcePassword")).toBe(
-        hasOwnerPassword ? "owner" : "reader",
+      expect(post).toHaveBeenCalledWith(
+        hasOwnerPassword ? ["owner", "reader"] : ["reader", "reader"],
+        original,
       );
-      expect(form.has("ownerPassword")).toBe(false);
       expect(result.current.selectors.getAllFileIds()).toEqual([copy.fileId]);
       expect(isAwaitingUnlock(id)).toBe(false);
       expect(persist).toHaveBeenCalledWith([id], [copy], expect.any(Array));
@@ -701,7 +696,7 @@ describe("encrypted bytes opened by another editor", () => {
       pageCount: 1,
       honorOwnerPasswords: false,
     };
-    const post = vi.mocked(apiClient.post);
+    const post = vi.mocked(decryptPdf);
     post.mockReset();
     localInspection.mockResolvedValueOnce({ data: security });
     fireEvent.change(screen.getByLabelText("PDF password"), {
@@ -757,9 +752,9 @@ describe("encrypted bytes opened by another editor", () => {
       permissions: 0,
       pageCount: 1,
     });
-    vi.mocked(apiClient.post).mockResolvedValueOnce({
-      data: new Blob(["unprotected"]),
-    });
+    vi.mocked(decryptPdf).mockResolvedValueOnce(
+      new File(["unprotected"], "out.pdf"),
+    );
     localInspection.mockResolvedValueOnce({
       data: {
         encrypted: false,
@@ -891,7 +886,7 @@ describe("encrypted bytes opened by another editor", () => {
     });
     expect(getPdfAccess(id)?.password).toBe(" secret ");
     expect(isAwaitingUnlock(id)).toBe(false);
-    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(decryptPdf).not.toHaveBeenCalled();
     await act(() => result.current.actions.removeFiles([id]));
     expect(getPdfAccess(original)).toBeUndefined();
   });

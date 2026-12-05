@@ -20,10 +20,6 @@ import {
   useRedactionMode,
   useRedaction,
 } from "@editor/contexts/RedactionContext";
-import {
-  defaultParameters,
-  RedactParameters,
-} from "@editor/hooks/tools/redact/useRedactParameters";
 import { RedactionMode } from "@embedpdf/plugin-redaction";
 
 interface ViewerAnnotationControlsProps {
@@ -129,11 +125,7 @@ export default function ViewerAnnotationControls({
       const enterRedactionMode = async () => {
         await saveAnnotationsIfNeeded();
 
-        const manualConfig: RedactParameters = {
-          ...defaultParameters,
-          mode: "manual",
-        };
-        setRedactionConfig(manualConfig);
+        setRedactionConfig({ mode: "manual" });
 
         navActions.setToolAndWorkbench("redact", "viewer");
 

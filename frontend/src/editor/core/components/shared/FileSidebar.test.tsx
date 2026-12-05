@@ -86,7 +86,6 @@ vi.mock("@editor/hooks/usePolicyFileBadges", () => ({
 vi.mock("@editor/components/createPdf/useCreatePdfMenu", () => ({
   useCreatePdfMenu: () => ({
     items: [],
-    dialogs: null,
     stage: "idle",
     busyLabel: null,
   }),
@@ -96,9 +95,6 @@ vi.mock("@editor/contexts/ToolFileEligibilityContext", () => ({
 }));
 vi.mock("@editor/components/layout/useWorkbenchFileDrop", () => ({
   useWorkbenchFileDrop: () => ({}),
-}));
-vi.mock("@editor/contexts/DamagedFileRepairContext", () => ({
-  useDamagedFileRepair: () => null,
 }));
 vi.mock("@editor/contexts/FilesPageContext", () => ({
   useFilesPage: () => ({}),

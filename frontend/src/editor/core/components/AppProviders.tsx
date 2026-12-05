@@ -3,7 +3,6 @@ import { FileContextProvider } from "@editor/contexts/FileContext";
 import { NavigationProvider } from "@editor/contexts/NavigationContext";
 import { FilesModalProvider } from "@editor/contexts/FilesModalContext";
 import { ToolWorkflowProvider } from "@editor/contexts/ToolWorkflowContext";
-import { DamagedFileRepairProvider } from "@editor/contexts/DamagedFileRepairContext";
 import { HotkeyProvider } from "@editor/contexts/HotkeyContext";
 import { SidebarProvider } from "@editor/contexts/SidebarContext";
 import { WorkbenchBarProvider } from "@editor/contexts/WorkbenchBarContext";
@@ -90,9 +89,7 @@ export function AppProviders({ children }: AppProvidersProps) {
                                     <TourOrchestrationProvider>
                                       <WorkbenchSessionPersistence />
                                       <UnsavedPromptHost />
-                                      <DamagedFileRepairProvider>
-                                        {children}
-                                      </DamagedFileRepairProvider>
+                                      {children}
                                     </TourOrchestrationProvider>
                                   </WorkbenchBarProvider>
                                 </AnnotationProvider>

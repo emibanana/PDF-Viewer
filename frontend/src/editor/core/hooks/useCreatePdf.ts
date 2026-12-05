@@ -10,15 +10,12 @@ import { createQuickKey } from "@editor/types/fileContext";
 import { useNavigationActions } from "@editor/contexts/NavigationContext";
 import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
 import { alert } from "@editor/components/toast";
-import { convertProcessor } from "@editor/hooks/tools/convert/useConvertOperation";
-import { defaultParameters as defaultConvertParameters } from "@editor/hooks/tools/convert/useConvertParameters";
-import { detectFileExtension } from "@editor/utils/fileUtils";
 import {
   createBlankPdf,
   defaultPageSizeFor,
 } from "@editor/services/createPdf/newPdfDocuments";
 
-export type CreatePdfStage = "idle" | "creating" | "converting";
+export type CreatePdfStage = "idle" | "creating";
 
 /**
  * Creates a PDF and opens it in the text editor. A failure shows an error
@@ -95,39 +92,5 @@ export function useCreatePdf() {
     [run, i18n, t],
   );
 
-  const createFromSource = useCallback(
-    (source: File) =>
-      run(
-        "converting",
-        t("createPdf.convertFailedTitle", {
-          defaultValue: "Couldn't convert {{name}}",
-          name: source.name,
-        }),
-        async () => {
-          if (detectFileExtension(source.name) === "pdf") return source;
-          const { files } = await convertProcessor(
-            {
-              ...defaultConvertParameters,
-              fromExtension: "any",
-              toExtension: "pdf",
-            },
-            [source],
-            { suppressErrorToast: true },
-          );
-          const [converted] = files;
-          if (!converted) {
-            throw new Error(
-              t(
-                "createPdf.convertFailed",
-                "This file couldn't be converted to PDF.",
-              ),
-            );
-          }
-          return converted;
-        },
-      ),
-    [run, t],
-  );
-
-  return { stage, createBlank, createFromSource };
+  return { stage, createBlank };
 }

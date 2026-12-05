@@ -48,13 +48,10 @@ export const URL_TO_TOOL_MAP: Record<string, ToolId> = {
   // Metadata and info
   "/change-metadata": "changeMetadata",
   "/get-pdf-info": "getPdfInfo",
-  "/add-attachments": "addAttachments",
 
   // Advanced tools
-  "/edit-table-of-contents": "editTableOfContents",
   "/compare": "compare",
   "/multi-tool": "multiTool",
-  "/show-js": "showJS",
 
   // Special/utility tools
   "/read": "read",
@@ -70,7 +67,6 @@ export const URL_TO_TOOL_MAP: Record<string, ToolId> = {
   "/auto-redact": "redact",
   "/view-pdf": "read",
   "/get-info-on-pdf": "getPdfInfo",
-  "/show-javascript": "showJS",
   "/split-by-size-or-count": "split",
   "/split-pdf-by-sections": "split",
   "/split-pdf-by-chapters": "split",

@@ -7,7 +7,6 @@ import React, {
   useRef,
   useEffect,
 } from "react";
-import { RedactParameters } from "@editor/hooks/tools/redact/useRedactParameters";
 import { useNavigationGuard } from "@editor/contexts/NavigationContext";
 import { RedactionMode } from "@embedpdf/plugin-redaction";
 import { leaveRedactionMode } from "@editor/components/viewer/leaveRedactionMode";
@@ -26,13 +25,18 @@ export interface RedactionAPI {
   getPendingCount: () => number;
 }
 
+/** What the Redact tool hands the viewer when it opens redaction mode. */
+export interface RedactionConfig {
+  mode: "manual";
+}
+
 /**
  * State interface for redaction operations
  * Uses embedPDF v2.5.0 unified redaction mode
  */
 interface RedactionState {
   // Current redaction configuration from the tool
-  redactionConfig: RedactParameters | null;
+  redactionConfig: RedactionConfig | null;
   // Whether we're in redaction mode (viewer should show redaction layer)
   isRedactionMode: boolean;
   // Whether redactions have been applied
@@ -53,7 +57,7 @@ interface RedactionState {
  * Uses embedPDF v2.5.0 unified redaction mode
  */
 interface RedactionActions {
-  setRedactionConfig: (config: RedactParameters | null) => void;
+  setRedactionConfig: (config: RedactionConfig | null) => void;
   setRedactionMode: (enabled: boolean) => void;
   setRedactionsApplied: (applied: boolean) => void;
   // Synced state setters (called from inside EmbedPDF)
@@ -110,7 +114,7 @@ export const RedactionProvider: React.FC<{ children: ReactNode }> = ({
   const { setHasUnsavedChanges } = useNavigationGuard();
 
   // Actions for tool configuration
-  const setRedactionConfig = useCallback((config: RedactParameters | null) => {
+  const setRedactionConfig = useCallback((config: RedactionConfig | null) => {
     setState((prev) => ({
       ...prev,
       redactionConfig: config,

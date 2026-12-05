@@ -81,7 +81,6 @@ import { MarkupsBottomDock } from "@editor/components/viewer/markups/MarkupsBott
 import { useMarkupDockLayout } from "@editor/components/viewer/markups/useMarkupDockLayout";
 import { usePolicyFileBadges } from "@editor/hooks/usePolicyFileBadges";
 import { alert } from "@editor/components/toast";
-import { useDamagedFileRepair } from "@editor/contexts/DamagedFileRepairContext";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
 import { useIsMobile } from "@editor/hooks/useIsMobile";
 import "@editor/tools/pdfTextEditor/components/EditorTopBar.css";
@@ -165,7 +164,6 @@ const EmbedPdfViewerContent = ({
   onPasswordRequired,
 }: EmbedPdfViewerProps & { onPasswordRequired?: () => void }) => {
   const { t } = useTranslation();
-  const damagedRepair = useDamagedFileRepair();
   const viewerRef = React.useRef<HTMLDivElement>(null);
   const pdfContainerRef = useRef<HTMLDivElement>(null);
   // Read only by the keydown handler; a ref avoids re-rendering on hover.
@@ -2078,8 +2076,6 @@ const EmbedPdfViewerContent = ({
                 onDocumentReady={documentReady}
                 onDocumentLoadFailed={documentFailed}
                 onPasswordRequired={onPasswordRequired}
-                onRepair={previewFile ? undefined : damagedRepair?.repair}
-                repairingFileId={damagedRepair?.repairingFileId}
                 restorePending={restorePending}
                 restoreRequest={restoreRequest}
                 onRestoreEvent={handleRestoreEvent}

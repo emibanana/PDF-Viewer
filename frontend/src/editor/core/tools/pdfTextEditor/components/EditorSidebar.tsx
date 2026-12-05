@@ -14,7 +14,6 @@ import {
 } from "@editor/tools/pdfTextEditor/hooks/useSelectedFontNote";
 import {
   ScanHint,
-  type ScanHintProps,
 } from "@editor/tools/pdfTextEditor/components/ScanHint";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import { useScanFontMatch } from "@editor/tools/pdfTextEditor/hooks/useScanFontMatch";
@@ -30,11 +29,12 @@ import type {
 } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import type {
   GroupingMode,
+  PageSnapshot,
   SelectionState,
   WidthMode,
 } from "@editor/tools/pdfTextEditor/types";
 
-export interface SidebarProps extends Omit<ScanHintProps, "pages"> {
+export interface SidebarProps {
   store: EditorStore;
   state: EditorViewState;
   selection: SelectionState;
@@ -61,11 +61,6 @@ export const EditorSidebar = memo(function EditorSidebar({
   onSetGroupingMode,
   onSetWidthMode,
   onSetShowRulers,
-  onRunOcr,
-  ocrRunning,
-  ocrAvailable,
-  ocrBlockedReason,
-  onRemovePassword,
   initialTab = "selected",
 }: SidebarProps) {
   const { t } = useTranslation();
@@ -146,14 +141,7 @@ export const EditorSidebar = memo(function EditorSidebar({
                 onUngroup={onUngroup}
               />
             ) : (
-              <NothingSelected
-                pages={state.pages}
-                onRunOcr={onRunOcr}
-                ocrRunning={ocrRunning}
-                ocrAvailable={ocrAvailable}
-                ocrBlockedReason={ocrBlockedReason}
-                onRemovePassword={onRemovePassword}
-              />
+              <NothingSelected pages={state.pages} />
             )}
           </Tabs.Panel>
           <Tabs.Panel value="document">
@@ -177,7 +165,7 @@ export const EditorSidebar = memo(function EditorSidebar({
 });
 
 /** What the Selected tab shows before the user has picked anything. */
-function NothingSelected(props: ScanHintProps) {
+function NothingSelected(props: { pages: PageSnapshot[] }) {
   const { t } = useTranslation();
   return (
     <Center p="xl" data-testid="pdf-editor-nothing-selected">

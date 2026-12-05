@@ -34,15 +34,7 @@ import {
   StirlingFileStub,
 } from "@editor/types/fileContext";
 import { FILE_EVENTS } from "@editor/services/errorUtils";
-import {
-  errorCodeOf,
-  reportToolFailure,
-  wasCancelled,
-} from "@editor/services/failureReporting";
-import { stashRetryPayload } from "@editor/services/notificationRetry";
-import { refreshNotificationsNow } from "@editor/hooks/useNotifications";
 import { useResolutionContinuation } from "@editor/hooks/tools/shared/useResolutionContinuation";
-import { useNotificationsAvailable } from "@editor/components/notifications/useNotificationsAvailable";
 import { zipFileService } from "@editor/services/zipFileService";
 import { getFilenameWithoutExtension } from "@editor/utils/fileUtils";
 import {
@@ -52,7 +44,6 @@ import {
 import { createNewStirlingFileStub } from "@editor/types/fileContext";
 import { ToolOperation } from "@editor/types/file";
 import { ensureBackendReady } from "@editor/services/backendReadinessGuard";
-import { notifyToolCompleted } from "@editor/services/toolUsageTracker";
 import { useWillUseCloud } from "@editor/hooks/useWillUseCloud";
 import { useCreditCheck } from "@editor/hooks/useCreditCheck";
 import { useToolRunComplete } from "@editor/hooks/useToolRunComplete";
@@ -144,7 +135,6 @@ export const useToolOperation = <TParams>(
   const { checkCredits } = useCreditCheck(config.operationType, endpointString);
   const willUseCloud = useWillUseCloud(endpointString);
   const continueResolutions = useResolutionContinuation();
-  const notificationsAvailable = useNotificationsAvailable();
   const onToolRunComplete = useToolRunComplete();
 
   // Track last operation for undo functionality
@@ -153,54 +143,6 @@ export const useToolOperation = <TParams>(
     inputStirlingFileStubs: StirlingFileStub[];
     outputFileIds: FileId[];
   } | null>(null);
-
-  /**
-   * Record a failure and keep what a retry needs. Shared with the batch's per-input failures:
-   * one bad file in twenty is still a failure the user has to be told about.
-   */
-  const reportFailure = useCallback(
-    (
-      error: unknown,
-      fileIds: FileId[],
-      runtimeEndpoint: string | undefined,
-      params: TParams,
-    ) => {
-      if (fileIds.length === 0 || wasCancelled(error)) return;
-
-      void reportToolFailure({
-        operation: config.operationType,
-        error,
-        fileIds,
-      }).then(refreshNotificationsNow);
-
-      // Skipped where nothing could use it: a custom processor's request cannot be replayed
-      // generically, and a build with no bell has nothing to read the stash.
-      if (
-        !runtimeEndpoint ||
-        config.toolType === ToolType.custom ||
-        !notificationsAvailable
-      ) {
-        return;
-      }
-      // The request body, not TParams: buildFormData posts what toApiParams returns, and the two
-      // shapes are free to disagree. A tool with no mapper stashes its UI shape and says so, so
-      // the row keeps its plain retry without anything re-running those parameters unattended.
-      const apiParams = config.toApiParams?.(params);
-      void errorCodeOf(error).then((errorCode) =>
-        stashRetryPayload({
-          operation: config.operationType,
-          endpoint: runtimeEndpoint,
-          params: (apiParams ?? params) as Record<string, unknown>,
-          paramsMapped: apiParams !== undefined,
-          fileIds,
-          multiFile: config.toolType === ToolType.multiFile,
-          errorCode,
-          recordedAt: Date.now(),
-        }),
-      );
-    },
-    [config, notificationsAvailable],
-  );
 
   const editsInBrowser = useCallback(
     (endpoint: string | undefined) =>
@@ -402,16 +344,6 @@ export const useToolOperation = <TParams>(
             processedFiles = result.outputFiles;
             successSourceIds = result.successSourceIds;
             unprocessedSourceIds = result.unprocessedSourceIds;
-            // Reported here, not in the catch: this loop only throws when EVERY input failed,
-            // so a batch that lost one file to a bad PDF reaches the success path.
-            for (const failed of result.failedInputs) {
-              reportFailure(
-                failed.error,
-                [failed.fileId],
-                runtimeEndpoint,
-                params,
-              );
-            }
             console.debug("[useToolOperation] Multi-file results", {
               outputFiles: processedFiles.length,
               successSources: result.successSourceIds.length,
@@ -623,12 +555,6 @@ export const useToolOperation = <TParams>(
             selectors,
           );
 
-          // Set by both branches so the usage tracker can move each document's
-          // tool chain from the inputs onto the outputs that replaced them.
-          let producedFileIds: FileId[] = [];
-          // Inputs left in the workbench - failed, or never attempted - keep their chain.
-          let consumedInputIds: FileId[] = [];
-
           if (isVersionOp) {
             // Output is a modified version of the input — link it to the input's version chain.
             // The input is removed from the workbench and replaced in-place by the output.
@@ -676,7 +602,6 @@ export const useToolOperation = <TParams>(
             const toConsumeInputIds = successSourceIds.filter((id) =>
               inputFileIds.includes(id),
             );
-            consumedInputIds = toConsumeInputIds;
             console.debug("[useToolOperation] Consuming files (version)", {
               inputCount: inputFileIds.length,
               toConsume: toConsumeInputIds.length,
@@ -690,7 +615,6 @@ export const useToolOperation = <TParams>(
             // Tell the viewer to follow the replacement file — consumeFiles prepends the new file
             // to the list, so activeFileIndex would point to the wrong file without this.
             if (outputFileIds.length === 1) setActiveFileId(outputFileIds[0]);
-            producedFileIds = outputFileIds;
 
             // Notify on desktop when processing completes
             await notifyPdfProcessingComplete(outputFileIds.length);
@@ -753,7 +677,6 @@ export const useToolOperation = <TParams>(
             const toConsumeInputIds = successSourceIds.filter((id) =>
               inputFileIds.includes(id),
             );
-            consumedInputIds = toConsumeInputIds;
             console.debug("[useToolOperation] Consuming files (independent)", {
               inputCount: inputFileIds.length,
               toConsume: toConsumeInputIds.length,
@@ -764,7 +687,6 @@ export const useToolOperation = <TParams>(
               outputStirlingFiles,
               outputStirlingFileStubs,
             );
-            producedFileIds = outputFileIds;
 
             // Notify on desktop when processing completes
             await notifyPdfProcessingComplete(outputFileIds.length);
@@ -798,16 +720,6 @@ export const useToolOperation = <TParams>(
             });
           }
 
-          // Feeds the recommended-tools ranking and the workflow history. Sent
-          // after the branch so each input document's chain can be carried onto
-          // the outputs that replaced it.
-          notifyToolCompleted({
-            toolId: config.operationType,
-            inputs: inputStirlingFileStubs.filter((stub) =>
-              consumedInputIds.includes(stub.id),
-            ),
-            outputFileIds: producedFileIds,
-          });
           onToolRunComplete();
         }
       } catch (error) {
@@ -829,14 +741,6 @@ export const useToolOperation = <TParams>(
         } catch (_e) {
           void _e;
         }
-
-        // The whole run failed, so every input is a casualty.
-        reportFailure(
-          error,
-          validFiles.map((file) => file.fileId),
-          runtimeEndpoint,
-          params,
-        );
 
         const errorMessage =
           config.getErrorMessage?.(error) || extractErrorMessage(error);
@@ -867,9 +771,7 @@ export const useToolOperation = <TParams>(
       willUseCloud,
       checkCredits,
       continueResolutions,
-      notificationsAvailable,
       onToolRunComplete,
-      reportFailure,
       getCompatibleFiles,
     ],
   );

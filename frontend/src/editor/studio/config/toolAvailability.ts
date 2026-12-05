@@ -9,7 +9,7 @@
  * To finish a port, delete the id from here and mark it done in the roadmap.
  */
 
-export const PORT_PLANNED_TOOL_IDS: readonly string[] = ["showJS", "editTableOfContents", "addAttachments"];
+export const PORT_PLANNED_TOOL_IDS: readonly string[] = [];
 
 export const HIDDEN_TOOL_IDS: ReadonlySet<string> = new Set([...PORT_PLANNED_TOOL_IDS]);
 

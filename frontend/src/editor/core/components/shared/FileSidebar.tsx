@@ -61,7 +61,6 @@ import { usePolicyFileBadges } from "@editor/hooks/usePolicyFileBadges";
 import { useCoalescedCallback } from "@editor/hooks/useCoalescedCallback";
 import { useToolEligibleFileIds } from "@editor/contexts/ToolFileEligibilityContext";
 import { useWorkbenchFileDrop } from "@editor/components/layout/useWorkbenchFileDrop";
-import { useDamagedFileRepair } from "@editor/contexts/DamagedFileRepairContext";
 import "@editor/components/shared/FileSidebar.css";
 
 // Shared with the processor sidebar via tokens, so the two cannot drift.
@@ -248,7 +247,6 @@ function LibraryHeader({
           <CreatePdfMenuItems items={createPdf.items} />
         </Menu.Dropdown>
       </Menu>
-      {createPdf.dialogs}
     </div>
   );
 }
@@ -517,7 +515,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
 
     const { state } = useFileState();
     const { actions: fileActions } = useFileActions();
-    const damagedRepair = useDamagedFileRepair();
     const { actions: navActions } = useNavigationActions();
     const { workbench: currentWorkbench } = useNavigationState();
     const policyFileBadges = usePolicyFileBadges();
@@ -970,7 +967,6 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
           onEyeClick={handleEyeClick}
           dataUnavailable={dataUnavailable}
           isDamaged={isDamaged}
-          onRepair={damagedRepair?.repair}
           policies={policyFileBadges.get(stub.id) ?? NO_POLICIES}
           onDelete={handleSidebarDelete}
           onDownload={handleDownload}

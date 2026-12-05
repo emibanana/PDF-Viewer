@@ -47,7 +47,6 @@ no = "No"
 noFileSelected = "No file loaded. Please upload one."
 noFilesToUndo = "Cannot undo: no files were processed in the last operation"
 noOperationToUndo = "No operation to undo"
-nothingToUndo = "Nothing to undo"
 noValidFiles = "No valid files to process"
 oops = "Oops!"
 openInNewWindow = "Open in new window"
@@ -149,26 +148,6 @@ tags = "paginate,label,organize,index"
 
 [addAttachments]
 tags = "embed,attach,include,attachments,attach files,embed files,include files,add files,file attachment,associated files,supplementary files"
-
-[addAttachments.error]
-failed = "An error occurred while adding attachments to the PDF."
-
-[AddAttachmentsRequest]
-attachments = "Select Attachments"
-info = "View, add, extract, rename, or delete embedded PDF attachments. Changes are staged cleanly and saved to your document in one pass."
-submit = "Add Attachments"
-
-[AddAttachmentsRequest.error]
-failed = "Add attachments operation failed"
-
-[AddAttachmentsRequest.results]
-title = "Attachment Results"
-
-[AddAttachmentsRequest.tooltip.description]
-title = "What it does"
-
-[AddAttachmentsRequest.tooltip.header]
-title = "About Manage Attachments"
 
 [addImage]
 applySignatures = "Apply Images"
@@ -1904,28 +1883,8 @@ retry = "Try again"
 upToDate = "You have the latest version."
 
 [attachments]
-addAttachments = "Add attachments..."
-convertToPdfA3b = "Convert to PDF/A-3b"
-convertToPdfA3bTooltip = "PDF/A-3b is an archival format ensuring long-term preservation. It allows embedding arbitrary file formats as attachments. Conversion requires Ghostscript and may take longer for large files."
-convertToPdfA3bTooltipHeader = "About PDF/A-3b Conversion"
-convertToPdfA3bTooltipTitle = "What it does"
-discardChanges = "Discard"
-downloadSingle = "Download attachment"
-duplicateName = "An attachment named '{{name}}' already exists."
-extractAll = "Extract all"
-filterPlaceholder = "Filter attachments..."
-noAttachments = "No attachments inside this PDF yet. Drop files below or click to browse."
-remove = "Remove attachment"
-rename = "Rename attachment"
-restore = "Undo delete"
-saveChanges = "Save Changes ({{count}})"
 tags = "attachments,add,remove,embed,file,extract,manage"
 title = "Manage Attachments"
-
-[attachments.badges]
-deleted = "DELETED"
-renamed = "RENAMED"
-staged = "STAGED"
 
 [auto-rename]
 tags = "auto-detect,header-based,organize,relabel"
@@ -2517,62 +2476,28 @@ title = "Compress"
 tags = "squish,small,tiny"
 
 [convert]
-cbrToPdf = "CBR → PDF"
-cbzToPdf = "CBZ → PDF"
 color = "Color"
 colorType = "Color Type"
 dpi = "DPI"
-ebookToPdf = "eBook → PDF"
 emailOptions = "Email to PDF Options"
-emlToPdf = "Email → PDF"
-errorConversion = "An error occurred while converting the file."
-fileToPdf = "Office/Document → PDF"
 imageOptions = "Image Options"
 output = "Output"
 outputFormat = "Output Format"
 pdfaDigitalSignatureWarning = "The PDF contains a digital signature. This will be removed in the next step."
 pdfaNote = "PDF/A-1b is more compatible, PDF/A-2b supports more features, PDF/A-3b supports embedded files."
 pdfaOptions = "PDF/A Options"
-pdfToCbr = "PDF → CBR"
-pdfToCbz = "PDF → CBZ"
-pdfToEpub = "PDF → EPUB"
 single = "Single"
-svgToPdf = "SVG → PDF"
 tags = "transform,change,convert,PDF to Word,PDF to Excel,PDF to image,Word to PDF,Excel to PDF,PowerPoint to PDF,HTML to PDF,export,import,file conversion,format change,save as"
 title = "Convert"
-
-[convert.formatGroups]
-archive = "Archive"
-document = "Document"
-ebook = "eBook"
-email = "Email"
-file = "File"
-image = "Image"
-multipleFiles = "Multiple Files"
-presentation = "Presentation"
-spreadsheet = "Spreadsheet"
-text = "Text"
-web = "Web"
-
-[convert.formatOptions]
-any = "Any"
-images = "Images"
-msgOutlook = "MSG (Outlook)"
 
 [createPdf]
 blank = "Blank page"
 blankDesc = "Start writing on an empty page"
 button = "Create PDF"
-convertFailed = "This file couldn't be converted to PDF."
-convertFailedTitle = "Couldn't convert {{name}}"
-converting = "Converting..."
 creating = "Creating..."
 failed = "Couldn't create the PDF"
 newPdf = "Create new PDF"
 openFailed = "The new PDF couldn't be opened."
-source = "From another file"
-sourceDesc = "Convert Word, Excel, images and more"
-sourceFilter = "Documents and images"
 
 [createPortfolio]
 title = "Portfolio Results"
@@ -2635,9 +2560,6 @@ title = "How to Crop PDFs"
 [damagedPdf]
 description = "This PDF is damaged and can't be opened."
 label = "Damaged"
-repair = "Repair"
-repaired = "Repaired {{name}}"
-repairFailed = "Couldn't repair {{name}}"
 
 [database]
 title = "Database Import/Export"
@@ -2656,92 +2578,6 @@ tags = "automation,folder,scanning,watch folder,hot folder,automatic processing,
 
 [devSsoGuide]
 tags = "SSO,single sign-on,authentication,SAML,OAuth,OIDC,login,enterprise,identity provider,IdP"
-
-[editTableOfContents]
-submit = "Apply table of contents"
-tags = "bookmarks,contents,edit,table of contents,TOC,outline,navigation,chapters,sections,add bookmarks,edit bookmarks,PDF outline"
-workbenchLabel = "Outline workspace"
-
-[editTableOfContents.actions]
-clipboardUnavailable = "Clipboard access is not available in this browser."
-export = "Export bookmarks"
-exportClipboard = "Copy JSON to clipboard"
-exportJson = "Download JSON"
-importClipboard = "Paste JSON from clipboard"
-importJson = "Import JSON"
-loadFromPdf = "Load from selected PDF"
-noFile = "Select a PDF to extract existing bookmarks."
-selectedFile = "Loaded from {{file}}"
-source = "Load bookmarks"
-
-[editTableOfContents.editor]
-addTopLevel = "Add top-level bookmark"
-childBadge = "Child"
-confirmRemove = "Remove this bookmark and all of its children?"
-defaultChildTitle = "Child bookmark"
-defaultSiblingTitle = "New bookmark"
-defaultTitle = "New bookmark"
-description = "Add, nest, and reorder bookmarks to craft your PDF outline."
-heading = "Bookmark editor"
-pagePreview = "Page {{page}}"
-untitled = "Untitled bookmark"
-
-[editTableOfContents.editor.actions]
-addChild = "Add child bookmark"
-addSibling = "Add sibling bookmark"
-remove = "Remove bookmark"
-toggle = "Toggle children"
-
-[editTableOfContents.editor.empty]
-action = "Add first bookmark"
-description = "Import existing bookmarks or start by adding your first entry."
-title = "No bookmarks yet"
-
-[editTableOfContents.editor.field]
-page = "Target page number"
-title = "Bookmark title"
-
-[editTableOfContents.error]
-failed = "Failed to update the table of contents"
-
-[editTableOfContents.info]
-line1 = "Each bookmark needs a descriptive title and the page it should open."
-line2 = "Use child bookmarks to build a hierarchy for chapters, sections, or subsections."
-line3 = "Import bookmarks from the selected PDF or from a JSON file to save time."
-
-[editTableOfContents.messages]
-copied = "Copied to clipboard"
-copiedBody = "Bookmark JSON copied successfully."
-copyFailed = "Copy failed"
-exported = "JSON download ready"
-imported = "Bookmarks imported"
-importedBody = "Your JSON outline replaced the current editor contents."
-importedClipboard = "Clipboard data replaced the current bookmark list."
-invalidJson = "Invalid JSON structure"
-invalidJsonBody = "Please provide a valid bookmark JSON file and try again."
-loadedBody = "Existing bookmarks from the PDF were loaded into the editor."
-loadedTitle = "Bookmarks extracted"
-loadFailed = "Unable to extract bookmarks from the selected PDF."
-noBookmarks = "No bookmarks were found in the selected PDF."
-
-[editTableOfContents.results]
-subtitle = "Download the processed file or undo the operation below."
-title = "Updated PDF with bookmarks"
-
-[editTableOfContents.settings]
-replaceExisting = "Replace existing bookmarks (uncheck to append)"
-replaceExistingHint = "When disabled, the new outline is appended after the current bookmarks."
-title = "Bookmarks & outline"
-
-[editTableOfContents.workbench]
-changeFile = "Change PDF"
-filePrompt = "Select a PDF from your library or upload a new one to begin."
-selectFile = "Select PDF"
-subtitle = "Import bookmarks, build hierarchies, and apply the outline without cramped side panels."
-
-[editTableOfContents.workbench.empty]
-description = "Select the Edit Table of Contents tool to load its workspace."
-title = "Open the tool to start editing"
 
 [encryptedPdfUnlock]
 actionIgnored = "{{action}} restriction ignored"
@@ -3299,7 +3135,6 @@ multimedia = "Multimedia"
 title = "You're using PDF Viewer as a guest!"
 
 [home.addAttachments]
-desc = "View, add, extract, rename, or delete embedded PDF attachments"
 tags = "embed,attach,include,attachments,attach files,embed files,include files,add files,file attachment,associated files,supplementary files,extract,manage"
 title = "Manage Attachments"
 
@@ -3423,11 +3258,6 @@ title = "Automated Folder Scanning"
 [home.devSsoGuide]
 tags = "SSO,single sign-on,authentication,SAML,OAuth,OIDC,login,enterprise,identity provider,IdP"
 title = "SSO Guide"
-
-[home.editTableOfContents]
-desc = "Add or edit bookmarks and table of contents in PDF documents"
-tags = "bookmarks,contents,edit,table of contents,TOC,outline,navigation,chapters,sections,add bookmarks,edit bookmarks,PDF outline"
-title = "Edit Table of Contents"
 
 [home.extractImages]
 tags = "pull,save,export,extract images,get images,save images,export images,extract photos,extract pictures,pull images,download images,rip images,extract graphics,save photos"
@@ -3572,11 +3402,6 @@ title = "Detect & Split Scanned Photos"
 [home.sharedSign]
 title = "Shared Signing"
 
-[home.showJS]
-desc = "Searches and displays any JS injected into a PDF"
-tags = "javascript,code,script,show javascript,show JS,find javascript,detect javascript,view javascript,embedded scripts,malware,security,inspect,debug"
-title = "Show Javascript"
-
 [home.sign]
 desc = "Adds signature to PDF by drawing, text or image"
 tags = "signature,autograph,e-sign,electronic signature,digital signature,sign document,approval,signoff,authorize,endorse,ink signature,handwriting"
@@ -3620,12 +3445,10 @@ tags = "stamp,mark,overlay,watermark,branding,logo,confidential,draft,copyright,
 title = "Add Watermark"
 
 [HTMLToPDF]
-header = "HTML To PDF"
 tags = "markup,web-content,transformation,convert"
 title = "HTML To PDF"
 
 [imageToPDF]
-header = "Image to PDF"
 title = "Image to PDF"
 
 [imageToPdf]
@@ -3650,7 +3473,6 @@ title = "3rd Party Licenses"
 title = "Sign in"
 
 [MarkdownToPDF]
-header = "Markdown To PDF"
 tags = "markup,web-content,transformation,convert,md"
 title = "Markdown To PDF"
 
@@ -3976,26 +3798,7 @@ tags = "Multi Tool,Multi operation,UI,click drag,front end,client side,interacti
 title = "PDF Multi Tool"
 
 [notifications]
-empty = "You're all caught up."
-inSmartFolder = "This document is in a smart folder, so it is handled on the server rather than here."
-inSmartFolderNamed = "{{name}} is in a smart folder, so it is handled on the server rather than here."
-noDocumentLinked = "This failure is not linked to a specific document, so it cannot be opened or retried here."
-notOnThisDevice = "This document is not on this device, so it cannot be opened or retried here."
-occurrences = "{{count}} times"
-open = "Notifications"
 title = "Notifications"
-unread = "Unread"
-
-[notifications.action]
-copiedLog = "Copied"
-copyLog = "Copy log"
-failed = "That did not work. Try again in a moment."
-more = "More options"
-unavailable = "Not available for this notification."
-
-[notifications.section]
-earlier = "Earlier"
-new = "New"
 
 [oauthConsent]
 title = "Authorize access"
@@ -4003,9 +3806,6 @@ title = "Authorize access"
 [ocr]
 tags = "recognition,text,image,scan,read,identify,detection,editable"
 title = "OCR / Scan Cleanup"
-
-[ocr.error]
-failed = "OCR operation failed"
 
 [onboarding]
 allTools = "This is the <strong>Tools</strong> panel, where you can browse and select from all available PDF tools."
@@ -4357,19 +4157,12 @@ mixed = "{{count}} objects"
 multiGeometry = "Select a single object to edit its position and size."
 nothingSelected = "Nothing selected"
 nothingSelectedHint = "Click any text, image or shape on the page to edit it here."
-ocrDocumentChanged = "The document changed while OCR was running. Run OCR again to include your latest changes."
-ocrInvalidResult = "OCR did not return a PDF. Please try again."
-ocrNoLanguages = "No OCR languages are installed on the server."
-ocrProtected = "OCR cannot yet preserve this PDF's protection. The protected original remains available for viewing."
-ocrRunning = "Recognizing text..."
-ocrUnavailable = "OCR is unavailable on this server."
 oneImage = "Image"
 oneShape = "Shape"
 oneText = "Text"
 outlinedTextHint_one = "This page's text is drawn as shapes, so there is no text to edit. Run OCR first to make it editable."
 outlinedTextHint_other = "{{count}} pages have their text drawn as shapes, so there is no text to edit. Run OCR first to make it editable."
 pages = "Pages"
-runOcr = "Run OCR"
 scanHint_one = "This page is a scanned image with no text to edit. Run OCR first to make its text editable."
 scanHint_other = "{{count}} pages are scanned images with no text to edit. Run OCR first to make their text editable."
 scannedText = "Scanned text · changed words are covered and redrawn in a matching font."
@@ -4747,11 +4540,9 @@ save = "Save"
 saveTooltip = "Save to your workspace ({{shortcut}})"
 
 [PDFToCSV]
-header = "PDF to CSV"
 title = "PDF to CSV"
 
 [PDFToHTML]
-header = "PDF to HTML"
 tags = "web content,browser friendly"
 title = "PDF to HTML"
 
@@ -4760,17 +4551,14 @@ tags = "conversion,img,jpg,picture,photo"
 title = "PDF to Image"
 
 [PDFToMarkdown]
-header = "PDF To Markdown"
 tags = "markup,web-content,transformation,convert,md"
 title = "PDF To Markdown"
 
 [pdfToPDFA]
-header = "PDF To PDF/A"
 tags = "archive,long-term,standard,conversion,storage,preservation"
 title = "PDF To PDF/A"
 
 [pdfToPDFUA]
-header = "PDF To PDF/UA"
 tags = "accessibility,accessible,tagged,screen reader,wcag,eaa,section 508,conversion"
 title = "PDF To PDF/UA"
 
@@ -4779,7 +4567,6 @@ tags = "print,standard,conversion,production,prepress,archive"
 title = "PDF To PDF/X"
 
 [PDFToPresentation]
-header = "PDF to Presentation"
 tags = "slides,show,office,microsoft"
 title = "PDF to Presentation"
 
@@ -4791,22 +4578,18 @@ tags = "combine,merge,single,single page,one page,merge to single,combine all,st
 title = "PDF To Single Page"
 
 [PDFToText]
-header = "PDF to RTF (Text)"
 tags = "richformat,richtextformat,rich text format"
 title = "PDF to RTF (Text)"
 
 [PDFToWord]
-header = "PDF to Word"
 tags = "doc,docx,odt,word,transformation,format,conversion,office,microsoft,docfile"
 title = "PDF to Word"
 
 [PDFToXLSX]
-header = "PDF to Excel"
 tags = "spreadsheet,excel,xlsx,table,extract,convert"
 title = "PDF to Excel (XLSX)"
 
 [PDFToXML]
-header = "PDF to XML"
 tags = "data-extraction,structured-content,interop,transformation,convert"
 title = "PDF to XML"
 
@@ -4867,30 +4650,8 @@ recent = "Recent"
 retract = "Hide panel"
 
 [redact]
-submit = "Redact"
 tags = "Redact,Hide,black out,black,marker,hidden,auto redact,manual redact"
 title = "Redact"
-
-[redact.auto]
-caseSensitiveLabel = "Case Sensitive Matching"
-colorLabel = "Box Color"
-convertPDFToImageLabel = "Convert PDF to PDF-Image"
-customPaddingLabel = "Custom Extra Padding"
-useRegexLabel = "Use Regex"
-wholeWordSearchLabel = "Whole Word Search"
-
-[redact.auto.settings]
-advancedTitle = "Advanced"
-title = "Redaction Settings"
-
-[redact.auto.wordsToRedact]
-add = "Add"
-examples = "Examples: Confidential, Top-Secret"
-placeholder = "Enter a word"
-title = "Words to Redact"
-
-[redact.error]
-failed = "An error occurred while redacting the PDF."
 
 [redact.manual]
 apply = "Apply"
@@ -4898,40 +4659,7 @@ applyWarning = "⚠️ Permanent application, cannot be undone and the data unde
 colorLabel = "Redaction Color"
 controlsTitle = "Manual Redaction Controls"
 instructions = "Select text or draw areas on the PDF to mark content for redaction."
-notImplemented = "Manual redaction interface will be available here when implemented."
 title = "Redaction Tools"
-
-[redact.modeSelector]
-automatic = "Automatic"
-automaticDisabledTooltip = "Select files in the file manager to redact multiple files at once"
-manual = "Manual"
-mode = "Mode"
-title = "Redaction Method"
-
-[redact.tooltip.advanced.caseSensitive]
-text = "Only match text in the same case. 'Secret' won't match 'SECRET' when enabled, and [A-Z] in a regex only matches capitals."
-title = "Case Sensitive Matching"
-
-[redact.tooltip.advanced.color]
-text = "Customize the appearance of redaction boxes. Black is standard, but you can choose any color. Padding adds extra space around the found text."
-title = "Box Color & Padding"
-
-[redact.tooltip.advanced.convert]
-text = "Converts the PDF to an image-based PDF after redaction. This ensures text behind redaction boxes is completely removed and unrecoverable."
-title = "Convert to PDF-Image"
-
-[redact.tooltip.advanced.header]
-title = "Advanced Redaction Settings"
-
-[redact.tooltip.advanced.regex]
-bullet1 = "Example: \\d{4}-\\d{2}-\\d{2} to match any dates in YYYY-MM-DD format"
-bullet2 = "Use with caution - test thoroughly"
-text = "Enable regular expressions for advanced pattern matching. Useful for finding phone numbers, emails, or complex patterns."
-title = "Use Regex"
-
-[redact.tooltip.advanced.wholeWord]
-text = "Only match complete words, not partial matches. 'John' won't match 'Johnson' when enabled."
-title = "Whole Word Search"
 
 [redact.tooltip.manual.apply]
 bullet1 = "Mark as many areas as needed before applying"
@@ -4950,33 +4678,6 @@ title = "Mark Area Tool"
 [redact.tooltip.manual.markText]
 text = "Select text directly on the PDF to mark it for redaction. Click and drag to highlight specific text that you want to redact."
 title = "Mark Text Tool"
-
-[redact.tooltip.mode.automatic]
-text = "Automatically finds and redacts specified text throughout the document. Perfect for removing consistent sensitive information like names, addresses, or confidential markers."
-title = "Automatic Redaction"
-
-[redact.tooltip.mode.header]
-title = "Redaction Method"
-
-[redact.tooltip.mode.manual]
-text = "Click and drag to manually select specific areas to redact. Gives you precise control over what gets redacted. (Coming soon)"
-title = "Manual Redaction"
-
-[redact.tooltip.words]
-bullet1 = "Add one word at a time"
-bullet2 = "Press Enter or click 'Add Another' to add"
-bullet3 = "Click × to remove words"
-
-[redact.tooltip.words.description]
-text = "Enter words or phrases to find and redact in your document. Each word will be searched for separately."
-title = "Text Matching"
-
-[redact.tooltip.words.examples]
-text = "Typical words to redact include: bank details, email addresses, or specific names."
-title = "Common Examples"
-
-[redact.tooltip.words.header]
-title = "Words to Redact"
 
 [releases]
 title = "Release Notes"
@@ -5091,9 +4792,6 @@ title = "Settings"
 [repair]
 tags = "fix,restore,correction,recover"
 title = "Repair"
-
-[repair.error]
-failed = "An error occurred while repairing the PDF."
 
 [replace-color]
 title = "Replace-Invert-Color"
@@ -5584,17 +5282,6 @@ requiresEnterprise = "Requires Enterprise license"
 people = "People"
 teams = "Teams"
 title = "Workspace"
-
-[showJS]
-done = "JavaScript extracted"
-processing = "Extracting JavaScript..."
-results = "Result"
-submit = "Show"
-tags = "JS"
-title = "Show Javascript"
-
-[showJS.view]
-title = "Extracted JavaScript"
 
 [sign]
 activate = "Activate Signature Placement"
@@ -6300,7 +5987,6 @@ zoomLevel = "Zoom level"
 zoomOut = "Zoom Out"
 
 [viewer.attachments]
-addAttachment = "Add attachment"
 close = "Close attachments"
 closeSidebar = "Close attachments sidebar"
 download = "Save attachment"
@@ -6328,7 +6014,6 @@ loadFailed = "Failed to load bookmarks"
 loading = "Loading bookmarks..."
 noDocument = "Open a PDF to view its bookmarks."
 noSearchResults = "No bookmarks match your search"
-openEditor = "Need to reorder or nest? Open the Bookmark Editor"
 pageLabel = "Page"
 pageNumber = "Page {{page}}"
 saveFailed = "Failed to save bookmark"
@@ -6428,7 +6113,6 @@ sortedBy = "Sorted by: {{column}}"
 textStats = "{{lines}} lines · {{size}}"
 
 [viewer.portfolio]
-addFile = "Add file"
 count_one = "{{count}} file in this portfolio"
 count_other = "{{count}} files in this portfolio"
 import = "Import into PDF Viewer"

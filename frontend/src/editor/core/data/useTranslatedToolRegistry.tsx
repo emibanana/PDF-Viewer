@@ -23,12 +23,9 @@ import { addPasswordOperationConfig } from "@editor/hooks/tools/addPassword/useA
 import { removePasswordOperationConfig } from "@editor/hooks/tools/removePassword/useRemovePasswordOperation";
 import { sanitizeOperationConfig } from "@editor/hooks/tools/sanitize/useSanitizeOperation";
 import { addWatermarkOperationConfig } from "@editor/hooks/tools/addWatermark/useAddWatermarkOperation";
-import { addAttachmentsOperationConfig } from "@editor/hooks/tools/addAttachments/useAddAttachmentsOperation";
 import { changePermissionsOperationConfig } from "@editor/hooks/tools/changePermissions/useChangePermissionsOperation";
 import { mergeOperationConfig } from "@editor/hooks/tools/merge/useMergeOperation";
-import { editTableOfContentsOperationConfig } from "@editor/hooks/tools/editTableOfContents/useEditTableOfContentsOperation";
 import { flattenOperationConfig } from "@editor/hooks/tools/flatten/useFlattenOperation";
-import { redactOperationConfig } from "@editor/hooks/tools/redact/useRedactOperation";
 import { rotateOperationConfig } from "@editor/hooks/tools/rotate/useRotateOperation";
 import { changeMetadataOperationConfig } from "@editor/hooks/tools/changeMetadata/useChangeMetadataOperation";
 import { signOperationConfig } from "@editor/hooks/tools/sign/useSignOperation";
@@ -355,23 +352,6 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
         ),
         synonyms: getSynonyms(t, "changeMetadata"),
       },
-      editTableOfContents: {
-        icon: <Icon name="table-of-contents" size="1.5rem" />,
-        name: t("home.editTableOfContents.title", "Edit Table of Contents"),
-        component: lazy(() => import("@editor/tools/EditTableOfContents")),
-        description: t(
-          "home.editTableOfContents.desc",
-          "Add or edit bookmarks and table of contents in PDF documents",
-        ),
-        categoryId: ToolCategoryId.STANDARD_TOOLS,
-        subcategoryId: SubcategoryId.DOCUMENT_REVIEW,
-        maxFiles: 1,
-        endpoints: ["edit-table-of-contents"],
-        operationConfig: asRegistryConfig(editTableOfContentsOperationConfig),
-        automationSettings: null,
-        supportsAutomate: false,
-        synonyms: getSynonyms(t, "editTableOfContents"),
-      },
       // Page Formatting
 
       crop: {
@@ -458,30 +438,6 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
         endpoints: ["add-page-numbers"],
         operationConfig: asRegistryConfig(addPageNumbersOperationConfig),
         synonyms: getSynonyms(t, "addPageNumbers"),
-      },
-      addAttachments: {
-        icon: <Icon name="paperclip" size="1.5rem" />,
-        name: t("home.addAttachments.title", "Manage Attachments"),
-        component: lazy(() => import("@editor/tools/AddAttachments")),
-        description: t(
-          "home.addAttachments.desc",
-          "View, add, extract, rename, or delete embedded PDF attachments",
-        ),
-        categoryId: ToolCategoryId.STANDARD_TOOLS,
-        subcategoryId: SubcategoryId.PAGE_FORMATTING,
-        synonyms: getSynonyms(t, "addAttachments"),
-        maxFiles: 1,
-        endpoints: [
-          "add-attachments",
-          "batch-process-attachments",
-          "list-attachments",
-          "extract-single-attachment",
-        ],
-        operationConfig: asRegistryConfig(addAttachmentsOperationConfig),
-        automationSettings: lazySettings(
-          () =>
-            import("@editor/components/tools/addAttachments/AddAttachmentsSettings"),
-        ),
       },
 
       // Extraction
@@ -586,25 +542,6 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
         synonyms: getSynonyms(t, "adjustContrast"),
       },
 
-      // Developer Tools
-
-      showJS: {
-        icon: <Icon name="braces" size="1.5rem" />,
-        name: t("home.showJS.title", "Show JavaScript"),
-        component: lazy(() => import("@editor/tools/ShowJS")),
-        description: t(
-          "home.showJS.desc",
-          "Extract and display JavaScript code from PDF documents",
-        ),
-        categoryId: ToolCategoryId.ADVANCED_TOOLS,
-        subcategoryId: SubcategoryId.DEVELOPER_TOOLS,
-        maxFiles: 1,
-        endpoints: ["show-javascript"],
-        synonyms: getSynonyms(t, "showJS"),
-        supportsAutomate: false,
-        automationSettings: null,
-      },
-
       // Recommended Tools
       compare: {
         icon: <Icon name="image-compare" size="1.5rem" />,
@@ -635,12 +572,8 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
         categoryId: ToolCategoryId.RECOMMENDED_TOOLS,
         subcategoryId: SubcategoryId.GENERAL,
         maxFiles: -1,
-        endpoints: ["auto-redact"],
-        operationConfig: asRegistryConfig(redactOperationConfig),
-        automationSettings: lazySettings(
-          () =>
-            import("@editor/components/tools/redact/RedactSingleStepSettings"),
-        ),
+        automationSettings: null,
+        supportsAutomate: false,
         synonyms: getSynonyms(t, "redact"),
       },
     };

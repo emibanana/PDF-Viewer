@@ -38,9 +38,8 @@ import OverflowToolbar, {
 } from "@editor/components/shared/workbenchBar/OverflowToolbar";
 import { renderWithTooltip } from "@editor/components/shared/workbenchBar/workbenchBarTooltip";
 import { WorkbenchBarActionsProps } from "@editor/components/shared/workbenchBar/types";
-import { useIsMobile, useIsPhone } from "@editor/hooks/useIsMobile";
+import { useIsMobile } from "@editor/hooks/useIsMobile";
 import "@editor/components/shared/WorkbenchBar.css";
-import { NotificationBell } from "@editor/components/notifications/NotificationBell";
 import { useWorkbenchSave } from "@editor/hooks/useWorkbenchSave";
 import { useCloseViewerDocument } from "@editor/components/viewer/useCloseViewerDocument";
 
@@ -71,7 +70,6 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   const viewerContext = React.useContext(ViewerContext);
   const isMobile = useIsMobile();
   // Below this width the rail, and the bell it carries, is hidden.
-  const isPhone = useIsPhone();
   const [mobileToolsExpanded, setMobileToolsExpanded] = useState(false);
   const [compactGlobals, setCompactGlobals] = useState(false);
 
@@ -439,13 +437,6 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
         <div className="workbench-bar-row-end">
           {rowEndButtons.map(renderRowButton)}
         </div>
-      )}
-      {isPhone && (
-        <>
-          {/* Last in the globals, so it is the rightmost control. */}
-          <div className="workbench-bar-divider workbench-bar-globals-sep" />
-          <NotificationBell />
-        </>
       )}
     </div>
   );

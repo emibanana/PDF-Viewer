@@ -11,7 +11,6 @@ import {
 import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useViewer } from "@editor/contexts/ViewerContext";
-import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { useFileContext } from "@editor/contexts/FileContext";
 import { isStirlingFile } from "@editor/types/fileContext";
 import { createStirlingFilesAndStubs } from "@editor/services/fileStubHelpers";
@@ -106,7 +105,6 @@ export const BookmarkSidebar = ({
     toggleBookmarkSidebar,
   } = useViewer();
   const { t } = useTranslation();
-  const { handleToolSelectForced, readerMode } = useToolWorkflow();
   const { selectors, actions: fileActions } = useFileContext();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [searchTerm, setSearchTerm] = useState("");
@@ -330,27 +328,17 @@ export const BookmarkSidebar = ({
     setNewBookmarkTitle("");
   }, []);
 
-  // Fallback: open the full Edit Table of Contents tool when inline add is
-  // not viable (e.g. the active file is a preview / unmanaged file we
-  // cannot consume + replace via FileContext).
-  //
-  // Reading has no tool panel to open it in, and taking the reader to the editor
-  // to add a bookmark is the jump this surface exists to avoid: there the inline
-  // form is the whole offer, and the cases it cannot serve say so instead.
-  const canFallbackToTool = !readerMode;
+  // Inline add needs a managed file; a preview or unmanaged file cannot be consumed and replaced
+  // through FileContext, so the form says so instead.
   const handleFallbackToTool = useCallback(() => {
-    if (readerMode) {
-      setAddBookmarkError(
-        t(
-          "viewer.bookmarks.editorOnly",
-          "This document's bookmarks can only be edited in the editor.",
-        ),
-      );
-      setIsAddingBookmark(false);
-      return;
-    }
-    handleToolSelectForced("editTableOfContents");
-  }, [handleToolSelectForced, readerMode, t]);
+    setAddBookmarkError(
+      t(
+        "viewer.bookmarks.editorOnly",
+        "This document's bookmarks can only be edited in the editor.",
+      ),
+    );
+    setIsAddingBookmark(false);
+  }, [t]);
 
   const handleSubmitAddBookmark = useCallback(async () => {
     const title = newBookmarkTitle.trim();
@@ -889,48 +877,6 @@ export const BookmarkSidebar = ({
             )}
           </Text>
         </div>
-      )}
-      {bookmarkSupport && documentCacheKey && canFallbackToTool && (
-        <Box
-          px="sm"
-          py="xs"
-          mt="sm"
-          style={{
-            borderTop: "1px solid var(--c-border-subtle)",
-            backgroundColor: "var(--c-bg-raised)",
-            flexShrink: 0,
-          }}
-        >
-          <Button
-            variant="tertiary"
-            hover={false}
-            type="button"
-            onClick={handleFallbackToTool}
-            fullWidth
-            style={{ width: "100%" }}
-          >
-            <Group gap="xs" justify="center" wrap="nowrap">
-              <Icon
-                name="bookmark-plus"
-                size="0.95rem"
-                style={{ color: "var(--c-accent-text)" }}
-              />
-              <Text
-                size="xs"
-                ta="center"
-                style={{
-                  color: "var(--c-accent-text)",
-                  textDecoration: "underline",
-                }}
-              >
-                {t(
-                  "viewer.bookmarks.openEditor",
-                  "Need to reorder or nest? Open the Bookmark Editor",
-                )}
-              </Text>
-            </Group>
-          </Button>
-        </Box>
       )}
     </SidebarBase>
   );

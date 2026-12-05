@@ -131,9 +131,8 @@ export interface FileItemProps {
   /** The stored bytes are gone (WebKit lost the blob's backing store). The row
    *  says so instead of pretending the file can open. */
   dataUnavailable?: boolean;
-  /** The PDF could not be parsed; the row offers Repair instead. */
+  /** The PDF could not be parsed. */
   isDamaged?: boolean;
-  onRepair?: (fileId: FileId) => void;
 }
 
 /** One kebab row. `disabledReason`, when set, greys the row out and says why. */
@@ -191,7 +190,6 @@ export const FileItem = React.memo(function FileItem({
   isToolSkipped = false,
   dataUnavailable,
   isDamaged = false,
-  onRepair,
   thumbnailUrl,
   isEncrypted,
   onClick,
@@ -429,18 +427,6 @@ export const FileItem = React.memo(function FileItem({
               >
                 {viewerLabel}
               </FileMenuItem>
-
-              {isDamaged && onRepair && (
-                <FileMenuItem
-                  disabledReason={blockedReason(
-                    t("damagedPdf.repair", "Repair"),
-                  )}
-                  icon={<Icon name="wrench" size={16} />}
-                  onClick={() => onRepair(fileId)}
-                >
-                  {t("damagedPdf.repair", "Repair")}
-                </FileMenuItem>
-              )}
 
               {onOpenInNewWindow && (
                 <FileMenuItem

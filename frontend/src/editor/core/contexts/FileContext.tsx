@@ -87,15 +87,13 @@ import {
 import { alert } from "@editor/components/toast";
 import { hasPdfPermissionOverride } from "@editor/services/pdfPermissions";
 
-import { reportFilesRemoved } from "@editor/services/failureReporting";
 import {
   addPendingUnlocks,
   setPendingUnlocks,
 } from "@editor/services/pendingUnlocks";
 import { handlePasswordError } from "@editor/utils/toolErrorHandler";
 import { SignedPdfEditsBlockedError } from "@editor/services/pdfSessionUnlock";
-import apiClient from "@editor/services/apiClient";
-import { buildRemovePasswordFormData } from "@editor/hooks/tools/removePassword/buildRemovePasswordFormData";
+import { decryptPdf } from "@editor/services/decryptPdf";
 import { combineAbortSignals } from "@editor/utils/combineAbortSignals";
 
 // Inner provider component that has access to IndexedDB
@@ -905,22 +903,10 @@ function FileContextInner({
             "The selected file is no longer available.",
           ),
         );
-      const form = buildRemovePasswordFormData(
-        { password: access.password },
-        file,
-      );
-      form.set("removeAll", "true");
-      const response = await apiClient.post<Blob>(
-        "/api/v1/security/remove-password",
-        form,
-        {
-          responseType: "blob",
-          suppressErrorToast: true,
-        },
-      );
+      const decrypted = await decryptPdf([access.password], file);
       if (filesRef.current.get(fileId) !== file) return;
       const copy = new File(
-        [response.data],
+        [decrypted],
         `${file.name.replace(/\.pdf$/i, "")}_unprotected.pdf`,
         {
           type: "application/pdf",
@@ -977,24 +963,13 @@ function FileContextInner({
           ),
         );
       }
-      const form = buildRemovePasswordFormData(
-        { password: openingPasswordToRemove ?? unlockPassword },
+      const decrypted = await decryptPdf(
+        [access.password, openingPasswordToRemove ?? unlockPassword],
         file,
-      );
-      // Authentication retains the owner password; ownerPassword would select it for removal.
-      form.set("sourcePassword", access.password);
-      const response = await apiClient.post<Blob>(
-        "/api/v1/security/remove-password",
-        form,
-        {
-          responseType: "blob",
-          suppressErrorToast: true,
-          signal,
-        },
       );
       if (filesRef.current.get(fileId) !== file) return;
       const copy = new File(
-        [response.data],
+        [decrypted],
         `${file.name.replace(/\.pdf$/i, "")}_password_removed.pdf`,
         {
           type: "application/pdf",
@@ -1210,12 +1185,6 @@ function FileContextInner({
         // Remove from memory and cleanup resources
         lifecycleManager.removeFiles(fileIds, stateRef);
 
-        // Only a real delete closes a failure: most callers pass false and mean "take it out of the
-        // workbench", leaving the document, and its failures, very much alive.
-        if (deleteFromStorage !== false) {
-          void reportFilesRemoved(fileIds);
-        }
-
         // Remove from IndexedDB if enabled
         if (indexedDB && enablePersistence && deleteFromStorage !== false) {
           try {
@@ -1271,7 +1240,6 @@ function FileContextInner({
         cancelPendingAdmissions(doomed);
         forgetPdfAccess(doomed);
         lifecycleManager.removeFiles(doomed, stateRef);
-        void reportFilesRemoved(doomed);
         return doomed;
       },
       clearAllData: async () => {

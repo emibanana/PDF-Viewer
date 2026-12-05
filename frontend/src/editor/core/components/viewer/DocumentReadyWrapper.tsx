@@ -11,16 +11,11 @@ import { isDamagedPdfError } from "@editor/utils/pdfDamage";
 interface DocumentReadyWrapperProps {
   children: (documentId: string) => React.ReactNode;
   fallback?: React.ReactNode;
-  /** Offered instead of a bare retry when the file itself cannot be parsed. */
-  onRepair?: () => void;
-  repairing?: boolean;
 }
 
 export function DocumentReadyWrapper({
   children,
   fallback = null,
-  onRepair,
-  repairing = false,
 }: DocumentReadyWrapperProps) {
   const { activeDocumentId, activeDocument } = useActiveDocument();
   const { provides: manager } = useDocumentManagerCapability();
@@ -40,13 +35,7 @@ export function DocumentReadyWrapper({
                 t("viewer.error.loadError", "Failed to load PDF")}
           </Text>
           <Group>
-            {damaged && onRepair && (
-              <Button onClick={onRepair} loading={repairing}>
-                {t("damagedPdf.repair", "Repair")}
-              </Button>
-            )}
             <Button
-              variant={damaged && onRepair ? "secondary" : undefined}
               onClick={() => {
                 void manager
                   ?.retryDocument(activeDocumentId)

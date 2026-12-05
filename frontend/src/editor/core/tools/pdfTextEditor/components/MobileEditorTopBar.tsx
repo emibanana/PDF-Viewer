@@ -5,8 +5,6 @@ import { Button } from "@editor/ui/Button";
 import { EditorFileLabel } from "@editor/tools/pdfTextEditor/components/EditorFileLabel";
 import type { Controller } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
 import { useEditorSession } from "@editor/tools/pdfTextEditor/store/EditorSession";
-import { NotificationBell } from "@editor/components/notifications/NotificationBell";
-import { useIsPhone } from "@editor/hooks/useIsMobile";
 import "@editor/tools/pdfTextEditor/components/EditorTopBar.css";
 import "@editor/tools/pdfTextEditor/components/MobileEditor.css";
 
@@ -19,7 +17,6 @@ interface Props {
 export function MobileEditorTopBar({ controller, hasDocument, dirty }: Props) {
   const { t } = useTranslation();
   const session = useEditorSession();
-  const isPhone = useIsPhone();
 
   return (
     <div
@@ -79,7 +76,6 @@ export function MobileEditorTopBar({ controller, hasDocument, dirty }: Props) {
       >
         {t("pdfTextEditor.mobile.save", "Save")}
       </Button>
-      {isPhone && <NotificationBell />}
     </div>
   );
 }
