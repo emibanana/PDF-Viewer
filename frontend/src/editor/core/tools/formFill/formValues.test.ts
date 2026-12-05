@@ -21,7 +21,6 @@ describe("multi-select values", () => {
     expect(decodeMultiValue("[not json")).toEqual(["[not json"]);
   });
 });
-});
 
 describe("resolveRadioValues", () => {
   it("uses distinct export values as they are", () => {
