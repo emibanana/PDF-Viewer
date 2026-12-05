@@ -176,6 +176,14 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 
 ---
 
+## Housekeeping
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Merge `editor/studio/` into `editor/core/` (one source tree) | **Open, next up** | 72 files exist in both trees; the app runs the studio copy and the `core` tests run the other. Merge them, move the rest of studio into core, then drop the studio-first aliasing and the two vitest projects. File-by-file plan: [developer/MERGE-STUDIO-INTO-CORE.md](developer/MERGE-STUDIO-INTO-CORE.md). Do this before the form-field and font work so neither adds new shadows |
+
+---
+
 ## Phases
 
 Each phase ends with a usable release. Phases overlap where work is independent, but a phase's foundation lands before its features.

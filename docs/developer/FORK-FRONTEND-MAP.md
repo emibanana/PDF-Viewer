@@ -16,6 +16,8 @@ The upstream layers `editor/{desktop,proprietary,cloud,saas}/` and `processor/` 
 
 In studio mode (`vite --mode studio`, `tsconfig.studio.vite.json`) `@editor/x` resolves to `studio/x` first, then `core/x`. A studio file at the same path as a core file replaces it for the whole app. `core/` is ours, so change behaviour in `core/` directly; do not add a shadow file just to avoid touching core. Where a studio file already shadows a core one (`studio/services/tableOfContentsService.ts`, `studio/components/viewer/readerPanel/`, `studio/components/viewer/markups/` and others), edit the studio file: it is what the app runs, and core's copy is a stub or fallback for core-only tests.
 
+The two-tree layering is scheduled to go: see `docs/developer/MERGE-STUDIO-INTO-CORE.md` for the file-by-file merge plan. Do not add new shadow files in the meantime.
+
 ## Checks (run from `frontend/`)
 
 | Check     | Command                                                                        | Notes                                                                                                                                                                               |
