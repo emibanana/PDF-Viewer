@@ -62,9 +62,6 @@ vi.mock("@editor/components/shared/fileSidebarGrouping", () => ({
 vi.mock("@editor/components/filesPage/VersionHistoryModal", () => ({
   VersionHistoryModal: () => null,
 }));
-vi.mock("@editor/components/filesPage/DeleteFilesDialog", () => ({
-  DeleteFilesDialog: () => null,
-}));
 vi.mock("@editor/components/shared/AddFromRecentModal", () => ({
   AddFromRecentModal: () => null,
 }));

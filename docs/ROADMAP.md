@@ -136,6 +136,8 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Attachments: add, remove, extract | Both | P5 | Viewing works today |
 | Compress and optimise | Both | P5 | Image recompression in a worker; no Ghostscript (AGPL) |
 | OCR scanned pages | Both | P5 | Windows built-in OCR from Rust |
+| OCR and font choice inside the PDF Text Editor | Acrobat | P5 | The editor's OCR action and server font list went with the server; rebuild on Windows OCR and the installed Windows fonts |
+| Repair a damaged PDF | Acrobat | P5 | The Repair button went with the server; rebuild client-side (rebuild the cross-reference table, drop broken objects) |
 | PDF to images, images to PDF | Both | P5 | Fully client-side |
 | Office to PDF and PDF to Word | Both | P5 | Through the user's installed Office (COM); Word can open PDFs |
 
@@ -144,6 +146,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Feature | From | Us | Notes |
 | --- | --- | --- | --- |
 | Password protection and permissions | Both | ✅ | |
+| Remove a password: save an unprotected copy of an encrypted PDF | Both | P5 | Opening a password-protected file works today; "create unprotected copy" is to be rewired to the client-side Remove Password tool |
 | Manual redaction | Both | ✅ | |
 | Search and pattern redaction (phone numbers, emails, regex) | Both | ✅ | The Search panel has a shield menu of ready patterns (email, phone, card, US SSN, IBAN, date, web and IP address; tick several to search them together) that fills the regex box, and the bulk Redact button marks the ticked hits. Apply redactions burns the marks into the open file; save the file to keep them. Marks the hits in the open file only |
 | Sanitise: remove scripts, embedded files, metadata, links | Acrobat | ✅ | |

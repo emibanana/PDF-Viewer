@@ -15,12 +15,6 @@ import { useFileContext } from "@editor/contexts/file/fileHooks";
 import { useFileManager } from "@editor/hooks/useFileManager";
 import { useFileThumbnail } from "@editor/hooks/useFileThumbnail";
 import { fileStorage } from "@editor/services/fileStorage";
-import apiClient from "@editor/services/apiClient";
-import {
-  parseContentDispositionFilename,
-  extractLatestFilesFromBundle,
-  readResponseHeader,
-} from "@editor/services/shareBundleUtils";
 import { truncateCenter } from "@editor/utils/textUtils";
 import { generateThumbnailForFile } from "@editor/utils/thumbnailUtils";
 import {
@@ -242,38 +236,9 @@ export function FileSelectorPicker({
       try {
         let stirlingFile: StirlingFile | null = null;
 
-        if (stub.remoteShareToken) {
-          const res = await apiClient.get(
-            `/api/v1/storage/share-links/${stub.remoteShareToken}`,
-            { responseType: "blob", suppressErrorToast: true },
-          );
-          const ct = readResponseHeader(res.headers, "content-type");
-          const disp = readResponseHeader(res.headers, "content-disposition");
-          const files = await extractLatestFilesFromBundle(
-            res.data as Blob,
-            parseContentDispositionFilename(disp) || "shared-file",
-            ct,
-          );
-          if (files[0])
-            stirlingFile = createStirlingFile(files[0], createFileId());
-        } else if (stub.remoteStorageId) {
-          const res = await apiClient.get(
-            `/api/v1/storage/files/${stub.remoteStorageId}/download`,
-            { responseType: "blob", suppressErrorToast: true },
-          );
-          const ct = readResponseHeader(res.headers, "content-type");
-          const disp = readResponseHeader(res.headers, "content-disposition");
-          const files = await extractLatestFilesFromBundle(
-            res.data as Blob,
-            parseContentDispositionFilename(disp) || stub.name,
-            ct,
-          );
-          if (files[0]) stirlingFile = createStirlingFile(files[0], stub.id);
-        } else {
-          // Local IndexedDB file
-          const localFile = await fileStorage.getStirlingFile(stub.id);
-          if (localFile) stirlingFile = localFile;
-        }
+        // Local IndexedDB file
+        const localFile = await fileStorage.getStirlingFile(stub.id);
+        if (localFile) stirlingFile = localFile;
 
         if (stirlingFile) {
           // Generate thumbnail on-the-fly if the stub doesn't already have one
