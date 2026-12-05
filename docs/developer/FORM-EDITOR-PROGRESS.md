@@ -1,0 +1,64 @@
+# Form Editor: client-side rebuild, progress
+
+Status as of 2026-12-05. The Stirling-PDF Form Editor depended on a Java (PDFBox) server. It is being rebuilt to run fully in the app with no network. Nothing here is committed yet.
+
+## Architecture (from the Opus advisor plan)
+
+- **pdf-lib (`@cantoo/pdf-lib`) is the only writer.** Field dictionaries are built by hand and each field gets a generated `/AP` appearance stream. New code lives in `frontend/src/editor/core/services/pdfForms/`.
+- **PDFium is the reader and renderer.** `PdfiumFormProvider` reads fields; Fill saves through PDFium `fillForm`.
+- Planned for later phases: incremental save, ZapfDingbats check glyphs, `/MK /R` rotation matrices, CropBox-based rect conversion, `@pdf-lib/fontkit` for non-Latin field text.
+
+## Owner decisions
+
+| Topic | Decision |
+| --- | --- |
+| `@pdf-lib/fontkit` dependency | Approved |
+| Create and Modify | Merged into one **Prepare** mode |
+| Signature fields | Prepare can place an empty one; clicking it does nothing. Real digital signing is a separate feature |
+| PDF JavaScript | Never run. Calculated fields and format scripts do not work |
+| Form-data export (CSV/JSON/XLSX) | Dropped |
+| Auto-detect fields | Not wanted |
+| Submit button | Not offered in Prepare. A SubmitForm button in an existing PDF does nothing and makes no network call. Reset buttons keep working. Recorded in `docs/ROADMAP.md` as future work |
+
+## Done
+
+### Phase 0: security and correctness
+- Removed `executePdfJs` from `FormFieldOverlay.tsx`. Only declarative button actions run: Named (Print, page navigation), ResetForm, URI after a confirm.
+- `PdfiumFormProvider` fixes: multi-select from Ff bit 22, CropBox height for Modify Y, `/MaxLen`, combo Edit, Comb, Password, radio export values, multi-select values as `string[]`.
+
+### Phase 1: Fill works with no server
+- Deleted the PDFBox provider, `formApi.ts`, `fieldBundle.ts`, `formFieldMerge.ts` and the provider-switching logic.
+- Fill and flatten run through PDFium; flatten drops `/AcroForm`.
+- The CSV/JSON/XLSX export built here was then removed by decision (see above).
+
+### Phase 2: Prepare mode
+- One Prepare mode with a field-type palette and an empty Signature field; no Submit button.
+- Fields are written through the pdf-lib writer in `core/services/pdfForms/`.
+
+## Reported checks (from the build session, not independently re-run)
+
+- `tsc` and `oxlint` clean after phase 2.
+- 62 formFill and pdfForms tests pass, including 3 re-added `commitDesign` context tests.
+- An earlier full vitest run had one stray-brace failure, since fixed. A clean full run after that fix was not reported.
+- In the running app, Text and Signature fields were saved and reopened; the report was cut off, so coverage of the other field types is unconfirmed.
+
+## Not done
+
+- Phases 3-6 of the plan: appearance generation for every field type, rotation and CropBox handling, incremental save, non-Latin text through fontkit, remaining polish.
+- A full-suite vitest run and an in-app check of every field type in Prepare mode.
+- Commit: none made.
+
+## What to do next
+
+1. **Close out phase 2.** Run the full vitest suite once more (`npx vitest run --project core --project studio`) with `tsc` and `oxlint`, then open Prepare mode in the app and place, save and reopen every field type (text, checkbox, radio group, dropdown, list box, button, signature). Fix anything that fails before moving on.
+2. **Phase 3: appearances.** Generate `/AP` streams for every field type so other viewers (Acrobat, browsers) show the fields the same way: checkbox and radio check glyphs, combo and list text, multi-line text, borders and fills, `/MK /R` rotation on rotated pages.
+3. **Phase 4: page geometry and saving.** CropBox-based rect conversion, then incremental save so large files and existing signatures are not rewritten.
+4. **Phase 5: non-Latin text.** Add `@pdf-lib/fontkit` and embed fonts for field text and appearances; the font library work already in the app can supply the faces.
+5. **Phase 6: polish.** Move, resize, duplicate and align fields, tab order, field properties panel parity with Adobe's Prepare Form (name, tooltip, required, read-only, default value, format), undo and redo.
+6. **Housekeeping.** Remove any dead form code left over from the server path, keep `docs/ROADMAP.md` marks in step (the "Create and edit form fields" row is still P5), and commit once the checks pass.
+
+The exact scope of phases 4-6 comes from the advisor plan held in the build session's transcript, so confirm it there before starting.
+
+## Known side effect elsewhere
+
+Three files unrelated to forms were reformatted (formatting only) by an `oxfmt` run during the font work: `core/tools/pdfTextEditor/PdfTextEditor.tsx`, `core/tools/pdfTextEditor/components/EditorSidebar.tsx`, `studio/tools/pdfTextEditor/util/externalImageEdit.ts`. Left as is by the owner's choice.
