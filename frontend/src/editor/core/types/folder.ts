@@ -38,10 +38,10 @@ export const FOLDER_COLOR_PALETTE = [
 export type FolderPaletteColor = (typeof FOLDER_COLOR_PALETTE)[number];
 
 /**
- * Three independent features that share a shape, not variants of one: - `server`: in
- * the server's database, synced down and cached; needs login and storage to exist.
+ * Two independent features that share a shape, not variants of one: `virtual` folders
+ * live in IndexedDB and group files inside the app; `local` folders mount a disk directory.
  */
-export type FolderKind = "server" | "virtual" | "local";
+export type FolderKind = "virtual" | "local";
 
 /** Persisted folder shape stored in IndexedDB. */
 export interface FolderRecord {
@@ -59,9 +59,9 @@ export interface FolderRecord {
   updatedAt: number;
 }
 
-/** Absent means `server`: server DTOs and rows predating kinds never carry one. */
+/** Absent means `virtual`: rows predating kinds never carry one. */
 export function folderKind(folder: Pick<FolderRecord, "kind">): FolderKind {
-  return folder.kind ?? "server";
+  return folder.kind ?? "virtual";
 }
 
 /**

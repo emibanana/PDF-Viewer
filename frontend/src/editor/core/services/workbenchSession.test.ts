@@ -7,8 +7,6 @@ import {
   takeEditorReturnPath,
   isSeedableView,
   clearWorkbenchSession,
-  suspendWorkbenchSession,
-  resumeWorkbenchSession,
 } from "@editor/services/workbenchSession";
 import type { StirlingFileStub } from "@editor/types/fileContext";
 
@@ -16,7 +14,6 @@ const SESSION_KEY = "stirling.workbench.session";
 
 beforeEach(() => {
   sessionStorage.clear();
-  resumeWorkbenchSession();
 });
 
 describe("workbench session record", () => {
@@ -37,7 +34,7 @@ describe("workbench session record", () => {
     expect(readWorkbenchSession()).toBeNull();
     sessionStorage.setItem(
       SESSION_KEY,
-      JSON.stringify({ v: 2, fileIds: "nope" }),
+      JSON.stringify({ v: 3, fileIds: "nope" }),
     );
     expect(readWorkbenchSession()).toBeNull();
   });
@@ -45,7 +42,7 @@ describe("workbench session record", () => {
   it("drops non-string ids and defaults a missing selection", () => {
     sessionStorage.setItem(
       SESSION_KEY,
-      JSON.stringify({ v: 2, fileIds: ["a", 7, null, "b"] }),
+      JSON.stringify({ v: 3, fileIds: ["a", 7, null, "b"] }),
     );
     expect(readWorkbenchSession()).toMatchObject({
       fileIds: ["a", "b"],
@@ -86,16 +83,9 @@ describe("record hygiene", () => {
     );
     expect(readWorkbenchSession()).toBeNull();
 
-    // v1 recorded userId before it meant anything, so those must go too rather than
-    // look like a workbench that legitimately belongs to an anonymous session.
     sessionStorage.setItem(
       SESSION_KEY,
-      JSON.stringify({
-        v: 1,
-        fileIds: ["a"],
-        selectedFileIds: [],
-        userId: null,
-      }),
+      JSON.stringify({ v: 2, fileIds: ["a"], selectedFileIds: [] }),
     );
     expect(readWorkbenchSession()).toBeNull();
   });
@@ -114,65 +104,6 @@ describe("record hygiene", () => {
 
     // Better to restore nothing than to restore a workbench the user has moved on from.
     expect(readWorkbenchSession()).toBeNull();
-  });
-
-  it("records who the workbench belonged to", () => {
-    writeWorkbenchSession({
-      fileIds: ["a"],
-      selectedFileIds: [],
-      userId: "user-1",
-    });
-    expect(readWorkbenchSession()?.userId).toBe("user-1");
-  });
-
-  it("stays gone after sign-out, even though the teardown writes once more", () => {
-    writeWorkbenchSession({ fileIds: ["a", "b"], selectedFileIds: [] });
-
-    suspendWorkbenchSession();
-    // Signing out unmounts the editor, whose flush writes the workbench one last time -
-    // with no user attached. Clearing alone let that recreate the record.
-    writeWorkbenchSession({
-      fileIds: ["a", "b"],
-      selectedFileIds: [],
-      userId: null,
-    });
-
-    expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
-  });
-
-  it("keeps the owner when the identity is momentarily unknown", () => {
-    // A sign-out teardown and a failed /auth/me both write with no user attached. Losing the
-    // owner here would make the record unrestorable for the person it belongs to.
-    writeWorkbenchSession({
-      fileIds: ["a", "b"],
-      selectedFileIds: [],
-      userId: "user-a",
-    });
-
-    writeWorkbenchSession({
-      fileIds: ["a", "b"],
-      selectedFileIds: [],
-      userId: null,
-    });
-
-    expect(readWorkbenchSession()?.userId).toBe("user-a");
-  });
-
-  it("still records for a genuinely anonymous session", () => {
-    // Core has no auth at all, so null is the normal owner there and must keep working.
-    writeWorkbenchSession({
-      fileIds: ["a"],
-      selectedFileIds: [],
-      userId: null,
-    });
-    expect(readWorkbenchSession()?.fileIds).toEqual(["a"]);
-  });
-
-  it("records again once a new editor session starts", () => {
-    suspendWorkbenchSession();
-    resumeWorkbenchSession();
-    writeWorkbenchSession({ fileIds: ["a"], selectedFileIds: [] });
-    expect(readWorkbenchSession()?.fileIds).toEqual(["a"]);
   });
 
   it("clears on request", () => {

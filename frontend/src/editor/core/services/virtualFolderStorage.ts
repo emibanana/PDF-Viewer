@@ -15,7 +15,7 @@ import {
   DATABASE_CONFIGS,
 } from "@editor/services/indexedDBManager";
 
-/** Mirrors FolderService.MAX_FOLDER_DEPTH so virtual trees can't out-nest server ones. */
+/** Deepest virtual tree; also bounds the cycle walk. */
 const MAX_FOLDER_DEPTH = 64;
 
 function requireVirtualFolder(folder: FolderRecord): void {
@@ -60,7 +60,8 @@ class VirtualFolderStorageService {
 
   /**
    * Create a virtual folder under `parent` (null = root), which must itself be
-   * virtual: hung off a server folder, a server-side delete orphans the subtree.
+   * virtual: this store only knows its own rows, so it could not delete a subtree
+   * hung off any other kind.
    */
   async createFolder(
     name: string,
@@ -130,8 +131,7 @@ class VirtualFolderStorageService {
 
   /**
    * Delete a folder and its whole virtual subtree, returning every removed id
-   * so the caller can unlink files that referenced them — mirroring the shape
-   * of the server delete, which reports removedFolderIds for the same reason.
+   * so the caller can unlink files that referenced them.
    */
   async deleteFolder(id: FolderId): Promise<FolderId[]> {
     const all = await this.getAllFolders();

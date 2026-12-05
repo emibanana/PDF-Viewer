@@ -2,16 +2,15 @@ import { describe, expect, test, beforeEach } from "vitest";
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { virtualFolderStorage } from "@editor/services/virtualFolderStorage";
-import { folderStorage } from "@editor/services/folderStorage";
 import {
   indexedDBManager,
   DATABASE_CONFIGS,
 } from "@editor/services/indexedDBManager";
 
 /**
- * Virtual folders have no server to be authoritative, so the invariants the
- * server enforces for its folders (no cycles, bounded depth, subtree deletes
- * that report every removed id) are this module's own responsibility.
+ * Virtual folders have no server to be authoritative, so the invariants
+ * (no cycles, bounded depth, subtree deletes that report every removed id)
+ * are this module's own responsibility.
  */
 describe("virtualFolderStorage", () => {
   beforeEach(() => {
@@ -19,21 +18,10 @@ describe("virtualFolderStorage", () => {
     globalThis.indexedDB = new IDBFactory();
   });
 
-  test("creates rows stamped virtual, invisible to the server folder cache", async () => {
+  test("creates rows stamped virtual", async () => {
     const created = await virtualFolderStorage.createFolder("Research", null);
     expect(created.kind).toBe("virtual");
-
-    // Same DB, different store: the server cache must not see it, because a
-    // sync wipes that cache wholesale and would silently destroy the row.
-    expect(await folderStorage.getAllFolders()).toEqual([]);
     expect(await virtualFolderStorage.getAllFolders()).toEqual([created]);
-  });
-
-  test("the server cache refuses a virtual row outright", async () => {
-    const virtual = await virtualFolderStorage.createFolder("Research", null);
-    await expect(folderStorage.upsertFolder(virtual)).rejects.toThrow(
-      /server folders only/,
-    );
   });
 
   test("refuses to move a folder into its own subtree", async () => {

@@ -2,7 +2,6 @@ import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AppConfigProvider } from "@editor/contexts/AppConfigContext";
 import { QuickNavHostProvider } from "@editor/contexts/QuickNavHostContext";
 import { QuickNavHostBridge } from "@editor/components/shared/quickNav/QuickNavHostBridge";
 
@@ -11,8 +10,8 @@ vi.mock("@editor/services/thumbnailGenerationService", () => ({
 }));
 
 /**
- * The processor's provider stack, which is the point of this file: it has app
- * config and the quick-nav host, and deliberately NO FileContextProvider.
+ * The processor's provider stack, which is the point of this file: it has the
+ * quick-nav host, and deliberately NO FileContextProvider.
  *
  * Both apps render this bridge, and the file hooks throw outside a provider, so
  * anything here that reaches for files takes the whole processor page down with
@@ -26,14 +25,9 @@ function renderInProcessorShape() {
   return render(
     <MemoryRouter>
       <QueryClientProvider client={client}>
-        <AppConfigProvider
-          autoFetch={false}
-          initialConfig={{ enableEasterEggs: true }}
-        >
-          <QuickNavHostProvider>
-            <QuickNavHostBridge />
-          </QuickNavHostProvider>
-        </AppConfigProvider>
+        <QuickNavHostProvider>
+          <QuickNavHostBridge />
+        </QuickNavHostProvider>
       </QueryClientProvider>
     </MemoryRouter>,
   );

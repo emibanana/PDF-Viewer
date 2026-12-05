@@ -1,5 +1,5 @@
 import { MantineProvider } from "@mantine/core";
-import { act, render, waitFor } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import FileSidebar from "@editor/components/shared/FileSidebar";
 import type { FileItemProps } from "@editor/components/shared/FileSidebarFileItem";
@@ -10,7 +10,6 @@ const sidebar = vi.hoisted(() => ({
   library: [] as StirlingFileStub[],
   revision: 0,
   rows: [] as FileItemProps[],
-  uploadTarget: null as StirlingFileStub[] | null,
 }));
 
 vi.mock("react-router-dom", async (importOriginal) => ({
@@ -36,9 +35,6 @@ vi.mock("@editor/contexts/file/fileHooks", () => ({
   useFileState: () => ({ state: { files: { ids: [], byId: {} } } }),
   useFileActions: () => ({ actions: {} }),
 }));
-vi.mock("@editor/contexts/AppConfigContext", () => ({
-  useAppConfig: () => ({ config: { storageEnabled: true } }),
-}));
 vi.mock("@editor/contexts/NavigationContext", () => ({
   useNavigationState: () => ({ workbench: "viewer" }),
   useNavigationActions: () => ({ actions: { setWorkbench: vi.fn() } }),
@@ -49,20 +45,6 @@ vi.mock("@editor/contexts/ViewerContext", () => ({
 }));
 vi.mock("@editor/hooks/useFileHandler", () => ({
   useFileHandler: () => ({ addFiles: vi.fn() }),
-}));
-vi.mock("@editor/hooks/useAccountIdentity", () => ({
-  useAccountIdentity: () => ({
-    displayName: "",
-    profilePictureUrl: null,
-    isAnonymous: false,
-  }),
-}));
-vi.mock("@editor/hooks/useFreeCreditsSummary", () => ({
-  useFreeCreditsSummary: () => null,
-}));
-vi.mock("@editor/hooks/useOpenPlan", () => ({ useOpenPlan: () => null }));
-vi.mock("@editor/components/shared/navFooter/NavFooter", () => ({
-  NavFooter: () => null,
 }));
 vi.mock("@editor/components/shared/SidebarHeader", () => ({
   SidebarHeader: () => null,
@@ -76,12 +58,6 @@ vi.mock("@editor/hooks/useClassificationEnabled", () => ({
 vi.mock("@editor/components/shared/fileSidebarGrouping", () => ({
   FileSidebarGroupControls: () => null,
   useFileSidebarGroups: () => null,
-}));
-vi.mock("@editor/components/shared/BulkUploadToServerModal", () => ({
-  default: (props: { files: StirlingFileStub[] }) => {
-    if (props.files.length > 0) sidebar.uploadTarget = props.files;
-    return null;
-  },
 }));
 vi.mock("@editor/components/filesPage/VersionHistoryModal", () => ({
   VersionHistoryModal: () => null,
@@ -165,7 +141,6 @@ const view = () => (
 describe("FileSidebar", () => {
   beforeEach(() => {
     sidebar.rows = [];
-    sidebar.uploadTarget = null;
     sidebar.revision = 0;
     sidebar.library = [stub("a", "first.pdf", "data:image/png;base64,AAAA")];
   });
@@ -188,14 +163,8 @@ describe("FileSidebar", () => {
       "onDownload",
       "onRename",
       "onDuplicate",
-      "onSaveToCloud",
       "onVersionHistory",
     ] as const)
       expect(after[handler], handler).toBe(before[handler]);
-
-    act(() => before.onSaveToCloud?.(before.fileId));
-    expect(sidebar.uploadTarget?.map((file) => file.name)).toEqual([
-      "renamed.pdf",
-    ]);
   });
 });

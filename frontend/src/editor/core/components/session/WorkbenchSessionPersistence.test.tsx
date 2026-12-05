@@ -8,8 +8,6 @@ const mocks = vi.hoisted(() => ({
   setActiveFileId: vi.fn(),
   restoreWorkbench: vi.fn(),
   workbench: "viewer" as string,
-  authUser: null as { id: string } | null,
-  authLoading: false,
   pathname: "/editor",
   activeFileId: null as string | null,
   launchFilesPending: false,
@@ -34,9 +32,6 @@ vi.mock("@editor/contexts/NavigationContext", () => ({
 vi.mock("react-router-dom", () => ({
   useLocation: () => ({ pathname: mocks.pathname }),
 }));
-vi.mock("@editor/auth/UseSession", () => ({
-  useAuth: () => ({ user: mocks.authUser, loading: mocks.authLoading }),
-}));
 vi.mock("@editor/contexts/ViewerContext", () => ({
   useViewer: () => ({
     activeFileId: mocks.activeFileId,
@@ -45,7 +40,6 @@ vi.mock("@editor/contexts/ViewerContext", () => ({
 }));
 
 import { WorkbenchSessionPersistence } from "@editor/components/session/WorkbenchSessionPersistence";
-import { fingerprintOwner } from "@editor/services/workbenchSession";
 import {
   FileStoreContext,
   FileActionsContext,
@@ -105,33 +99,12 @@ function mount(store: ReturnType<typeof makeStore>) {
 }
 
 beforeEach(() => {
-  // The shared setup stubs crypto.subtle.digest to one constant for every input, so every account
-  // would fingerprint alike - and ownership is exactly what these tests are about.
-  vi.spyOn(globalThis.crypto.subtle, "digest").mockImplementation(
-    async (_algorithm: AlgorithmIdentifier, data: BufferSource) => {
-      const bytes = ArrayBuffer.isView(data)
-        ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
-        : new Uint8Array(data);
-      let hash = 0x811c9dc5;
-      for (const byte of bytes) {
-        hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
-      }
-      const out = new Uint8Array(32);
-      for (let i = 0; i < out.length; i++) {
-        hash = Math.imul(hash ^ i, 0x01000193) >>> 0;
-        out[i] = hash & 0xff;
-      }
-      return out.buffer;
-    },
-  );
   sessionStorage.clear();
   vi.clearAllMocks();
   actions.addStirlingFileStubs.mockResolvedValue([]);
   mocks.getLeafStirlingFileStubs.mockResolvedValue([]);
   mocks.getStirlingFileStub.mockResolvedValue(null);
   mocks.workbench = "viewer";
-  mocks.authUser = null;
-  mocks.authLoading = false;
   mocks.pathname = "/editor";
   mocks.activeFileId = null;
   mocks.launchFilesPending = false;
@@ -143,7 +116,7 @@ describe("restore", () => {
     sessionStorage.setItem(
       SESSION_KEY,
       JSON.stringify({
-        v: 2,
+        v: 3,
         fileIds: ["root-a", "root-b"],
         selectedFileIds: ["root-b"],
       }),
@@ -172,7 +145,7 @@ describe("restore", () => {
   it("adds saved files alongside files that are already open", async () => {
     sessionStorage.setItem(
       SESSION_KEY,
-      JSON.stringify({ v: 2, fileIds: ["root-a"], selectedFileIds: [] }),
+      JSON.stringify({ v: 3, fileIds: ["root-a"], selectedFileIds: [] }),
     );
     mocks.getStirlingFileStub.mockResolvedValue(stub("root-a", "root-a"));
     mount(makeStore([stub("already-open", "already-open")]));
@@ -189,7 +162,7 @@ describe("restore", () => {
   it("reads unversioned files directly instead of scanning the whole library", async () => {
     sessionStorage.setItem(
       SESSION_KEY,
-      JSON.stringify({ v: 2, fileIds: ["root-a"], selectedFileIds: [] }),
+      JSON.stringify({ v: 3, fileIds: ["root-a"], selectedFileIds: [] }),
     );
     mocks.getStirlingFileStub.mockResolvedValue(stub("root-a", "root-a"));
 
@@ -209,7 +182,7 @@ describe("restore", () => {
   it("scans for the current leaf once a recorded file has been versioned", async () => {
     sessionStorage.setItem(
       SESSION_KEY,
-      JSON.stringify({ v: 2, fileIds: ["root-a"], selectedFileIds: [] }),
+      JSON.stringify({ v: 3, fileIds: ["root-a"], selectedFileIds: [] }),
     );
     mocks.getStirlingFileStub.mockResolvedValue({
       ...stub("root-a", "root-a"),
@@ -235,7 +208,7 @@ describe("restore", () => {
     sessionStorage.setItem(
       SESSION_KEY,
       JSON.stringify({
-        v: 2,
+        v: 3,
         fileIds: ["root-a"],
         selectedFileIds: ["root-a"],
         activeFileId: "root-a",
@@ -264,7 +237,7 @@ describe("restore", () => {
       sessionStorage.setItem(
         SESSION_KEY,
         JSON.stringify({
-          v: 2,
+          v: 3,
           fileIds: ["root-a"],
           selectedFileIds: ["root-a"],
           activeFileId: "root-a",
@@ -303,7 +276,7 @@ describe("restore", () => {
   it("does not reopen another version of a file already in the workbench", async () => {
     sessionStorage.setItem(
       SESSION_KEY,
-      JSON.stringify({ v: 2, fileIds: ["root-a"], selectedFileIds: [] }),
+      JSON.stringify({ v: 3, fileIds: ["root-a"], selectedFileIds: [] }),
     );
     mocks.getStirlingFileStub.mockResolvedValue({
       ...stub("root-a", "root-a"),
@@ -323,7 +296,7 @@ describe("restore", () => {
     sessionStorage.setItem(
       SESSION_KEY,
       JSON.stringify({
-        v: 2,
+        v: 3,
         fileIds: ["root-a", "gone"],
         selectedFileIds: [],
       }),
@@ -343,7 +316,7 @@ describe("restore", () => {
     sessionStorage.setItem(
       SESSION_KEY,
       JSON.stringify({
-        v: 2,
+        v: 3,
         fileIds: ["gone-1", "gone-2"],
         selectedFileIds: [],
       }),
@@ -369,7 +342,7 @@ describe("restore", () => {
     sessionStorage.setItem(
       SESSION_KEY,
       JSON.stringify({
-        v: 2,
+        v: 3,
         fileIds: ["root-a"],
         selectedFileIds: ["root-a"],
         workbench: "pageEditor",
@@ -391,7 +364,7 @@ describe("restore", () => {
     sessionStorage.setItem(
       SESSION_KEY,
       JSON.stringify({
-        v: 2,
+        v: 3,
         fileIds: ["root-a"],
         selectedFileIds: [],
         workbench: "myFiles",
@@ -410,126 +383,11 @@ describe("restore", () => {
   });
 });
 
-describe("whose workbench it is", () => {
-  // Records hold a fingerprint of the owner, never the account id.
-  const record = async (userId: string | null) =>
-    sessionStorage.setItem(
-      SESSION_KEY,
-      JSON.stringify({
-        v: 2,
-        fileIds: ["root-a"],
-        selectedFileIds: [],
-        userId: userId == null ? null : await fingerprintOwner(userId),
-      }),
-    );
-
-  it("does not open one user's workbench for the next person in the tab", async () => {
-    await record("user-a");
-    mocks.authUser = { id: "user-b" };
-    mocks.getLeafStirlingFileStubs.mockResolvedValue([
-      stub("root-a", "root-a"),
-    ]);
-
-    mount(makeStore());
-
-    await act(async () => {});
-    expect(actions.addStirlingFileStubs).not.toHaveBeenCalled();
-    // The record is theirs now - the previous person's files are gone from it, so they cannot
-    // resurface later in the session.
-    const taken = JSON.parse(sessionStorage.getItem(SESSION_KEY)!);
-    expect(taken.fileIds).toEqual([]);
-    expect(taken.userId).toBe(await fingerprintOwner("user-b"));
-  });
-
-  it("reopens it for the user who left it", async () => {
-    await record("user-a");
-    mocks.authUser = { id: "user-a" };
-    mocks.getLeafStirlingFileStubs.mockResolvedValue([
-      stub("root-a", "root-a"),
-    ]);
-
-    mount(makeStore());
-
-    await waitFor(() =>
-      expect(actions.addStirlingFileStubs).toHaveBeenCalled(),
-    );
-  });
-
-  it("waits for the session before deciding", async () => {
-    await record("user-a");
-    mocks.authUser = null;
-    mocks.authLoading = true;
-    mocks.getLeafStirlingFileStubs.mockResolvedValue([
-      stub("root-a", "root-a"),
-    ]);
-
-    mount(makeStore());
-
-    await act(async () => {});
-    // Neither restored nor discarded - who is signed in is not known yet.
-    expect(actions.addStirlingFileStubs).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem(SESSION_KEY)).not.toBeNull();
-  });
-});
-
-describe("a lost session that comes back", () => {
-  const rerenderWith = (
-    view: ReturnType<typeof mount>,
-    store: ReturnType<typeof makeStore>,
-  ) =>
-    view.rerender(
-      <FileStoreContext.Provider value={store}>
-        <FileActionsContext.Provider
-          value={{ actions, dispatch: vi.fn() } as never}
-        >
-          <WorkbenchSessionPersistence />
-        </FileActionsContext.Provider>
-      </FileStoreContext.Provider>,
-    );
-
-  it("survives a blip on the identity check", async () => {
-    // A failed /auth/me - flaky wifi, a backend redeploy, a refreshSession() that did not land -
-    // briefly reads as nobody signed in. It must not be mistaken for signing out.
-    sessionStorage.setItem(
-      SESSION_KEY,
-      JSON.stringify({
-        v: 2,
-        fileIds: ["root-a"],
-        selectedFileIds: [],
-        userId: await fingerprintOwner("user-a"),
-      }),
-    );
-    mocks.authUser = { id: "user-a" };
-    const store = makeStore([stub("f1", "f1")]);
-    const view = mount(store);
-    await act(async () => {});
-
-    mocks.authUser = null;
-    rerenderWith(view, store);
-    await act(async () => {});
-
-    expect(sessionStorage.getItem(SESSION_KEY)).not.toBeNull();
-
-    // ...and once the identity is back, the workbench is still being recorded.
-    mocks.authUser = { id: "user-a" };
-    rerenderWith(view, store);
-    // Let the fingerprint land: writes hold off while a known identity has none yet.
-    await act(async () => {});
-    store.state.files.ids = ["f2" as never];
-    store.state.files.byId = { f2: stub("f2", "root-b") };
-    act(() => store.notify());
-    view.unmount();
-    expect(JSON.parse(sessionStorage.getItem(SESSION_KEY)!).fileIds).toEqual([
-      "root-b",
-    ]);
-  });
-});
-
 describe("writer", () => {
   it("keeps the saved session when launch intake never opens a file", async () => {
     vi.useFakeTimers();
     const saved = JSON.stringify({
-      v: 2,
+      v: 3,
       fileIds: ["root-a"],
       selectedFileIds: [],
     });
@@ -550,7 +408,7 @@ describe("writer", () => {
     vi.useFakeTimers();
     sessionStorage.setItem(
       SESSION_KEY,
-      JSON.stringify({ v: 2, fileIds: ["root-a"], selectedFileIds: [] }),
+      JSON.stringify({ v: 3, fileIds: ["root-a"], selectedFileIds: [] }),
     );
     mocks.launchFilesPending = true;
     const store = makeStore();
@@ -577,7 +435,7 @@ describe("writer", () => {
   it("records a launch file closed before the debounced write as an empty session", async () => {
     sessionStorage.setItem(
       SESSION_KEY,
-      JSON.stringify({ v: 2, fileIds: ["root-a"], selectedFileIds: [] }),
+      JSON.stringify({ v: 3, fileIds: ["root-a"], selectedFileIds: [] }),
     );
     mocks.launchFilesPending = true;
     const store = makeStore();
@@ -635,7 +493,7 @@ describe("writer", () => {
     vi.useFakeTimers();
     sessionStorage.setItem(
       SESSION_KEY,
-      JSON.stringify({ v: 2, fileIds: ["root-a"], selectedFileIds: [] }),
+      JSON.stringify({ v: 3, fileIds: ["root-a"], selectedFileIds: [] }),
     );
     // Restore is still awaiting storage, so this mount's empty state is not the truth.
     mocks.getLeafStirlingFileStubs.mockReturnValue(new Promise(() => {}));

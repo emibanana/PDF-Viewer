@@ -1,12 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { render, act } from "@testing-library/react";
-import { useEffect } from "react";
 import {
   QuickNavHostProvider,
   useQuickNavHost,
   useRegisterQuickNavView,
   useSuppressQuickNavRail,
-  type QuickNavIdentity,
 } from "@editor/contexts/QuickNavHostContext";
 
 function Probe({ onRead }: { onRead: (value: unknown) => void }) {
@@ -14,7 +12,6 @@ function Probe({ onRead }: { onRead: (value: unknown) => void }) {
   onRead({
     appMounted: host?.appMounted,
     chromeless: host?.chromeless,
-    identity: host?.identity,
     activeTool: host?.activeTool,
     goToDefaultState: Boolean(host?.actions.current?.goToDefaultState),
   });
@@ -22,27 +19,12 @@ function Probe({ onRead }: { onRead: (value: unknown) => void }) {
 }
 
 function App() {
-  const updateAccount = useQuickNavHost()?.updateAccount;
-  useEffect(() => {
-    updateAccount?.({
-      identity: { displayName: "Ada", profilePictureUrl: null },
-    });
-  }, [updateAccount]);
   useRegisterQuickNavView({}, { goToDefaultState: () => {} });
   return null;
 }
 
 function AppWithTool({ tool }: { tool: "automate" | null }) {
   useRegisterQuickNavView({ activeTool: tool }, {});
-  return null;
-}
-
-function AppWithIdentity({ identity }: { identity?: QuickNavIdentity | null }) {
-  const updateAccount = useQuickNavHost()?.updateAccount;
-  useEffect(() => {
-    updateAccount?.({ identity });
-  }, [updateAccount, identity]);
-  useRegisterQuickNavView({}, {});
   return null;
 }
 
@@ -68,10 +50,6 @@ describe("QuickNavHostContext", () => {
     const { view, read } = setup();
 
     expect(read().appMounted).toBe(true);
-    expect(read().identity).toEqual({
-      displayName: "Ada",
-      profilePictureUrl: null,
-    });
     expect(read().goToDefaultState).toBe(true);
 
     view.rerender(
@@ -88,40 +66,7 @@ describe("QuickNavHostContext", () => {
       </QuickNavHostProvider>,
     );
     expect(after.appMounted).toBe(true);
-    expect(after.identity).toEqual({
-      displayName: "Ada",
-      profilePictureUrl: null,
-    });
     expect(after.goToDefaultState).toBe(false);
-  });
-
-  it("keeps the previous identity until the incoming app publishes an answer", () => {
-    const { view } = setup();
-    let latest: Record<string, unknown> = {};
-    const renderIdentity = (identity?: QuickNavIdentity | null) => (
-      <QuickNavHostProvider>
-        <Probe
-          onRead={(value) => (latest = value as Record<string, unknown>)}
-        />
-        <AppWithIdentity identity={identity} />
-      </QuickNavHostProvider>
-    );
-
-    view.rerender(renderIdentity());
-    expect(latest.identity).toEqual({
-      displayName: "Ada",
-      profilePictureUrl: null,
-    });
-
-    const resolved = { displayName: "Grace", profilePictureUrl: "/grace.png" };
-    view.rerender(renderIdentity(resolved));
-    expect(latest.identity).toEqual(resolved);
-
-    view.rerender(renderIdentity());
-    expect(latest.identity).toEqual(resolved);
-
-    view.rerender(renderIdentity(null));
-    expect(latest.identity).toBeNull();
   });
 
   it("clears the open tool when the next app registers without one", () => {
