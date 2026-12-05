@@ -106,8 +106,6 @@ function parseButtonAction(action: string | undefined): {
   if (action === "reset") return { kind: "reset", url: "" };
   if (action === "print") return { kind: "print", url: "" };
   if (action.startsWith("uri:")) return { kind: "uri", url: action.slice(4) };
-  if (action.startsWith("submit:"))
-    return { kind: "submit", url: action.slice(7) };
   return { kind: "none", url: "" };
 }
 
@@ -119,8 +117,6 @@ function buildButtonAction(kind: string, url: string): string {
       return "print";
     case "uri":
       return `uri:${url}`;
-    case "submit":
-      return `submit:${url}`;
     default:
       return "";
   }
@@ -412,10 +408,6 @@ export function FormFieldPropertyEditor({
                 value: "uri",
                 label: t("formFill.editor.actionUri", "Open URL"),
               },
-              {
-                value: "submit",
-                label: t("formFill.editor.actionSubmit", "Submit to URL"),
-              },
             ]}
             onChange={(v) =>
               onChange({
@@ -424,7 +416,7 @@ export function FormFieldPropertyEditor({
             }
             comboboxProps={{ withinPortal: true }}
           />
-          {(action.kind === "uri" || action.kind === "submit") && (
+          {action.kind === "uri" && (
             <TextInput
               size="xs"
               label={
@@ -432,7 +424,7 @@ export function FormFieldPropertyEditor({
                   text={t("formFill.editor.actionUrl", "URL")}
                   help={t(
                     "formFill.editor.actionUrlHelp",
-                    "The address the button opens or submits to.",
+                    "The address the button opens.",
                   )}
                 />
               }

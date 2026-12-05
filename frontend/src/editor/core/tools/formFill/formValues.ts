@@ -41,14 +41,3 @@ export function resolveRadioValues(
   }
   return exportValues.map((v, i) => (v && counts.get(v) === 1 ? v : String(i)));
 }
-
-/** Text shown for a field's value in an export: selections of a multi-select joined by "; ". */
-export function exportCellText(
-  field: { type: string; multiSelect: boolean },
-  value: string,
-): string {
-  if (field.type === "listbox" && field.multiSelect) {
-    return decodeMultiValue(value).join("; ");
-  }
-  return value;
-}

@@ -1,6 +1,10 @@
-/** Left panel for "modify" mode; page highlighting lives in FormFieldEditOverlay. */
+/**
+ * Left panel for Prepare mode: pick a field type to draw (FormFieldCreationOverlay), or select,
+ * edit and delete existing and queued fields (FormFieldEditOverlay).
+ */
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
+  Alert,
   Text,
   Group,
   Collapse,
@@ -29,11 +33,28 @@ import {
 } from "@editor/tools/formFill/FormFieldPropertyEditor";
 import { isTextEntryTarget } from "@editor/tools/formFill/usePageScale";
 import { PendingFields } from "@editor/tools/formFill/PendingFields";
+import {
+  CREATABLE_FIELD_TYPES,
+  type CreatableFieldType,
+} from "@editor/tools/formFill/types";
 import { SkippedEditsAlert } from "@editor/tools/formFill/SkippedEditsAlert";
 import styles from "@editor/tools/formFill/FormFill.module.css";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
-interface FormFieldModifyPanelProps {
+const TYPE_LABEL: Record<
+  CreatableFieldType,
+  { key: string; fallback: string }
+> = {
+  text: { key: "formFill.fieldTypes.text", fallback: "Text" },
+  checkbox: { key: "formFill.fieldTypes.checkbox", fallback: "Checkbox" },
+  combobox: { key: "formFill.fieldTypes.combobox", fallback: "Dropdown" },
+  listbox: { key: "formFill.fieldTypes.listbox", fallback: "List box" },
+  radio: { key: "formFill.fieldTypes.radio", fallback: "Radio" },
+  button: { key: "formFill.fieldTypes.button", fallback: "Button" },
+  signature: { key: "formFill.fieldTypes.signature", fallback: "Signature" },
+};
+
+interface FormFieldPreparePanelProps {
   currentFile: File | Blob | null;
   onSave: () => Promise<boolean>;
   saving: boolean;
@@ -398,12 +419,12 @@ function PageSection({
   );
 }
 
-export function FormFieldModifyPanel({
+export function FormFieldPreparePanel({
   currentFile,
   onSave,
   saving,
   changeCount,
-}: FormFieldModifyPanelProps) {
+}: FormFieldPreparePanelProps) {
   const { t } = useTranslation();
   const {
     state,
@@ -412,7 +433,12 @@ export function FormFieldModifyPanel({
     hasUncommittedChanges,
     pendingFields,
     dragActiveRef,
+    creationType,
+    setCreationType,
+    setPreviewing,
   } = useFormFill();
+  const typeLabel = (type: CreatableFieldType) =>
+    t(TYPE_LABEL[type].key, TYPE_LABEL[type].fallback);
 
   const selectedRowRef = useRef<HTMLDivElement>(null);
 
@@ -467,10 +493,40 @@ export function FormFieldModifyPanel({
       <div className={styles.header}>
         <Text size="xs" c="dimmed">
           {t(
-            "formFill.modify.hint",
-            "Select a field to edit its properties, drag it on the page, or delete it.",
+            "formFill.prepare.hint",
+            "Pick a field type and draw it on the page, or select a field to edit, move or delete it.",
           )}
         </Text>
+
+        <Group gap={6} wrap="wrap">
+          {CREATABLE_FIELD_TYPES.map((type) => {
+            const armed = creationType === type;
+            return (
+              <Button
+                key={type}
+                size="sm"
+                variant={armed ? "primary" : "secondary"}
+                leftSection={<Icon name={FIELD_TYPE_ICON[type]} size={16} />}
+                onClick={() => setCreationType(armed ? null : type)}
+                data-testid={`form-create-type-${type}`}
+              >
+                {typeLabel(type)}
+              </Button>
+            );
+          })}
+        </Group>
+
+        {creationType && (
+          <Alert color="blue" variant="light" p="xs" radius="sm">
+            <Text size="xs">
+              {t(
+                "formFill.create.placing",
+                "Draw a {{type}} field on the page. Press Esc to stop.",
+                { type: typeLabel(creationType) },
+              )}
+            </Text>
+          </Alert>
+        )}
 
         <SkippedEditsAlert />
 
@@ -495,12 +551,39 @@ export function FormFieldModifyPanel({
       </ScrollArea>
 
       <div className={styles.footer}>
+        <Tooltip
+          label={t(
+            "formFill.create.previewHelp",
+            "Hold to see the fields as they will look once added, without the editing outlines.",
+          )}
+          openDelay={250}
+          withArrow
+        >
+          <Button
+            size="sm"
+            variant="secondary"
+            accent="neutral"
+            fullWidth
+            disabled={!hasUncommittedChanges}
+            data-testid="form-prepare-preview"
+            // Held, not toggled: releasing always restores the editing view, so preview
+            // cannot be left switched on by accident.
+            onPointerDown={() => setPreviewing(true)}
+            onPointerUp={() => setPreviewing(false)}
+            onPointerLeave={() => setPreviewing(false)}
+            onPointerCancel={() => setPreviewing(false)}
+            onBlur={() => setPreviewing(false)}
+            leftSection={<Icon name="eye" size={20} />}
+          >
+            {t("formFill.create.preview", "Hold to preview")}
+          </Button>
+        </Tooltip>
         <Button
           size="sm"
           onClick={onSave}
           loading={saving}
           disabled={!currentFile || !hasUncommittedChanges}
-          data-testid="form-modify-commit"
+          data-testid="form-prepare-commit"
         >
           {t("formFill.modify.commit", "Save {{count}} change(s)", {
             count: changeCount,
@@ -511,4 +594,4 @@ export function FormFieldModifyPanel({
   );
 }
 
-export default FormFieldModifyPanel;
+export default FormFieldPreparePanel;

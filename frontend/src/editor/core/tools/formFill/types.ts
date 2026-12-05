@@ -40,7 +40,7 @@ export interface FormField {
   buttonLabel?: string | null;
   /** Action descriptor for push buttons */
   buttonAction?: ButtonAction | null;
-  /** Same action as the editable spec string the backend round-trips ("reset", "uri:<url>", ...) */
+  /** The action as the editor spells it: "reset", "print" or "uri:<url>"; null when none or not expressible. */
   buttonActionSpec?: string | null;
   /** Text field /MaxLen; null or absent when unlimited. */
   maxLength?: number | null;
@@ -120,7 +120,7 @@ export interface NewFieldDefinition {
   readOnly?: boolean;
   multiline?: boolean;
   maxLength?: number; // text only; >0 also makes it a comb field
-  /** Push-button activation action: "reset" | "print" | "uri:<url>" | "submit:<url>" */
+  /** Push-button activation action: "reset" | "print" | "uri:<url>". */
   buttonAction?: string;
   /** Gap between radio options in points; derived from the drawn box when unset. */
   optionGap?: number;
@@ -151,7 +151,7 @@ export interface ModifyFieldDefinition {
   readOnly?: boolean;
   multiline?: boolean;
   maxLength?: number; // text only; >0 also makes it a comb field
-  /** Push-button activation action: "reset" | "print" | "uri:<url>" | "submit:<url>" */
+  /** Push-button activation action: "reset" | "print" | "uri:<url>". */
   buttonAction?: string;
   /** Gap between radio options in points; derived from the drawn box when unset. */
   optionGap?: number;
@@ -166,8 +166,24 @@ export interface SkippedFieldEdit {
   reason?: string | null;
 }
 
+/** A batch of field edits applied in one save. */
+export interface FieldEditBatch {
+  add?: NewFieldDefinition[];
+  modify?: ModifyFieldDefinition[];
+  delete?: string[];
+}
+
+/** The updated PDF plus whatever the writer could not apply. */
+export interface FieldEditResult {
+  blob: Blob;
+  /** Capped at SKIPPED_EDITS_LISTED entries. */
+  skipped: SkippedFieldEdit[];
+  /** How many were skipped in total, which may exceed skipped.length. */
+  skippedTotal: number;
+}
+
 /** The form tool's working mode. */
-export type FormMode = "fill" | "create" | "modify";
+export type FormMode = "fill" | "prepare";
 
 export interface FormFillState {
   /** Fields fetched from backend with coordinates */

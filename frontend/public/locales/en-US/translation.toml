@@ -2922,7 +2922,6 @@ allSaved = "All saved"
 analyzingFields = "Analysing form fields..."
 applyFailed = "Could not apply the changes"
 buttonActionUnsupported = "Script actions are not run"
-extractXlsxError = "Failed to extract XLSX"
 filled = "filled"
 flattenAfterFilling = "Flatten after filling"
 goToPage = "Go to this page"
@@ -2947,7 +2946,6 @@ unsavedChanges = "Unsaved changes"
 [formFill.create]
 empty = "No fields drawn yet."
 goToField = "Go to this field"
-hint = "Pick a field type, then draw it on the page."
 placing = "Draw a {{type}} field on the page. Press Esc to stop."
 preview = "Hold to preview"
 previewHelp = "Hold to see the fields as they will look once added, without the editing outlines."
@@ -2959,10 +2957,9 @@ actionHelp = "What the button does when clicked."
 actionNone = "None"
 actionPrint = "Print"
 actionReset = "Reset form"
-actionSubmit = "Submit to URL"
 actionUri = "Open URL"
 actionUrl = "URL"
-actionUrlHelp = "The address the button opens or submits to."
+actionUrlHelp = "The address the button opens."
 addOption = "Add option"
 caption = "Button caption"
 captionHelp = "The text printed on the button face."
@@ -3009,12 +3006,19 @@ radioGroup = "Radio group"
 signature = "Signature"
 text = "Text"
 
+[formFill.mode]
+fill = "Fill"
+label = "Form editor mode"
+prepare = "Prepare"
+
+[formFill.prepare]
+hint = "Pick a field type and draw it on the page, or select a field to edit, move or delete it."
+
 [formFill.modify]
 commit = "Save {{count}} change(s)"
 delete = "Delete"
 empty = "This PDF has no form fields yet."
 groupSizeHint = "Use Option size"
-hint = "Select a field to edit its properties, drag it on the page, or delete it."
 restore = "Restore"
 
 [getPdfInfo]

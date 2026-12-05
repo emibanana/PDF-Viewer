@@ -108,7 +108,7 @@ export function FormFieldCreationOverlay({
   const snapTargets = useMemo(() => collectSnapTargets(snapRects), [snapRects]);
 
   const active =
-    mode === "create" && creationType != null && !previewing && !saving;
+    mode === "prepare" && creationType != null && !previewing && !saving;
 
   // Stale-file guard: don't draw on a page whose fields belong to another file.
   const fileMismatch =
@@ -265,7 +265,7 @@ export function FormFieldCreationOverlay({
     return () => window.removeEventListener("keydown", onKey);
   }, [active, setCreationType]);
 
-  if (mode !== "create" || fileMismatch || !pageWidthPts) return null;
+  if (mode !== "prepare" || fileMismatch || !pageWidthPts) return null;
 
   return (
     <div

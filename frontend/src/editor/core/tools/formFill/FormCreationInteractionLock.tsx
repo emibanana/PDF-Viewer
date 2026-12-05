@@ -8,6 +8,6 @@ import { useFormFill } from "@editor/tools/formFill/FormFillContext";
 export function FormCreationInteractionLock() {
   const { mode, creationType } = useFormFill();
   return (
-    <ViewerInteractionLock active={mode === "create" && creationType != null} />
+    <ViewerInteractionLock active={mode === "prepare" && creationType != null} />
   );
 }

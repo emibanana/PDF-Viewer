@@ -34,9 +34,13 @@ import type {
   ModifyFieldDefinition,
   SkippedFieldEdit,
 } from "@editor/tools/formFill/types";
+import { applyFieldEdits } from "@editor/services/pdfForms/fieldEdits";
 import { pendingIdFrom } from "@editor/tools/formFill/pendingSelection";
 import type { IFormDataProvider } from "@editor/tools/formFill/providers/types";
 import { PdfiumFormProvider } from "@editor/tools/formFill/providers/PdfiumFormProvider";
+
+/** Marks a skip report as belonging to whichever document the commit just produced. */
+const PENDING_SKIP_REPORT = "__pending__";
 
 /** A field queued for creation, with a client-side id for list keys. */
 export interface PendingField extends NewFieldDefinition {
@@ -247,6 +251,14 @@ export interface FormFillContextValue {
   updatePendingField: (id: string, patch: Partial<NewFieldDefinition>) => void;
   removePendingField: (id: string) => void;
   clearPendingFields: () => void;
+  /**
+   * Writes the staged adds, modifications and deletions into a copy of the PDF with pdf-lib
+   * and hands it to `apply`. The draft is cleared only once `apply` succeeds.
+   */
+  commitDesign: (
+    file: File | Blob,
+    apply: (blob: Blob) => Promise<void>,
+  ) => Promise<void>;
   discardDesign: () => void;
   discardValues: () => void;
   saving: boolean;
@@ -437,7 +449,11 @@ export function FormFillProvider({
   const clearSkippedEdits = useCallback(() => {
     setSkippedEdits([]);
     setSkippedTotal(0);
+    skipReportFileIdRef.current = null;
   }, []);
+  /** The file the current skip report describes, so it cannot outlive that document. */
+  const skipReportFileIdRef = useRef<string | null>(null);
+  const committingDesignRef = useRef(false);
   /** Which file the staged edits belong to, so they cannot be committed onto another. */
   const editedFileIdRef = useRef<string | null>(null);
   /** Survives an in-flight fetch, unlike forFileIdRef, so staged edits can be stamped. */
@@ -469,10 +485,23 @@ export function FormFillProvider({
       // different file would edit the wrong PDF. Checked here, before any await, because
       // forFileIdRef is null for the whole fetch and the success path may never run.
       if (
+        !committingDesignRef.current &&
         editedFileIdRef.current != null &&
         (fileId ?? null) !== editedFileIdRef.current
       ) {
         clearEditingState();
+      }
+      // A commit produces a new file id, so the first fetch after one adopts the report;
+      // any later switch to a different document drops it.
+      if (skipReportFileIdRef.current === PENDING_SKIP_REPORT) {
+        skipReportFileIdRef.current = fileId ?? null;
+      } else if (
+        skipReportFileIdRef.current != null &&
+        (fileId ?? null) !== skipReportFileIdRef.current
+      ) {
+        skipReportFileIdRef.current = null;
+        setSkippedEdits([]);
+        setSkippedTotal(0);
       }
       // Same document reloading means the typed values are still the user's; a different one
       // means they belong to a document that is no longer open.
@@ -724,6 +753,39 @@ export function FormFillProvider({
     setSelectedField(null);
   }, []);
 
+  const commitDesign = useCallback(
+    async (
+      file: File | Blob,
+      apply: (blob: Blob) => Promise<void>,
+    ): Promise<void> => {
+      const sourceFileId = lastKnownFileIdRef.current;
+      committingDesignRef.current = true;
+      try {
+        const result = await applyFieldEdits(file, {
+          add: pendingFields.map(({ id: _id, ...definition }) => definition),
+          modify: Object.values(modifiedFields).filter(
+            (edit) => !deletedFieldNames.includes(edit.targetName),
+          ),
+          delete: deletedFieldNames,
+        });
+        await apply(result.blob);
+        clearEditingState();
+        setSkippedEdits(result.skipped);
+        setSkippedTotal(result.skippedTotal);
+        skipReportFileIdRef.current =
+          forFileIdRef.current ?? PENDING_SKIP_REPORT;
+      } catch (error) {
+        // A replacement fetch starts only after persistence. Reapplying its draft would
+        // duplicate fields if storage succeeded but the viewer could not open the PDF.
+        if (lastKnownFileIdRef.current !== sourceFileId) clearEditingState();
+        throw error;
+      } finally {
+        committingDesignRef.current = false;
+      }
+    },
+    [pendingFields, modifiedFields, deletedFieldNames, clearEditingState],
+  );
+
   const hasUncommittedChanges =
     pendingFields.length > 0 ||
     Object.keys(modifiedFields).length > 0 ||
@@ -788,6 +850,7 @@ export function FormFillProvider({
       updatePendingField,
       removePendingField,
       clearPendingFields,
+      commitDesign,
       discardDesign: clearEditingState,
       discardValues,
       saving,
@@ -832,6 +895,7 @@ export function FormFillProvider({
       updatePendingField,
       removePendingField,
       clearPendingFields,
+      commitDesign,
       clearEditingState,
       discardValues,
       saving,

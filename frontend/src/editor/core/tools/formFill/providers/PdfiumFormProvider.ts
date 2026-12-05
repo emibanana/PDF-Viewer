@@ -18,6 +18,7 @@ import type {
   ButtonAction,
 } from "@editor/tools/formFill/types";
 import type { IFormDataProvider } from "@editor/tools/formFill/providers/types";
+import { buttonActionToSpec } from "@editor/services/pdfForms/buttonAction";
 import {
   decodeMultiValue,
   encodeMultiValue,
@@ -145,6 +146,7 @@ export function toFormField(
     widgets,
     buttonLabel: buttonInfo?.label ?? null,
     buttonAction: buttonInfo?.action ?? null,
+    buttonActionSpec: buttonActionToSpec(buttonInfo?.action),
   };
 }
 

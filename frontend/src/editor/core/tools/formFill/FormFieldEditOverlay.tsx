@@ -200,6 +200,7 @@ export function FormFieldEditOverlay({
 }: FormFieldEditOverlayProps) {
   const {
     mode,
+    creationType,
     state,
     selectedFieldName,
     setSelectedField,
@@ -507,7 +508,7 @@ export function FormFieldEditOverlay({
   // Arrow keys nudge the selected field; Escape cancels an in-progress drag.
   // Every mounted overlay listens, but only the selection's page acts (fieldRect is null elsewhere).
   useEffect(() => {
-    if (mode !== "modify" || !selectedField) return;
+    if (mode !== "prepare" || !selectedField) return;
     const onKey = (e: KeyboardEvent) => {
       if (saving) return;
       // Read only: every page's overlay runs this, so writing the shared flag here
@@ -590,8 +591,8 @@ export function FormFieldEditOverlay({
 
   const fileMismatch =
     fileId != null && forFileId != null && fileId !== forFileId;
-  const creating = mode === "create";
-  if ((mode !== "modify" && !creating) || fileMismatch || !pageWidthPts) {
+  const creating = mode === "prepare" && creationType != null;
+  if (mode !== "prepare" || fileMismatch || !pageWidthPts) {
     return null;
   }
 

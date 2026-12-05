@@ -13,6 +13,11 @@ import {
 
 const fetchFields = vi.fn();
 const fillForm = vi.fn();
+const applyFieldEdits = vi.fn();
+
+vi.mock("@editor/services/pdfForms/fieldEdits", () => ({
+  applyFieldEdits: (...args: unknown[]) => applyFieldEdits(...args),
+}));
 
 // Defined inside the factory: vi.mock is hoisted above any module-level binding.
 vi.mock("@editor/tools/formFill/providers/PdfiumFormProvider", () => ({
@@ -196,5 +201,74 @@ describe("FormFillContext value retention", () => {
     });
 
     expect(hook.current.state.isDirty).toBe(true);
+  });
+});
+
+describe("FormFillContext commitDesign", () => {
+  const skipped = [{ name: "f", reason: "unsupported" }];
+
+  beforeEach(() => {
+    fetchFields.mockReset();
+    fetchFields.mockResolvedValue([]);
+    applyFieldEdits.mockReset();
+    applyFieldEdits.mockResolvedValue({
+      blob: blob(),
+      skipped,
+      skippedTotal: 1,
+    });
+  });
+
+  it("keeps the skip report across the re-fetch of the saved file", async () => {
+    const { result: hook } = renderHook(() => useFormFill(), { wrapper });
+    await act(async () => {
+      await hook.current.fetchFields(blob(), "file-A");
+    });
+    act(() => hook.current.stageModification("f", { x: 1 }));
+
+    await act(async () => {
+      await hook.current.commitDesign(blob(), async () => {
+        await hook.current.fetchFields(blob(), "file-A2");
+      });
+    });
+
+    expect(hook.current.skippedEdits).toEqual(skipped);
+    expect(hook.current.hasUncommittedChanges).toBe(false);
+  });
+
+  it("drops the skip report when an unrelated document opens", async () => {
+    const { result: hook } = renderHook(() => useFormFill(), { wrapper });
+    await act(async () => {
+      await hook.current.fetchFields(blob(), "file-A");
+    });
+    act(() => hook.current.stageModification("f", { x: 1 }));
+    await act(async () => {
+      await hook.current.commitDesign(blob(), async () => {
+        await hook.current.fetchFields(blob(), "file-A2");
+      });
+    });
+    await act(async () => {
+      await hook.current.fetchFields(blob(), "file-B");
+    });
+
+    await waitFor(() => expect(hook.current.skippedEdits).toEqual([]));
+  });
+
+  it("keeps the draft when persisting the result fails", async () => {
+    const { result: hook } = renderHook(() => useFormFill(), { wrapper });
+    await act(async () => {
+      await hook.current.fetchFields(blob(), "file-A");
+    });
+    act(() => hook.current.stageModification("f", { x: 1 }));
+
+    await act(async () => {
+      await expect(
+        hook.current.commitDesign(blob(), async () => {
+          throw new Error("disk full");
+        }),
+      ).rejects.toThrow("disk full");
+    });
+
+    expect(hook.current.hasUncommittedChanges).toBe(true);
+    expect(hook.current.skippedEdits).toEqual([]);
   });
 });

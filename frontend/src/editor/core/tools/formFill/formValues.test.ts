@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   decodeMultiValue,
   encodeMultiValue,
-  exportCellText,
   resolveRadioValues,
 } from "@editor/tools/formFill/formValues";
 
@@ -21,14 +20,7 @@ describe("multi-select values", () => {
     expect(decodeMultiValue("Red")).toEqual(["Red"]);
     expect(decodeMultiValue("[not json")).toEqual(["[not json"]);
   });
-
-  it("exports selections joined by a semicolon", () => {
-    const field = { type: "listbox", multiSelect: true };
-    expect(exportCellText(field, encodeMultiValue(["a, b", "c"]))).toBe(
-      "a, b; c",
-    );
-    expect(exportCellText({ type: "text", multiSelect: false }, "x")).toBe("x");
-  });
+});
 });
 
 describe("resolveRadioValues", () => {
