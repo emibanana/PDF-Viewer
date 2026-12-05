@@ -1,37 +1,27 @@
 /**
- * IFormDataProvider — Common interface for form data providers.
- *
- * This abstraction allows the form fill UI to work with different backends:
- * - PdfLibFormProvider: Frontend-only, uses pdf-lib to extract/fill form fields
- *   (used in normal viewer mode to avoid sending large PDFs to the backend)
- * - PdfBoxFormProvider: Backend API, uses PDFBox via REST endpoints
- *   (used in the dedicated formFill tool for full-fidelity form handling)
- *
- * The UI components (FormFieldOverlay, FormFill, FormFieldSidebar) consume
- * data through FormFillContext, which delegates to whichever provider is active.
+ * What FormFillContext needs from a form engine. PdfiumFormProvider is the only
+ * implementation; the interface stays so the context can be tested with a stub.
  */
 import type { FormField } from "@editor/tools/formFill/types";
 
 export interface IFormDataProvider {
-  /** Unique identifier for the provider (for debugging/logging) */
+  /** Identifier for debugging and logging. */
   readonly name: string;
 
-  /**
-   * Extract form fields with their coordinates from a PDF file.
-   * Returns the same FormField[] shape regardless of provider.
-   */
+  /** Extract form fields with their widget coordinates from a PDF. */
   fetchFields(file: File | Blob): Promise<FormField[]>;
 
   /**
    * Apply filled values to a PDF and return the resulting PDF blob.
-   * @param file - The original PDF
-   * @param values - Map of field name → value
-   * @param flatten - Whether to flatten the form (make fields non-editable)
-   * @returns The filled PDF as a Blob
+   * @param values - field name → value, in the encoding of FormField.value
+   * @param flatten - burn the values into the pages and drop the form
+   * @param fields - the fields as fetchFields returned them; fill needs their option
+   *   export values and radio widget values to translate a value back to a widget
    */
   fillForm(
     file: File | Blob,
     values: Record<string, string>,
     flatten: boolean,
+    fields?: readonly FormField[],
   ): Promise<Blob>;
 }

@@ -13,7 +13,7 @@ export interface WidgetCoordinates {
   exportValue?: string;
   /** Font size in PDF points */
   fontSize?: number;
-  /** CropBox height in PDF points; lets the editor reverse the backend's Y-flip when sending coordinates back. */
+  /** CropBox height in PDF points; lets the editor reverse the Y-flip when writing coordinates back. */
   cropBoxHeight?: number;
 }
 
@@ -21,8 +21,12 @@ export interface FormField {
   name: string;
   label: string;
   type: FormFieldType;
+  /**
+   * Current value. Radio: the selected widget's export value. Multi-select list box: a list
+   * encoded by encodeMultiValue (formValues.ts).
+   */
   value: string;
-  /** Export values used for data binding (sent to backend) */
+  /** Export values used for data binding */
   options: string[] | null;
   /** Human-readable display labels parallel to options. Null when same as options. */
   displayOptions: string[] | null;
@@ -38,8 +42,14 @@ export interface FormField {
   buttonAction?: ButtonAction | null;
   /** Same action as the editable spec string the backend round-trips ("reset", "uri:<url>", ...) */
   buttonActionSpec?: string | null;
-  /** Text field /MaxLen; >0 also makes it a comb field */
+  /** Text field /MaxLen; null or absent when unlimited. */
   maxLength?: number | null;
+  /** Text field Comb flag: characters are spread across equal cells of /MaxLen. */
+  comb?: boolean;
+  /** Text field Password flag: the value is masked while typing. */
+  password?: boolean;
+  /** Combo box Edit flag: the user may type a value that is not in the list. */
+  editable?: boolean;
   /** Pre-rendered appearance image for signed signature fields (data URL). */
   appearanceDataUrl?: string;
   /** Gap between radio options in points; derived from the drawn box when unset. */
@@ -57,24 +67,15 @@ export type FormFieldType =
   | "button"
   | "signature";
 
-export type ButtonActionType =
-  | "named"
-  | "javascript"
-  | "submitForm"
-  | "resetForm"
-  | "uri"
-  | "none";
+/** "unsupported" covers JavaScript and SubmitForm actions, which are never run. */
+export type ButtonActionType = "named" | "resetForm" | "uri" | "unsupported";
 
 export interface ButtonAction {
   type: ButtonActionType;
   /** For 'named' actions: the PDF action name (e.g. 'Print', 'NextPage', 'PrevPage') */
   namedAction?: string;
-  /** For 'javascript' actions: the JavaScript source code */
-  javascript?: string;
-  /** For 'submitForm' / 'uri' actions: the target URL */
+  /** For 'uri' actions: the target URL */
   url?: string;
-  /** For 'submitForm' actions: submit flags bitmask */
-  submitFlags?: number;
 }
 
 /** Field types that can be created/edited structurally through the editor. */
@@ -158,29 +159,11 @@ export interface ModifyFieldDefinition {
   optionSize?: number;
 }
 
-/** A batch of field edits committed in one request via /api/v1/form/edit-fields. */
-export interface FieldEditBatch {
-  add?: NewFieldDefinition[];
-  modify?: ModifyFieldDefinition[];
-  delete?: string[];
-}
-
 /** One requested edit the document could not take. The rest of the batch still applied. */
 export interface SkippedFieldEdit {
   operation: "add" | "modify" | "delete";
   target?: string | null;
   reason?: string | null;
-}
-
-/** The updated PDF plus whatever the backend had to drop. */
-export interface FieldEditResult {
-  blob: Blob;
-  /** Capped at 20 entries so the response header stays inside Jetty's budget. */
-  skipped: SkippedFieldEdit[];
-  /** How many were skipped in total, which may exceed skipped.length. */
-  skippedTotal: number;
-  /** Present when the backend bundled the field list in, saving a second upload. */
-  fields?: FormField[];
 }
 
 /** The form tool's working mode. */

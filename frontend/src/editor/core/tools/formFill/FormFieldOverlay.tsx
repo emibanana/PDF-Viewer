@@ -11,8 +11,8 @@
  * that synchronises bidirectionally with FormFillContext values.
  *
  * Coordinate handling:
- * Both providers (PdfLibFormProvider and PdfBoxFormProvider) output widget
- * coordinates in un-rotated PDF space (y-flipped to CSS upper-left origin).
+ * The provider outputs widget coordinates in un-rotated PDF space (y-flipped to CSS
+ * upper-left origin).
  * The <Rotate> component (which wraps this overlay along with page tiles)
  * handles visual rotation via CSS transforms — same as TilingLayer,
  * AnnotationLayer, and LinkLayer.
@@ -25,146 +25,16 @@ import {
   useFieldValue,
 } from "@editor/tools/formFill/FormFillContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
+import { openExternalTab } from "@editor/platform/openExternalTab";
+import {
+  decodeMultiValue,
+  encodeMultiValue,
+} from "@editor/tools/formFill/formValues";
 import type {
   FormField,
   WidgetCoordinates,
   ButtonAction,
 } from "@editor/tools/formFill/types";
-
-/**
- * Execute PDF JavaScript in a minimally sandboxed context.
- *
- * Implements a heuristic security check by statically rejecting scripts containing
- * common browser globals (`window`, `document`, `fetch`), reflection APIs,
- * or execution sinks (`eval`, `Function`).
- *
- * Valid scripts run in strict mode with dangerous globals explicitly masked
- * to `undefined`, allowing safe Acrobat APIs like `this.print()` or `app.alert()`.
- */
-function executePdfJs(
-  js: string,
-  handlers: {
-    print: () => void;
-    save: () => void;
-    submitForm: (url: string) => void;
-    resetForm: () => void;
-  },
-): void {
-  // 1. Static sanitization: Reject scripts with potentially harmful or unneeded keywords.
-  // This blocks most elementary exploits and prevents prototype tampering.
-  const forbidden = [
-    "window",
-    "document",
-    "fetch",
-    "xmlhttprequest",
-    "websocket",
-    "worker",
-    "eval",
-    "settimeout",
-    "setinterval",
-    "function",
-    "constructor",
-    "__proto__",
-    "prototype",
-    "globalthis",
-    "import",
-    "require",
-  ];
-
-  const lowerJs = js.toLowerCase();
-  for (const word of forbidden) {
-    if (lowerJs.includes(word)) {
-      console.warn(
-        `[PDF JS] Execution blocked: Script contains suspicious keyword "${word}".`,
-        "Script:",
-        js,
-      );
-      return;
-    }
-  }
-
-  // 2. Mock Acrobat API
-  const doOpenUrl = (url: string) => {
-    try {
-      const u = new URL(url);
-      if (["http:", "https:", "mailto:"].includes(u.protocol)) {
-        window.open(url, "_blank", "noopener,noreferrer");
-      }
-    } catch {
-      /* invalid URL — ignore */
-    }
-  };
-
-  const app = {
-    print: (_params?: unknown) => handlers.print(),
-    alert: (msg: unknown) => {
-      console.debug("[PDF JS] alert:", msg);
-    },
-    beep: () => {},
-    response: () => null,
-    execMenuItem: (item: string) => {
-      switch (item) {
-        case "Print":
-          handlers.print();
-          break;
-        case "Save":
-          handlers.save();
-          break;
-        case "Close":
-          break; // no-op in browser context
-        default:
-          console.debug("[PDF JS] execMenuItem: unhandled item:", item);
-      }
-    },
-    // Prevent prototype walking
-    __proto__: null,
-  };
-
-  const doc = {
-    print: (_params?: unknown) => handlers.print(),
-    save: (_params?: unknown) => handlers.save(),
-    saveAs: (_params?: unknown) => handlers.save(),
-    submitForm: (urlOrParams: unknown) => {
-      const url =
-        typeof urlOrParams === "string"
-          ? urlOrParams
-          : (((urlOrParams as Record<string, unknown>)?.cURL as string) ?? "");
-      if (url) doOpenUrl(url);
-      else handlers.submitForm(url);
-    },
-    resetForm: (_fields?: unknown) => handlers.resetForm(),
-    getField: (_name: string) => null,
-    getAnnot: () => null,
-    getURL: (url: string) => doOpenUrl(url),
-    numPages: 1,
-    dirty: false,
-  };
-
-  // Stub event object — used by field calculation/validation scripts
-  const event = {
-    value: "",
-    changeEx: "",
-    change: "",
-    rc: true,
-    willCommit: false,
-    target: null,
-  };
-
-  try {
-    // Pass doc, app, event as both `this` AND named parameters so scripts that
-    // reference them as free variables (not just via `this`) work correctly.
-    const fn = new Function("app", "doc", "event", js);
-    fn.call(doc, app, doc, event);
-  } catch (err) {
-    // Swallow errors from missing PDF APIs; log in debug mode for tracing
-    console.debug(
-      "[PDF JS] Script execution error (expected for unsupported APIs):",
-      err,
-      "\nScript:",
-      js.slice(0, 200),
-    );
-  }
-}
 
 interface WidgetInputProps {
   field: FormField;
@@ -307,6 +177,7 @@ function WidgetInputInner({
           {field.multiline ? (
             <textarea
               value={value}
+              maxLength={field.maxLength ?? undefined}
               onChange={(e) => onChange(field.name, e.target.value)}
               onFocus={handleFocus}
               disabled={field.readOnly}
@@ -321,8 +192,9 @@ function WidgetInputInner({
             />
           ) : (
             <input
-              type="text"
+              type={field.password ? "password" : "text"}
               value={value}
+              maxLength={field.maxLength ?? undefined}
               onChange={(e) => onChange(field.name, e.target.value)}
               onFocus={handleFocus}
               disabled={field.readOnly}
@@ -402,26 +274,48 @@ function WidgetInputInner({
 
     case "combobox":
     case "listbox": {
-      // For multi-select, value should be an array
-      // We store as comma-separated string, so parse it
-      const selectValue = field.multiSelect
-        ? value
-          ? value.split(",").map((v) => v.trim())
-          : []
-        : value;
+      const selectValue = field.multiSelect ? decodeMultiValue(value) : value;
+      const listId = `${field.name}-options-${widget.pageIndex}-${Math.round(widget.x)}-${Math.round(widget.y)}`;
 
       const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         if (field.multiSelect) {
-          // For multi-select, join selected options with comma
-          const selected = Array.from(
-            e.target.selectedOptions,
-            (opt) => opt.value,
+          onChange(
+            field.name,
+            encodeMultiValue(
+              Array.from(e.target.selectedOptions, (opt) => opt.value),
+            ),
           );
-          onChange(field.name, selected.join(","));
         } else {
           onChange(field.name, e.target.value);
         }
       };
+
+      if (field.editable) {
+        // An editable combo takes free text; the datalist offers the listed options.
+        return (
+          <div {...commonProps} title={error || field.tooltip || field.label}>
+            <input
+              type="text"
+              list={listId}
+              value={value}
+              onChange={(e) => onChange(field.name, e.target.value)}
+              onFocus={handleFocus}
+              disabled={field.readOnly}
+              style={inputBaseStyle}
+              aria-label={field.label || field.name}
+              aria-required={field.required}
+              {...captureStopProps}
+            />
+            <datalist id={listId}>
+              {(field.options || []).map((opt, idx) => (
+                <option key={opt} value={opt}>
+                  {(field.displayOptions && field.displayOptions[idx]) || opt}
+                </option>
+              ))}
+            </datalist>
+          </div>
+        );
+      }
 
       return (
         <div {...commonProps} title={error || field.tooltip || field.label}>
@@ -461,14 +355,12 @@ function WidgetInputInner({
     }
 
     case "radio": {
-      // Identify this widget by its index within the field's widgets array.
-      // This avoids issues with duplicate exportValues (e.g., all "Yes").
+      // The provider guarantees every radio widget a distinct exportValue.
       const widgetIndex = field.widgets?.indexOf(widget) ?? -1;
-      if (widgetIndex < 0) return null;
-      const widgetIndexStr = String(widgetIndex);
-      const isSelected = value === widgetIndexStr;
-      const optionLabel =
-        field.options?.[widgetIndex] ?? widget.exportValue ?? "";
+      if (widgetIndex < 0 || widget.exportValue === undefined) return null;
+      const widgetValue = widget.exportValue;
+      const isSelected = value === widgetValue;
+      const optionLabel = field.options?.[widgetIndex] ?? widgetValue;
       return (
         <div
           {...commonProps}
@@ -485,15 +377,11 @@ function WidgetInputInner({
             ), // Slight offset
             cursor: field.readOnly ? "default" : "pointer",
           }}
-          title={
-            error ||
-            field.tooltip ||
-            `${field.label}: ${widget.exportValue || widgetIndexStr}`
-          }
+          title={error || field.tooltip || `${field.label}: ${widgetValue}`}
           onClick={(e) => {
-            if (field.readOnly || value === widgetIndexStr) return; // Don't deselect radio buttons
+            if (field.readOnly || value === widgetValue) return; // Don't deselect radio buttons
             handleFocus();
-            onChange(field.name, widgetIndexStr);
+            onChange(field.name, widgetValue);
             stopPropagation(e);
           }}
         >
@@ -558,14 +446,14 @@ function WidgetInputInner({
           case "resetForm":
             actionHint = "Reset Form";
             break;
-          case "submitForm":
-            actionHint = `Submit to: ${field.buttonAction.url ?? ""}`.trim();
-            break;
           case "uri":
             actionHint = field.buttonAction.url ?? "";
             break;
-          case "javascript":
-            actionHint = "Script";
+          case "unsupported":
+            actionHint = t(
+              "formFill.buttonActionUnsupported",
+              "Script actions are not run",
+            );
             break;
         }
       }
@@ -650,6 +538,7 @@ export function FormFieldOverlay({
     mode,
     saving,
   } = useFormFill();
+  const { t } = useTranslation();
   // While the editor owns the page the outlines and handles do the interacting; these widgets
   // are here to show what the field looks like, not to be typed into.
   const editing = mode !== "fill";
@@ -710,13 +599,14 @@ export function FormFieldOverlay({
   const handleButtonClick = useCallback(
     (field: FormField, action?: ButtonAction | null) => {
       const doOpenUrl = (url: string) => {
-        try {
-          const u = new URL(url);
-          if (["http:", "https:", "mailto:"].includes(u.protocol)) {
-            window.open(url, "_blank", "noopener,noreferrer");
-          }
-        } catch {
-          /* invalid URL */
+        if (
+          window.confirm(
+            t("formFill.openLinkConfirm", "Open this link?\n\n{{url}}", {
+              url,
+            }),
+          )
+        ) {
+          void openExternalTab(url);
         }
       };
       const doResetForm = () => {
@@ -761,24 +651,14 @@ export function FormFieldOverlay({
         case "resetForm":
           doResetForm();
           break;
-        case "submitForm":
         case "uri":
           if (action.url) doOpenUrl(action.url);
           break;
-        case "javascript":
-          // Execute in a sandboxed PDF JS environment instead of just logging
-          if (action.javascript) {
-            executePdfJs(action.javascript, {
-              print: () => printActions.print(),
-              save: doSave,
-              submitForm: doOpenUrl,
-              resetForm: doResetForm,
-            });
-          }
+        case "unsupported":
           break;
       }
     },
-    [printActions, scrollActions, exportActions, state.fields, setValue],
+    [printActions, scrollActions, exportActions, state.fields, setValue, t],
   );
 
   // Guard: don't render fields from a previous document.

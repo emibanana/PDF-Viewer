@@ -131,8 +131,8 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Header and footer, Bates numbering, background | Both | P5 | |
 | Edit existing text | Acrobat (Revu basic) | 🟡 | PDF Text Editor works but typing is slow on dense pages (every keystroke re-renders every text overlay); fixing that comes before inline editing in the viewer with any Windows font (P5) |
 | Edit, replace and move existing images | Acrobat | ✅ | In the PDF Text Editor: move and resize with handles, replace from a file, or Edit in another app, which writes the image to a scratch PNG in the temp folder, opens it in the system image editor (Paint, Photos or the user's choice) and updates the page on every save, with undo and redo and a Stop button. Cropped images cannot be replaced yet |
-| Fill forms | Both | ✅ | |
-| Create and edit form fields, auto-detect fields | Both | P5 | Field creation needs a client-side port |
+| Fill forms | Both | ✅ | Local: PDFium reads and fills, flatten drops `/AcroForm`; JSON, CSV and XLSX export of the values. Multi-select, radio export values, MaxLen, Comb, Password and editable combos are honoured. Button actions: only Named (Print, page navigation), ResetForm and URI (after a confirm) run; JavaScript and SubmitForm never do |
+| Create and edit form fields, auto-detect fields | Both | P5 | The Create and Modify modes are hidden: they need the pdf-lib field writer and appearance generation (plan phases 2-6). Non-Latin field text needs `@pdf-lib/fontkit` |
 | Attachments: add, remove, extract | Both | P5 | Viewing works today |
 | Compress and optimise | Both | P5 | Image recompression in a worker; no Ghostscript (AGPL) |
 | OCR scanned pages | Both | P5 | Windows built-in OCR from Rust |

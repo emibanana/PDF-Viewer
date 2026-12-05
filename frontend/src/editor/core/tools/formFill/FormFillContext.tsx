@@ -1,14 +1,7 @@
 /**
  * FormFillContext — React context for form fill state management.
  *
- * Provider-agnostic: delegates data fetching/saving to an IFormDataProvider.
- * - PdfLibFormProvider: frontend-only, uses pdf-lib (for normal viewer mode)
- * - PdfBoxFormProvider: backend API via PDFBox (for dedicated formFill tool)
- *
- * The active provider can be switched at runtime via setProvider(). This allows
- * EmbedPdfViewer to auto-select:
- * - Normal viewer → PdfLibFormProvider (no backend calls for large PDFs)
- * - formFill tool → PdfBoxFormProvider (full-fidelity PDFBox handling)
+ * Delegates field extraction and filling to an IFormDataProvider (PDFium, local).
  *
  * Performance Architecture:
  * Form values are stored in a FormValuesStore (external to React state) to
@@ -30,7 +23,6 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { useDebouncedCallback } from "@mantine/hooks";
-import { isAxiosError } from "axios";
 import { applyStagedGeometry } from "@editor/tools/formFill/formCoordinateUtils";
 import type {
   FormField,
@@ -44,14 +36,7 @@ import type {
 } from "@editor/tools/formFill/types";
 import { pendingIdFrom } from "@editor/tools/formFill/pendingSelection";
 import type { IFormDataProvider } from "@editor/tools/formFill/providers/types";
-import { PdfBoxFormProvider } from "@editor/tools/formFill/providers/PdfBoxFormProvider";
 import { PdfiumFormProvider } from "@editor/tools/formFill/providers/PdfiumFormProvider";
-import { fetchSignatureFieldsWithAppearances } from "@editor/services/pdfiumService";
-import { applyFieldEdits } from "@editor/tools/formFill/formApi";
-import { mergeSignatureAppearances } from "@editor/tools/formFill/formFieldMerge";
-
-/** Marks a skip report as belonging to whichever document the commit just produced. */
-const PENDING_SKIP_REPORT = "__pending__";
 
 /** A field queued for creation, with a client-side id for list keys. */
 export interface PendingField extends NewFieldDefinition {
@@ -211,7 +196,7 @@ function reducer(state: FormFillState, action: Action): FormFillState {
 
 export interface FormFillContextValue {
   state: FormFillState;
-  /** Fetch form fields for the given file using the active provider */
+  /** Fetch form fields for the given file */
   fetchFields: (file: File | Blob, fileId?: string) => Promise<void>;
   /** Update a single field value */
   setValue: (fieldName: string, value: string) => void;
@@ -233,14 +218,6 @@ export interface FormFillContextValue {
   fieldsByPage: Map<number, FormField[]>;
   /** fieldsByPage with staged moves, resizes, retypes and deletions already applied. */
   effectiveFieldsByPage: Map<number, FormField[]>;
-  /** Name of the currently active provider ('pdf-lib' | 'pdfbox') */
-  activeProviderName: string;
-  /**
-   * Switch the active data provider.
-   * Use 'pdflib' for frontend-only pdf-lib, 'pdfbox' for backend PDFBox.
-   * Resets form state when switching providers.
-   */
-  setProviderMode: (mode: "pdflib" | "pdfbox") => void;
   /** The file ID that the current form fields belong to (null if no fields loaded) */
   forFileId: string | null;
 
@@ -270,11 +247,6 @@ export interface FormFillContextValue {
   updatePendingField: (id: string, patch: Partial<NewFieldDefinition>) => void;
   removePendingField: (id: string) => void;
   clearPendingFields: () => void;
-  /** Applies the shared design draft and clears it only after persistence succeeds. */
-  commitDesign: (
-    file: File | Blob,
-    apply: (blob: Blob) => Promise<void>,
-  ) => Promise<void>;
   discardDesign: () => void;
   discardValues: () => void;
   saving: boolean;
@@ -372,29 +344,19 @@ export function useAllFormValues(): Record<string, string> {
   return useSyncExternalStore(subscribe, getSnapshot);
 }
 
-/** Singleton provider instances */
+/** Singleton provider instance */
 const pdfiumProvider = new PdfiumFormProvider();
-const pdfBoxProvider = new PdfBoxFormProvider();
 
 export function FormFillProvider({
   children,
   provider: providerProp,
 }: {
   children: React.ReactNode;
-  /** Override the initial provider. If not given, defaults to pdf-lib. */
+  /** Replaces the PDFium provider; for tests. */
   provider?: IFormDataProvider;
 }) {
-  const initialMode = providerProp?.name === "pdfbox" ? "pdfbox" : "pdflib";
-  const [providerMode, setProviderModeState] = useState<"pdflib" | "pdfbox">(
-    initialMode,
-  );
-  const providerModeRef = useRef(initialMode);
-  providerModeRef.current = providerMode;
-  const provider =
-    providerProp ??
-    (providerMode === "pdfbox" ? pdfBoxProvider : pdfiumProvider);
-  const providerRef = useRef(provider);
-  providerRef.current = provider;
+  const providerRef = useRef<IFormDataProvider>(providerProp ?? pdfiumProvider);
+  providerRef.current = providerProp ?? pdfiumProvider;
 
   const [state, dispatch] = useReducer(reducer, initialState);
   const fieldsRef = useRef<FormField[]>([]);
@@ -420,7 +382,6 @@ export function FormFillProvider({
   const [pendingFields, setPendingFields] = useState<PendingField[]>([]);
   const [previewing, setPreviewing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const committingDesignRef = useRef(false);
 
   // Undo covers the staged edits, which is what the user has been doing here; the applied
   // document keeps its own version history elsewhere.
@@ -476,30 +437,15 @@ export function FormFillProvider({
   const clearSkippedEdits = useCallback(() => {
     setSkippedEdits([]);
     setSkippedTotal(0);
-    skipReportFileIdRef.current = null;
   }, []);
   /** Which file the staged edits belong to, so they cannot be committed onto another. */
   const editedFileIdRef = useRef<string | null>(null);
   /** Survives an in-flight fetch, unlike forFileIdRef, so staged edits can be stamped. */
   const lastKnownFileIdRef = useRef<string | null>(null);
-  /** The file the current skip report describes, so it cannot outlive that document. */
-  const skipReportFileIdRef = useRef<string | null>(null);
   /** Set by the edit overlay so other Escape handlers do not steal a drag's cancel. */
   const dragActiveRef = useRef(false);
   // Monotonic counter for client-side pending-field ids and default names.
   const pendingCounterRef = useRef(0);
-
-  // Fields the last commit's response carried, adopted by the next fetch instead of uploading
-  // the document again to ask. Size-checked so a different document cannot pick them up.
-  const bundledFieldsRef = useRef<{ fields: FormField[]; size: number } | null>(
-    null,
-  );
-
-  // What the user typed, carried across the re-fetch that opening the form tool triggers.
-  const retainedValuesRef = useRef<{
-    fileId: string | null;
-    values: Record<string, string>;
-  } | null>(null);
 
   const clearEditingState = useCallback(() => {
     undoStackRef.current = [];
@@ -510,8 +456,6 @@ export function FormFillProvider({
     setModifiedFields({});
     setDeletedFieldNames([]);
     editedFileIdRef.current = null;
-    // Report and field list both describe the batch just discarded, so neither outlives it.
-    bundledFieldsRef.current = null;
     setSkippedEdits([]);
     setSkippedTotal(0);
   }, []);
@@ -519,45 +463,21 @@ export function FormFillProvider({
   const fetchFields = useCallback(
     async (file: File | Blob, fileId?: string) => {
       // Increment version so any in-flight fetch for a previous file is discarded.
-      // NOTE: setProviderMode() also increments fetchVersionRef to invalidate
-      // in-flight fetches when switching providers. This is intentional — the
-      // fetch started here captures the NEW version, so stale results are
-      // correctly discarded.
       const version = ++fetchVersionRef.current;
 
       // Staged edits reference the previous document's fields; committing them against a
       // different file would edit the wrong PDF. Checked here, before any await, because
       // forFileIdRef is null for the whole fetch and the success path may never run.
       if (
-        !committingDesignRef.current &&
         editedFileIdRef.current != null &&
         (fileId ?? null) !== editedFileIdRef.current
       ) {
         clearEditingState();
       }
-      // A commit produces a new file id, so the first fetch after one adopts the report;
-      // any later switch to a different document clears it.
-      if (skipReportFileIdRef.current === PENDING_SKIP_REPORT) {
-        skipReportFileIdRef.current = fileId ?? null;
-      } else if (
-        skipReportFileIdRef.current != null &&
-        (fileId ?? null) !== skipReportFileIdRef.current
-      ) {
-        skipReportFileIdRef.current = null;
-        setSkippedEdits([]);
-        setSkippedTotal(0);
-      }
-
       // Same document reloading means the typed values are still the user's; a different one
       // means they belong to a document that is no longer open.
       const sameDocument = (fileId ?? null) === lastKnownFileIdRef.current;
-      const carried =
-        retainedValuesRef.current?.fileId === (fileId ?? null)
-          ? retainedValuesRef.current.values
-          : sameDocument
-            ? { ...valuesStore.values }
-            : {};
-      retainedValuesRef.current = null;
+      const carried = sameDocument ? { ...valuesStore.values } : {};
 
       lastKnownFileIdRef.current = fileId ?? null;
       // Immediately clear previous state so FormFieldOverlay's stale-file guards
@@ -566,47 +486,17 @@ export function FormFillProvider({
       setForFileId(null);
       valuesStore.reset({});
       dispatch({ type: "RESET" });
-      // Deliberately keeps create/modify state: the viewer re-fetches on provider
-      // switch and file load, which must not wipe in-progress edits.
+      // Deliberately keeps create/modify state: a re-fetch of the same document must not
+      // wipe in-progress edits.
       dispatch({ type: "FETCH_START" });
       try {
-        // Only pdfbox mode can use them: the bundle is PDFBox's own view of the document.
-        const bundled = bundledFieldsRef.current;
-        bundledFieldsRef.current = null;
-        const usable =
-          bundled &&
-          bundled.size === file.size &&
-          providerModeRef.current === "pdfbox";
-        let fields = usable
-          ? bundled.fields
-          : await providerRef.current.fetchFields(file);
+        const fields = await providerRef.current.fetchFields(file);
         // If another fetch or reset happened while we were waiting, discard this result
         if (fetchVersionRef.current !== version) {
           console.debug(
             "[FormFill] Discarding stale fetch result (version mismatch)",
           );
           return;
-        }
-
-        // pdfbox returns signature fields without a rendered appearance; merge the
-        // pdfium ones by name, since appending would list a signature twice.
-        if (
-          providerModeRef.current === "pdfbox" &&
-          fields.some((field) => field.type === "signature")
-        ) {
-          try {
-            // Convert File/Blob to ArrayBuffer for pdfiumService
-            const arrayBuffer = await file.arrayBuffer();
-            const sigFields =
-              await fetchSignatureFieldsWithAppearances(arrayBuffer);
-            if (fetchVersionRef.current !== version) return; // stale check after async
-            fields = mergeSignatureAppearances(fields, sigFields);
-          } catch (e) {
-            console.warn(
-              "[FormFill] Failed to extract signature appearances for pdfbox mode:",
-              e,
-            );
-          }
         }
 
         // Initialise values in the external store
@@ -629,9 +519,6 @@ export function FormFillProvider({
       } catch (err) {
         if (fetchVersionRef.current !== version) return; // stale
         const msg =
-          (isAxiosError<{ message?: string }>(err)
-            ? err.response?.data?.message
-            : undefined) ||
           (err instanceof Error ? err.message : undefined) ||
           "Failed to fetch form fields";
         dispatch({ type: "FETCH_ERROR", error: msg });
@@ -687,39 +574,12 @@ export function FormFillProvider({
 
   const submitForm = useCallback(
     async (file: File | Blob, flatten = false) => {
-      const blob = await providerRef.current.fillForm(
+      return providerRef.current.fillForm(
         file,
         valuesStore.values,
         flatten,
+        fieldsRef.current,
       );
-      return blob;
-    },
-    [valuesStore],
-  );
-
-  const setProviderMode = useCallback(
-    (mode: "pdflib" | "pdfbox") => {
-      // Use the ref to check the current mode synchronously — avoids
-      // relying on stale closure state and allows the early return.
-      if (providerModeRef.current === mode) return;
-
-      // provider (pdfbox vs pdflib).
-      const newProvider = mode === "pdfbox" ? pdfBoxProvider : pdfiumProvider;
-      providerRef.current = newProvider;
-      providerModeRef.current = mode;
-
-      fetchVersionRef.current++;
-      forFileIdRef.current = null;
-      setForFileId(null);
-      // The viewer re-fetches straight after this, and that fetch is where they are restored.
-      retainedValuesRef.current = {
-        fileId: lastKnownFileIdRef.current,
-        values: { ...valuesStore.values },
-      };
-      valuesStore.reset({});
-      dispatch({ type: "RESET" });
-
-      setProviderModeState(mode);
     },
     [valuesStore],
   );
@@ -864,43 +724,6 @@ export function FormFillProvider({
     setSelectedField(null);
   }, []);
 
-  const commitDesign = useCallback(
-    async (
-      file: File | Blob,
-      apply: (blob: Blob) => Promise<void>,
-    ): Promise<void> => {
-      const sourceFileId = lastKnownFileIdRef.current;
-      committingDesignRef.current = true;
-      try {
-        const result = await applyFieldEdits(file, {
-          add: pendingFields.map(({ id: _id, ...definition }) => definition),
-          modify: Object.values(modifiedFields).filter(
-            (edit) => !deletedFieldNames.includes(edit.targetName),
-          ),
-          delete: deletedFieldNames,
-        });
-        bundledFieldsRef.current = result.fields
-          ? { fields: result.fields, size: result.blob.size }
-          : null;
-        await apply(result.blob);
-        clearEditingState();
-        setSkippedEdits(result.skipped);
-        setSkippedTotal(result.skippedTotal);
-        skipReportFileIdRef.current =
-          forFileIdRef.current ?? PENDING_SKIP_REPORT;
-      } catch (error) {
-        // A replacement fetch starts only after persistence. Reapplying its draft would
-        // duplicate fields if storage succeeded but the viewer could not open the PDF.
-        if (lastKnownFileIdRef.current !== sourceFileId) clearEditingState();
-        throw error;
-      } finally {
-        bundledFieldsRef.current = null;
-        committingDesignRef.current = false;
-      }
-    },
-    [pendingFields, modifiedFields, deletedFieldNames, clearEditingState],
-  );
-
   const hasUncommittedChanges =
     pendingFields.length > 0 ||
     Object.keys(modifiedFields).length > 0 ||
@@ -950,8 +773,6 @@ export function FormFillProvider({
       reset,
       fieldsByPage,
       effectiveFieldsByPage,
-      activeProviderName: providerRef.current.name,
-      setProviderMode,
       forFileId,
       // editing
       mode,
@@ -967,7 +788,6 @@ export function FormFillProvider({
       updatePendingField,
       removePendingField,
       clearPendingFields,
-      commitDesign,
       discardDesign: clearEditingState,
       discardValues,
       saving,
@@ -999,8 +819,6 @@ export function FormFillProvider({
       reset,
       fieldsByPage,
       effectiveFieldsByPage,
-      providerMode,
-      setProviderMode,
       forFileId,
       mode,
       setMode,
@@ -1014,7 +832,6 @@ export function FormFillProvider({
       updatePendingField,
       removePendingField,
       clearPendingFields,
-      commitDesign,
       clearEditingState,
       discardValues,
       saving,

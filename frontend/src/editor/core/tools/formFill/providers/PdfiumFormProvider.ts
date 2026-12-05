@@ -1,17 +1,10 @@
 /**
- * PdfiumFormProvider Frontend-only form data provider using PDFium WASM.
+ * Reads form fields with PDFium (WASM) and fills them through PDFium's form-fill
+ * environment. pdf-lib is used read-only for what PDFium does not expose: the /Opt
+ * export/display pairs of choice fields and push-button captions and actions.
  *
- * Replaces the old pdf-lib based PdfLibFormProvider.  Extracts form fields
- * directly from the PDF byte stream via @embedpdf/pdfium WASM and fills
- * them without any backend calls.
- *
- * Used in normal viewer mode when the user views a PDF with form fields.
- *
- * Coordinate system:
- * PDFium provides widget rectangles in PDF user space (lower-left origin).
- * We transform them to CSS space (top-left origin) matching what the backend
- * FormUtils.createWidgetCoordinates() does, so the same overlay code works
- * for both providers.
+ * Widget rectangles come from PDFium in PDF user space (lower-left origin) and are
+ * converted to CSS space (top-left origin, relative to the CropBox) by extractFormFields.
  */
 import { PDF_FORM_FIELD_TYPE } from "@editor/services/pdfiumService";
 import { getDocumentBytes } from "@editor/services/documentBytesCache";
@@ -25,6 +18,11 @@ import type {
   ButtonAction,
 } from "@editor/tools/formFill/types";
 import type { IFormDataProvider } from "@editor/tools/formFill/providers/types";
+import {
+  decodeMultiValue,
+  encodeMultiValue,
+  resolveRadioValues,
+} from "@editor/tools/formFill/formValues";
 import type { PDFDict } from "@cantoo/pdf-lib";
 
 interface PDFAcroField {
@@ -68,12 +66,18 @@ function mapFieldType(t: PDF_FORM_FIELD_TYPE): FormFieldType {
   }
 }
 
+const FF_MULTILINE = 0x1000; // text, bit 13
+const FF_PASSWORD = 0x2000; // text, bit 14
+const FF_EDIT = 0x40000; // combo, bit 19
+const FF_MULTISELECT = 0x200000; // list box, bit 22
+const FF_COMB = 0x1000000; // text, bit 25
+
 /**
  * Convert a PdfiumFormField (from pdfiumService) to the UI FormField shape.
  * @param optInfo      When provided, overrides options/displayOptions for combo/listbox fields.
  * @param buttonInfo   When provided, sets buttonLabel and buttonAction for push buttons.
  */
-function toFormField(
+export function toFormField(
   f: PdfiumFormField,
   optInfo?: { exportValues: string[]; displayValues: string[] } | null,
   buttonInfo?: { label?: string; action?: ButtonAction } | null,
@@ -81,40 +85,45 @@ function toFormField(
   const type = mapFieldType(f.type);
   const optionLabels = f.options.map((o) => o.label);
 
-  // Build WidgetCoordinates from the PDFium widget rects
-  const widgets: WidgetCoordinates[] = f.widgets.map((w) => ({
+  const radioValues =
+    type === "radio"
+      ? resolveRadioValues(f.widgets.map((w) => w.exportValue))
+      : [];
+
+  const widgets: WidgetCoordinates[] = f.widgets.map((w, i) => ({
     pageIndex: w.pageIndex,
     x: w.x,
     y: w.y,
     width: w.width,
     height: w.height,
-    exportValue: w.exportValue,
+    exportValue: type === "radio" ? radioValues[i] : w.exportValue,
     fontSize: w.fontSize,
+    cropBoxHeight: w.cropBoxHeight,
   }));
 
-  // Derive value string
-  let value = f.value;
-  if (type === "checkbox") {
-    value = f.isChecked ? f.widgets[0]?.exportValue || "Yes" : "Off";
-  } else if (type === "radio") {
-    // Use widget index as the canonical radio value.
-    // This avoids issues with duplicate exportValues across widgets
-    // (e.g., all widgets having exportValue "Yes").
-    value = "";
-    for (let i = 0; i < f.widgets.length; i++) {
-      if (f.widgets[i].isChecked) {
-        value = String(i);
-        break;
-      }
-    }
-  }
-
-  // Use pdf-lib extracted export/display values when available
+  // Export values when /Opt was readable, otherwise the labels PDFium reports.
   let options: string[] | null = optionLabels.length > 0 ? optionLabels : null;
   let displayOptions: string[] | null = null;
   if (optInfo && optInfo.exportValues.length > 0) {
     options = optInfo.exportValues;
     displayOptions = optInfo.displayValues;
+  }
+
+  const multiSelect = type === "listbox" && (f.flags & FF_MULTISELECT) !== 0;
+
+  let value = f.value;
+  if (type === "checkbox") {
+    value = f.isChecked ? f.widgets[0]?.exportValue || "Yes" : "Off";
+  } else if (type === "radio") {
+    const checked = f.widgets.findIndex((w) => w.isChecked);
+    value = checked >= 0 ? radioValues[checked] : "";
+  } else if (multiSelect) {
+    const source = options ?? [];
+    value = encodeMultiValue(
+      f.options.flatMap((o, i) =>
+        o.isSelected && source[i] ? [source[i]] : [],
+      ),
+    );
   }
 
   return {
@@ -126,8 +135,12 @@ function toFormField(
     displayOptions,
     required: f.isRequired,
     readOnly: f.isReadOnly,
-    multiSelect: f.type === PDF_FORM_FIELD_TYPE.LISTBOX,
-    multiline: type === "text" && (f.flags & 0x1000) !== 0, // bit 13 = Multiline
+    multiSelect,
+    multiline: type === "text" && (f.flags & FF_MULTILINE) !== 0,
+    password: type === "text" && (f.flags & FF_PASSWORD) !== 0,
+    comb: type === "text" && (f.flags & FF_COMB) !== 0 && !!f.maxLength,
+    editable: type === "combobox" && (f.flags & FF_EDIT) !== 0,
+    maxLength: type === "text" ? (f.maxLength ?? null) : null,
     tooltip: f.tooltip ?? null,
     widgets,
     buttonLabel: buttonInfo?.label ?? null,
@@ -135,15 +148,8 @@ function toFormField(
   };
 }
 
-/**
- * PdfLibFormProvider — now backed by PDFium WASM.
- *
- * The class name is kept for backwards-compatibility with existing imports.
- * Internally everything goes through @embedpdf/pdfium.
- */
 export class PdfiumFormProvider implements IFormDataProvider {
-  /** Provider identifier — kept as 'pdf-lib' for backwards-compatibility. */
-  readonly name = "pdf-lib";
+  readonly name = "pdfium";
 
   async fetchFields(file: File | Blob): Promise<FormField[]> {
     try {
@@ -295,14 +301,8 @@ export class PdfiumFormProvider implements IFormDataProvider {
     if (buttons.length === 0) return result;
 
     try {
-      const {
-        PDFDocument,
-        PDFName,
-        PDFString,
-        PDFHexString,
-        PDFDict,
-        PDFNumber,
-      } = await import("@cantoo/pdf-lib");
+      const { PDFDocument, PDFName, PDFString, PDFHexString, PDFDict } =
+        await import("@cantoo/pdf-lib");
 
       const doc = await PDFDocument.load(data, {
         ignoreEncryption: true,
@@ -313,8 +313,8 @@ export class PdfiumFormProvider implements IFormDataProvider {
       const decodeText = (obj: unknown): string | null => {
         if (obj instanceof PDFString || obj instanceof PDFHexString)
           return obj.decodeText();
-        if (obj instanceof PDFName)
-          return obj.asString() ?? String(obj).replace(/^\//, "");
+        // asString() keeps the name's leading slash; decodeText() does not.
+        if (obj instanceof PDFName) return obj.decodeText();
         return null;
       };
 
@@ -324,35 +324,15 @@ export class PdfiumFormProvider implements IFormDataProvider {
         const a = aObj;
         const sObj = a.lookup(PDFName.of("S"));
         if (!(sObj instanceof PDFName)) return null;
-        const actionType: string =
-          sObj.asString() ?? String(sObj).replace(/^\//, "");
+        const actionType = sObj.decodeText();
 
+        // Only actions that need nothing from the document's own scripts are mapped.
+        // JavaScript and SubmitForm are reported as unsupported and never run.
         switch (actionType) {
           case "Named": {
             const nObj = a.lookup(PDFName.of("N"));
-            const name =
-              nObj instanceof PDFName
-                ? (nObj.asString() ?? String(nObj).replace(/^\//, ""))
-                : "";
+            const name = nObj instanceof PDFName ? nObj.decodeText() : "";
             return { type: "named", namedAction: name };
-          }
-          case "JavaScript": {
-            const jsObj = a.lookup(PDFName.of("JS"));
-            const js = decodeText(jsObj) ?? jsObj?.toString() ?? "";
-            return { type: "javascript", javascript: js };
-          }
-          case "SubmitForm": {
-            const fObj = a.lookup(PDFName.of("F"));
-            let url = "";
-            if (fObj instanceof PDFDict) {
-              url = decodeText(fObj.lookup(PDFName.of("F"))) ?? "";
-            } else if (fObj) {
-              url = decodeText(fObj) ?? String(fObj);
-            }
-            const flagsObj = a.lookup(PDFName.of("Flags"));
-            const flags =
-              flagsObj instanceof PDFNumber ? flagsObj.asNumber() : 0;
-            return { type: "submitForm", url, submitFlags: flags };
           }
           case "ResetForm":
             return { type: "resetForm" };
@@ -361,7 +341,7 @@ export class PdfiumFormProvider implements IFormDataProvider {
             return { type: "uri", url: decodeText(uriObj) ?? "" };
           }
           default:
-            return null;
+            return { type: "unsupported" };
         }
       };
 
@@ -448,11 +428,32 @@ export class PdfiumFormProvider implements IFormDataProvider {
     return result;
   }
 
+  private findOptionByLabel(
+    m: Awaited<ReturnType<typeof getPdfiumModule>>,
+    formEnvPtr: number,
+    annotPtr: number,
+    optCount: number,
+    label: string,
+  ): number {
+    for (let oi = 0; oi < optCount; oi++) {
+      const len = m.FPDFAnnot_GetOptionLabel(formEnvPtr, annotPtr, oi, 0, 0);
+      if (len <= 0) continue;
+      const buf = m.pdfium.wasmExports.malloc(len);
+      m.FPDFAnnot_GetOptionLabel(formEnvPtr, annotPtr, oi, buf, len);
+      const text = readUtf16(m, buf, len);
+      m.pdfium.wasmExports.free(buf);
+      if (text === label) return oi;
+    }
+    return -1;
+  }
+
   async fillForm(
     file: File | Blob,
     values: Record<string, string>,
     flatten: boolean,
+    fields: readonly FormField[] = [],
   ): Promise<Blob> {
+    const fieldByName = new Map(fields.map((f) => [f.name, f]));
     const arrayBuffer = await file.arrayBuffer();
     const m = await getPdfiumModule();
     const docPtr = await openRawDocumentSafe(arrayBuffer);
@@ -469,8 +470,8 @@ export class PdfiumFormProvider implements IFormDataProvider {
 
       const pageCount = m.FPDF_GetPageCount(docPtr);
 
-      // Track radio widget index per field for index-based matching.
-      // The UI stores radio values as widget indices (e.g., "0", "1", "2").
+      // Radio widgets are told apart by their position within the field, in the same
+      // page-then-annotation order extractFormFields reports them.
       const radioWidgetIdx = new Map<string, number>();
 
       for (let pageIdx = 0; pageIdx < pageCount; pageIdx++) {
@@ -530,14 +531,12 @@ export class PdfiumFormProvider implements IFormDataProvider {
                 m.FORM_ForceToKillFocus(formEnvPtr);
               }
             } else if (fieldType === PDF_FORM_FIELD_TYPE.RADIOBUTTON) {
-              // Radio values are stored as widget indices (e.g., "0", "1", "2").
-              // Track the current widget index for this field and toggle only
-              // the widget whose index matches the stored value.
               const currentIdx = radioWidgetIdx.get(fieldName) ?? 0;
               radioWidgetIdx.set(fieldName, currentIdx + 1);
 
-              const targetIdx = parseInt(value, 10);
-              if (!isNaN(targetIdx) && currentIdx === targetIdx) {
+              const widgetValue =
+                fieldByName.get(fieldName)?.widgets?.[currentIdx]?.exportValue;
+              if (widgetValue !== undefined && widgetValue === value) {
                 const isAlreadyChecked = m.FPDFAnnot_IsChecked(
                   formEnvPtr,
                   annotPtr,
@@ -556,38 +555,48 @@ export class PdfiumFormProvider implements IFormDataProvider {
               // FORM_SetIndexSelected requires the annotation to be focused first.
               m.FORM_SetFocusedAnnot(formEnvPtr, annotPtr);
 
-              let matched = false;
+              const field = fieldByName.get(fieldName);
+              const wanted =
+                fieldType === PDF_FORM_FIELD_TYPE.LISTBOX && field?.multiSelect
+                  ? decodeMultiValue(value)
+                  : value
+                    ? [value]
+                    : [];
               const optCount = m.FPDFAnnot_GetOptionCount(formEnvPtr, annotPtr);
+              // /Opt export values and PDFium's option indices share one order.
+              const wantedIdx = new Set<number>();
+              for (const w of wanted) {
+                let oi = field?.options?.indexOf(w) ?? -1;
+                if (oi < 0 || oi >= optCount) {
+                  oi = this.findOptionByLabel(
+                    m,
+                    formEnvPtr,
+                    annotPtr,
+                    optCount,
+                    w,
+                  );
+                }
+                if (oi >= 0) wantedIdx.add(oi);
+              }
+
               for (let oi = 0; oi < optCount; oi++) {
-                const optLen = m.FPDFAnnot_GetOptionLabel(
+                const selected = m.FPDFAnnot_IsOptionSelected(
                   formEnvPtr,
                   annotPtr,
                   oi,
-                  0,
-                  0,
                 );
-                if (optLen > 0) {
-                  const ob = m.pdfium.wasmExports.malloc(optLen);
-                  m.FPDFAnnot_GetOptionLabel(
-                    formEnvPtr,
-                    annotPtr,
-                    oi,
-                    ob,
-                    optLen,
-                  );
-                  const optLabel = readUtf16(m, ob, optLen);
-                  m.pdfium.wasmExports.free(ob);
-                  if (optLabel === value) {
-                    m.FORM_SetIndexSelected(formEnvPtr, pagePtr, oi, true);
-                    matched = true;
-                    break;
-                  }
+                const want = wantedIdx.has(oi);
+                if (selected !== want) {
+                  m.FORM_SetIndexSelected(formEnvPtr, pagePtr, oi, want);
                 }
               }
 
-              // Fallback: set as text (handles editable combos or
-              // cases where export values differ from display labels).
-              if (!matched && value) {
+              // An editable combo keeps a typed value that matches no option.
+              if (
+                wantedIdx.size === 0 &&
+                wanted.length > 0 &&
+                field?.editable
+              ) {
                 m.FORM_SelectAllText(formEnvPtr, pagePtr);
                 const wPtr = m.pdfium.wasmExports.malloc(
                   (value.length + 1) * 2,
@@ -621,9 +630,26 @@ export class PdfiumFormProvider implements IFormDataProvider {
       m.PDFiumExt_CloseFormFillInfo(formInfoPtr);
 
       const savedBytes = await saveRawDocument(docPtr);
+      if (flatten) return pruneAcroForm(savedBytes);
       return new Blob([savedBytes], { type: "application/pdf" });
     } finally {
       closeDocAndFreeBuffer(m, docPtr);
     }
   }
+}
+
+/**
+ * PDFium's flatten burns the widget appearances into the page content and drops the
+ * widget annotations, but leaves /AcroForm pointing at them; viewers then still treat
+ * the file as a form. Removing the entry finishes the job.
+ */
+async function pruneAcroForm(bytes: ArrayBuffer | Uint8Array): Promise<Blob> {
+  const { PDFDocument, PDFName } = await import("@cantoo/pdf-lib");
+  const doc = await PDFDocument.load(bytes, {
+    ignoreEncryption: true,
+    updateMetadata: false,
+  });
+  doc.catalog.delete(PDFName.of("AcroForm"));
+  const pruned = await doc.save({ useObjectStreams: false });
+  return new Blob([new Uint8Array(pruned)], { type: "application/pdf" });
 }

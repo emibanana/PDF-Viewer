@@ -7,6 +7,8 @@
  */
 import React, { useCallback, memo } from "react";
 import {
+  Autocomplete,
+  PasswordInput,
   TextInput,
   Textarea,
   Checkbox,
@@ -17,6 +19,10 @@ import {
 } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { useFieldValue } from "@editor/tools/formFill/FormFillContext";
+import {
+  decodeMultiValue,
+  encodeMultiValue,
+} from "@editor/tools/formFill/formValues";
 import type { FormField } from "@editor/tools/formFill/types";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
@@ -50,9 +56,23 @@ function FieldInputInner({
               `${t("formFill.placeholderEnter", "Enter")} ${field.label}`
             }
             disabled={field.readOnly}
+            maxLength={field.maxLength ?? undefined}
             autosize
             minRows={2}
             maxRows={5}
+            styles={{ input: { fontSize: "0.8125rem" } }}
+          />
+        );
+      }
+      if (field.password) {
+        return (
+          <PasswordInput
+            size="xs"
+            value={value}
+            onChange={(e) => onChange(e.currentTarget.value)}
+            disabled={field.readOnly}
+            maxLength={field.maxLength ?? undefined}
+            aria-label={field.label || field.name}
             styles={{ input: { fontSize: "0.8125rem" } }}
           />
         );
@@ -67,6 +87,7 @@ function FieldInputInner({
             `${t("formFill.placeholderEnter", "Enter")} ${field.label}`
           }
           disabled={field.readOnly}
+          maxLength={field.maxLength ?? undefined}
           styles={{ input: { fontSize: "0.8125rem" } }}
         />
       );
@@ -93,6 +114,21 @@ function FieldInputInner({
         value: opt,
         label: (field.displayOptions && field.displayOptions[idx]) || opt,
       }));
+      if (field.editable) {
+        return (
+          <Autocomplete
+            size="xs"
+            data={field.options || []}
+            value={value}
+            onChange={onChange}
+            disabled={field.readOnly}
+            aria-label={field.label || field.name}
+            aria-required={field.required}
+            comboboxProps={PRIVATE_DROPDOWN}
+            styles={{ input: { fontSize: "0.8125rem" } }}
+          />
+        );
+      }
       return (
         <Select
           size="xs"
@@ -117,13 +153,13 @@ function FieldInputInner({
         label: (field.displayOptions && field.displayOptions[idx]) || opt,
       }));
       if (field.multiSelect) {
-        const selectedValues = value ? value.split(",").filter(Boolean) : [];
+        const selectedValues = decodeMultiValue(value);
         return (
           <MultiSelect
             size="xs"
             data={listData}
             value={selectedValues}
-            onChange={(vals) => onChange(vals.join(","))}
+            onChange={(vals) => onChange(encodeMultiValue(vals))}
             placeholder={`${t("formFill.placeholderSelect", "Select")} ${field.label}`}
             searchable
             disabled={field.readOnly}
@@ -156,11 +192,9 @@ function FieldInputInner({
       const radioOptions: { value: string; label: string }[] = [];
       if (field.widgets && field.widgets.length > 0) {
         for (let i = 0; i < field.widgets.length; i++) {
-          const w = field.widgets[i];
-          // Use widget index as value; display option label, export value, or index
-          const label =
-            (field.options && field.options[i]) || w.exportValue || String(i);
-          radioOptions.push({ value: String(i), label });
+          const exportValue = field.widgets[i].exportValue ?? String(i);
+          const label = (field.options && field.options[i]) || exportValue;
+          radioOptions.push({ value: exportValue, label });
         }
       }
       return (

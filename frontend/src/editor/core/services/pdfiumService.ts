@@ -598,6 +598,8 @@ export interface PdfiumFormField {
   options: Array<{ label: string; isSelected: boolean }>;
   widgets: PdfiumWidgetRect[];
   tooltip?: string | null;
+  /** /MaxLen read from the widget's own dictionary; an inherited /MaxLen is not seen. */
+  maxLength?: number;
 }
 
 export interface PdfiumWidgetRect {
@@ -608,6 +610,8 @@ export interface PdfiumWidgetRect {
   height: number;
   exportValue?: string;
   fontSize?: number;
+  /** Height of the page's CropBox (or MediaBox), the span the y-flip above used. */
+  cropBoxHeight: number;
   /** Whether this specific widget is checked (radio/checkbox only). */
   isChecked?: boolean;
 }
@@ -917,6 +921,7 @@ function this_extractAnnotation(
         y: cssY,
         width: pdfW,
         height: pdfH,
+        cropBoxHeight: cropHeight,
       };
 
       // Get font size from default appearance
@@ -1006,6 +1011,21 @@ function this_extractAnnotation(
       }
     }
 
+    let maxLength: number | undefined;
+    if (fieldType === PDF_FORM_FIELD_TYPE.TEXTFIELD) {
+      const maxBuf = m.pdfium.wasmExports.malloc(4);
+      try {
+        if (m.FPDFAnnot_GetNumberValue(annotPtr, "MaxLen", maxBuf)) {
+          const raw = m.pdfium.getValue(maxBuf, "float");
+          if (raw > 0) maxLength = Math.floor(raw);
+        }
+      } catch {
+        // MaxLen is optional
+      } finally {
+        m.pdfium.wasmExports.free(maxBuf);
+      }
+    }
+
     // Tooltip (TU), read here so the tooltip pass does not walk every page again.
     let tooltip: string | null = null;
     if (formEnvPtr) {
@@ -1050,6 +1070,7 @@ function this_extractAnnotation(
           options,
           widgets: widgetRect ? [widgetRect] : [],
           tooltip,
+          maxLength,
         });
       }
     }
