@@ -1,10 +1,15 @@
-Fallback fonts for PDFium (the viewer's PDF engine ships no standard-14 fonts, so a PDF's
-non-embedded Helvetica/Arial, Times and Courier are drawn with the metric-compatible faces below).
+Fonts the app bundles. They are the floor for PCs that lack an installed font: the PDF engine
+ships no standard-14 fonts, so a PDF's non-embedded Helvetica/Arial, Times and Courier are drawn
+with the metric-compatible faces below, and the text editor embeds the others for scan matching and
+for scripts a PC may not cover. Installed Windows fonts are used first where the host can serve them.
 
-LiberationSans/Serif/Mono-*.ttf  Liberation Fonts 2.x, SIL Open Font License 1.1
+LiberationSans/Serif/Mono-*.ttf   Liberation Fonts 2.x, SIL Open Font License 1.1
                                   (Helvetica/Arial, Times, Courier substitutes)
-DejaVuSans*.ttf                   DejaVu Fonts, Bitstream Vera licence with public-domain DejaVu changes
-                                  (Verdana-width substitute)
+DejaVuSans*.ttf, DejaVuSerif*.ttf DejaVu Fonts, Bitstream Vera licence with public-domain DejaVu changes
+Carlito-*.ttf                     Carlito, SIL OFL 1.1 (Calibri metrics; Carlito-OFL.txt)
+Caladea-*.ttf                     Caladea, Apache License 2.0 (Cambria metrics; Caladea-LICENSE.txt)
 NotoSans-Regular.ttf              Noto Sans, SIL OFL 1.1 (see NotoSans-OFL.txt)
+NotoSansArabic/Hebrew/Thai-*.ttf  Noto Sans scripts, SIL OFL 1.1
 
-Source: copied from app/core/src/main/resources/static/fonts in this repository.
+CJK (Japanese, Korean, Chinese) is not bundled: each file is 3 to 8 MB. Those scripts use the
+Windows fonts the host serves.

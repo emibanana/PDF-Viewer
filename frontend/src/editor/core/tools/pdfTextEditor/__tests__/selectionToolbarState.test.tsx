@@ -2,11 +2,9 @@ import { MantineProvider } from "@mantine/core";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import { beforeAll, expect, test, vi } from "vitest";
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }));
-vi.mock("@editor/services/apiClient", () => ({ default: { get } }));
-
 import { FormatGroup } from "@editor/tools/pdfTextEditor/components/toolbar/FormatGroup";
 import { StyleTextRangeCommand } from "@editor/tools/pdfTextEditor/commands/StyleTextRangeCommand";
+import { _setBundledScanFacesForTests } from "@editor/tools/pdfTextEditor/util/scanFontLibrary";
 import { useToolbarController } from "@editor/tools/pdfTextEditor/hooks/useToolbarController";
 import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
@@ -20,7 +18,7 @@ servePdfiumWasm();
 const { fixture } = editorStores();
 
 beforeAll(() => {
-  get.mockRejectedValue(new Error("no server fonts"));
+  _setBundledScanFacesForTests([]);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
 

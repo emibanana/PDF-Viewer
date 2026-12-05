@@ -22,7 +22,6 @@ import type {
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
-import { useServerFontsGroupLabel } from "@editor/tools/pdfTextEditor/hooks/useServerFontsGroupLabel";
 import type { FontPickFailure } from "@editor/tools/pdfTextEditor/hooks/useSelectionActions";
 import { useFontChangeWarning } from "@editor/tools/pdfTextEditor/components/fontPickFailure";
 import {
@@ -43,11 +42,6 @@ import {
   retryLocalFonts,
   subscribeLocalFonts,
 } from "@editor/tools/pdfTextEditor/util/localFonts";
-import {
-  loadedServerFonts,
-  loadServerFonts,
-  subscribeServerFonts,
-} from "@editor/tools/pdfTextEditor/util/serverFonts";
 
 function itemOf(entry: FontFamilyEntry): ComboboxItem {
   return { value: entry.value, label: entry.label };
@@ -100,7 +94,6 @@ export function FontFamilySelect({
   const [applying, setApplying] = useState(false);
   const [notice, setNotice] = useState<DeviceFontNotice | null>(null);
   const supported = useMemo(() => isLocalFontAccessSupported(), []);
-  const serverGroupLabel = useServerFontsGroupLabel();
   // Read the fonts from the module, not local state: switching files remounts
   // the toolbar, and the grant the user already gave must survive that.
   const localFonts = useSyncExternalStore(
@@ -109,24 +102,9 @@ export function FontFamilySelect({
     loadedLocalFonts,
   );
 
-  const serverFonts = useSyncExternalStore(
-    subscribeServerFonts,
-    loadedServerFonts,
-    loadedServerFonts,
-  );
-
-  const serverOptions = useMemo(
-    () => withoutKeys(externalFamilies(serverFonts), BUILT_IN_FAMILIES),
-    [serverFonts],
-  );
-
   const deviceOptions = useMemo(
-    () =>
-      withoutKeys(externalFamilies(localFonts), [
-        ...BUILT_IN_FAMILIES,
-        ...serverOptions,
-      ]),
-    [localFonts, serverOptions],
+    () => withoutKeys(externalFamilies(localFonts), BUILT_IN_FAMILIES),
+    [localFonts],
   );
 
   const loadDeviceFonts = useCallback(async () => {
@@ -149,8 +127,8 @@ export function FontFamilySelect({
   }, [supported]);
 
   const listed = useMemo(
-    () => [...BUILT_IN_FAMILIES, ...serverOptions, ...deviceOptions],
-    [serverOptions, deviceOptions],
+    () => [...BUILT_IN_FAMILIES, ...deviceOptions],
+    [deviceOptions],
   );
 
   const familyHolding = useCallback(
@@ -212,11 +190,7 @@ export function FontFamilySelect({
         label: scanned?.label ?? unknownFamily,
         disabled: true,
       });
-    if (
-      serverOptions.length === 0 &&
-      deviceOptions.length === 0 &&
-      documentItems.length === 0
-    ) {
+    if (deviceOptions.length === 0 && documentItems.length === 0) {
       return BUILT_IN_FAMILIES.map(itemOf);
     }
     const groups: ComboboxItemGroup[] = [];
@@ -232,12 +206,6 @@ export function FontFamilySelect({
       group: t("pdfTextEditor.fontPicker.builtInGroup", "Built-in fonts"),
       items: BUILT_IN_FAMILIES.map(itemOf),
     });
-    if (serverOptions.length > 0) {
-      groups.push({
-        group: serverGroupLabel,
-        items: serverOptions.map(itemOf),
-      });
-    }
     if (deviceOptions.length > 0) {
       groups.push({
         group: t("pdfTextEditor.fontPicker.deviceGroup", "Device fonts"),
@@ -246,13 +214,11 @@ export function FontFamilySelect({
     }
     return groups;
   }, [
-    serverOptions,
     deviceOptions,
     restoreFamily,
     currentDocumentFamily,
     unknownFamily,
     scanned,
-    serverGroupLabel,
     t,
   ]);
 
@@ -336,7 +302,7 @@ export function FontFamilySelect({
           if (next) void applyFamily(next);
         }}
         onDropdownOpen={() => {
-          void loadServerFonts();
+          if (supported) void listLocalFontsIfGranted();
         }}
         rightSection={applying ? <Loader size="xs" /> : undefined}
         disabled={disabled || applying}

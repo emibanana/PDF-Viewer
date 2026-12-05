@@ -70,7 +70,6 @@ import {
   unpricedChars,
 } from "@editor/tools/pdfTextEditor/util/typedAdvances";
 import { MIN_WRAP_WIDTH_EM } from "@editor/tools/pdfTextEditor/commands/ReflowWrapCommand";
-import { serverFontCssFamily } from "@editor/tools/pdfTextEditor/util/serverFonts";
 import type { GrowEdge } from "@editor/tools/pdfTextEditor/util/growEdge";
 import "@editor/tools/pdfTextEditor/components/TextRunOverlay.css";
 
@@ -94,15 +93,13 @@ function cssFontFamilyFor(fontId: string): string {
   // The document's own face, when PDFium gave us bytes a FontFace accepts.
   // An unresolved name costs nothing: the browser moves on to the next entry.
   const own = ownFaceFor(fontId);
-  // An edit that outgrew a subset now re-emits in an installed or server face
+  // An edit that outgrew a subset now re-emits in an installed face
   // (`device:Calibri`), so the page really is Calibri. Naming it first keeps
   // the overlay measuring and drawing what the page renders; without it
   // nearestStandardFont collapses it to Helvetica and every advance the
   // overlay predicts is a different font's.
   if (isDeviceFontId(fontId)) {
-    const server = serverFontCssFamily(family);
-    const served = server ? `"${server}", ` : "";
-    return `${served}"${family}", ${own}"Liberation Sans", "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    return `"${family}", ${own}"Liberation Sans", "Helvetica Neue", Helvetica, Arial, sans-serif`;
   }
   const standard = nearestStandardFont(family);
   if (standard.startsWith("Times")) {

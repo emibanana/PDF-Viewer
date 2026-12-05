@@ -2,11 +2,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-const { get, originals } = vi.hoisted(() => ({
-  get: vi.fn(),
+const { originals } = vi.hoisted(() => ({
   originals: new Map<string, string>(),
 }));
-vi.mock("@editor/services/apiClient", () => ({ default: { get } }));
 vi.mock(
   "@editor/tools/pdfTextEditor/util/documentFontCompletion",
   async (importOriginal) => {
@@ -28,19 +26,15 @@ vi.mock(
 
 import { selectedFontNote } from "@editor/tools/pdfTextEditor/util/selectedFontNote";
 import {
-  SERVER_FONTS_URL,
-  loadServerFontBytes,
-  forgetServerFontList,
-} from "@editor/tools/pdfTextEditor/util/serverFonts";
+  loadLocalFontBytes,
+  resetLocalFontsCache,
+} from "@editor/tools/pdfTextEditor/util/localFonts";
 import { resetDeviceFontEmbedCache } from "@editor/tools/pdfTextEditor/util/deviceFontEmbed";
 import {
   resetFontCompletions,
   setClosestFont,
 } from "@editor/tools/pdfTextEditor/util/documentFontCompletion";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
-
-const SERIF_BOLD = "1".repeat(64);
-const HEBREW_AS_TIMES = "2".repeat(64);
 
 function bundledFont(name: string): ArrayBuffer {
   const bytes = readFileSync(
@@ -56,25 +50,28 @@ function bundledFont(name: string): ArrayBuffer {
   );
 }
 
-const FILES: Record<string, string> = {
-  [SERIF_BOLD]: "DejaVuSerif-Bold.ttf",
-  [HEBREW_AS_TIMES]: "NotoSansHebrew-Regular.ttf",
-};
+function stubInstalledFonts(
+  faces: Array<{ family: string; style: string; file: string }>,
+): void {
+  (window as unknown as { queryLocalFonts: unknown }).queryLocalFonts =
+    async () =>
+      faces.map(({ family, style, file }) => ({
+        family,
+        style,
+        fullName: style === "Regular" ? family : `${family} ${style}`,
+        postscriptName: `${family.replace(/ /g, "")}-${style}`,
+        blob: async () => ({ arrayBuffer: async () => bundledFont(file) }),
+      }));
+}
 
-const MANIFEST = {
-  families: [
-    {
-      family: "DejaVu Serif",
-      faces: [{ id: SERIF_BOLD, style: "Bold", bold: true, italic: false }],
-    },
-    {
-      family: "Times New Roman",
-      faces: [
-        { id: HEBREW_AS_TIMES, style: "Regular", bold: false, italic: false },
-      ],
-    },
-  ],
-};
+const INSTALLED = [
+  { family: "DejaVu Serif", style: "Bold", file: "DejaVuSerif-Bold.ttf" },
+  {
+    family: "Times New Roman",
+    style: "Regular",
+    file: "NotoSansHebrew-Regular.ttf",
+  },
+];
 
 function run(id: string, fontId: string, text: string) {
   return {
@@ -107,16 +104,11 @@ function page(runs: ReturnType<typeof run>[]): PageSnapshot[] {
 
 describe("selectedFontNote", () => {
   beforeAll(async () => {
-    forgetServerFontList();
+    resetLocalFontsCache();
     resetDeviceFontEmbedCache();
-    get.mockImplementation(async (url: string) => {
-      if (url === SERVER_FONTS_URL) return { data: MANIFEST };
-      return {
-        data: bundledFont(FILES[url.slice(SERVER_FONTS_URL.length + 1)]),
-      };
-    });
-    expect(await loadServerFontBytes("DejaVu Serif Bold")).not.toBeNull();
-    expect(await loadServerFontBytes("Times New Roman")).not.toBeNull();
+    stubInstalledFonts(INSTALLED);
+    expect(await loadLocalFontBytes("DejaVu Serif Bold")).not.toBeNull();
+    expect(await loadLocalFontBytes("Times New Roman")).not.toBeNull();
   });
 
   it("says nothing when a device face covers the run's text", () => {

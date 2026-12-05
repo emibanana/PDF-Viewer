@@ -3,9 +3,9 @@ import path from "node:path";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { get, losesText, lacksLetters, notRestored, loadScriptScanFaces } =
+const { reads, losesText, lacksLetters, notRestored, loadScriptScanFaces } =
   vi.hoisted(() => ({
-    get: vi.fn(),
+    reads: vi.fn(),
     losesText: new Set<string>(),
     lacksLetters: new Set<string>(),
     notRestored: new Set<string>(),
@@ -18,7 +18,6 @@ vi.mock(
     loadScriptScanFaces,
   }),
 );
-vi.mock("@editor/services/apiClient", () => ({ default: { get } }));
 vi.mock("@editor/tools/pdfTextEditor/commands/SetFontFamilyCommand", () => ({
   SetFontFamilyCommand: class {
     constructor(readonly opts: { runId: string; nextFamily: string }) {}
@@ -53,11 +52,6 @@ vi.mock("@editor/tools/pdfTextEditor/commands/CompositeCommand", () => ({
 
 import { useSelectionActions } from "@editor/tools/pdfTextEditor/hooks/useSelectionActions";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
-import {
-  SERVER_FONTS_URL,
-  loadServerFonts,
-  forgetServerFontList,
-} from "@editor/tools/pdfTextEditor/util/serverFonts";
 import {
   listLocalFonts,
   resetLocalFontsCache,
@@ -94,19 +88,21 @@ function bytesOf(font: Buffer): { data: ArrayBuffer } {
   };
 }
 
-function face(id: string, style: string, italic: boolean) {
-  return { id, style, bold: false, italic, weight: 400, postscriptName: "" };
+interface InstalledFamily {
+  family: string;
+  faces: Array<{ id: string; style: string }>;
 }
 
-const MANIFEST = {
-  families: [
-    {
-      family: "Acme Sans",
-      faces: [face(REGULAR, "Regular", false), face(ITALIC, "Italic", true)],
-    },
-    { family: "Noto Sans Hebrew", faces: [face(HEBREW, "Regular", false)] },
-  ],
-};
+const INSTALLED: InstalledFamily[] = [
+  {
+    family: "Acme Sans",
+    faces: [
+      { id: REGULAR, style: "Regular" },
+      { id: ITALIC, style: "Italic" },
+    ],
+  },
+  { family: "Noto Sans Hebrew", faces: [{ id: HEBREW, style: "Regular" }] },
+];
 
 interface FakeRun {
   id: string;
@@ -193,11 +189,26 @@ function dispatchedChanges(dispatch: ReturnType<typeof vi.fn>): string[] {
     .map((cmd) => `${cmd.opts?.runId}:${cmd.opts?.nextFamily}`);
 }
 
-function serveFaces(serve: (id: string) => Promise<{ data: ArrayBuffer }>) {
-  get.mockImplementation(async (url: string) => {
-    if (url === SERVER_FONTS_URL) return { data: MANIFEST };
-    return serve(url.slice(SERVER_FONTS_URL.length + 1));
-  });
+/** Installs `families` as the device's fonts; reading a face's file goes through `serve`. */
+function serveFaces(
+  serve: (id: string) => Promise<{ data: ArrayBuffer }>,
+  families: InstalledFamily[] = INSTALLED,
+) {
+  (window as unknown as { queryLocalFonts: unknown }).queryLocalFonts =
+    async () =>
+      families.flatMap(({ family, faces }) =>
+        faces.map(({ id, style }) => ({
+          family,
+          style,
+          fullName: `${family} ${style}`,
+          postscriptName: `${family.replace(/ /g, "")}-${style}`,
+          blob: async () => {
+            reads(id);
+            const { data } = await serve(id);
+            return { arrayBuffer: async () => data };
+          },
+        })),
+      );
 }
 
 /** Serve every face from a download that stays pending until the returned call. */
@@ -213,7 +224,7 @@ function holdDownloads(): (value: { data: ArrayBuffer }) => void {
 }
 
 function fontBytes(): { data: ArrayBuffer } {
-  return { data: new Uint8Array([0, 1, 0, 0]).buffer };
+  return bytesOf(LATIN_TTF);
 }
 
 function actionsFor(store: EditorStore) {
@@ -240,8 +251,7 @@ function documentFont(handle: number, baseFont: string, flags: number): void {
 
 describe("useSelectionActions font changes", () => {
   beforeEach(() => {
-    get.mockReset();
-    forgetServerFontList();
+    reads.mockReset();
     resetLocalFontsCache();
     resetDeviceFontEmbedCache();
     resetDocumentFontStyles();
@@ -268,7 +278,7 @@ describe("useSelectionActions font changes", () => {
     expect(await actionsFor(store).changeFontFamily("Times-Roman")).toBeNull();
 
     expect(queryLocalFonts).not.toHaveBeenCalled();
-    expect(get).not.toHaveBeenCalled();
+    expect(reads).not.toHaveBeenCalled();
     expect(dispatchedChanges(dispatch)).toEqual(["a:Times-Roman"]);
   });
 
@@ -297,9 +307,9 @@ describe("useSelectionActions font changes", () => {
     expect(dispatchedChanges(dispatch)).toEqual(["a:Times-Italic"]);
   });
 
-  it("keeps an italic run italic in a server family with an italic face", async () => {
+  it("keeps an italic run italic in an installed family with an italic face", async () => {
     serveFaces(async () => fontBytes());
-    await loadServerFonts();
+    await listLocalFonts();
     const { store, dispatch } = fakeStore(
       [run("a", "pdf:7:TrebuchetMS-Italic"), run("b", "base14:Helvetica")],
       ["a", "b"],
@@ -315,7 +325,7 @@ describe("useSelectionActions font changes", () => {
 
   it("keeps a run italic when only the PDF's own font name says so", async () => {
     serveFaces(async () => fontBytes());
-    await loadServerFonts();
+    await listLocalFonts();
     documentFont(7, "DAAAAA+Georgia-Italic", 0);
     documentFont(8, "BAAAAA+Georgia", 0);
     const { store, dispatch } = fakeStore(
@@ -333,7 +343,7 @@ describe("useSelectionActions font changes", () => {
 
   it("keeps a run italic when only its font descriptor says so", async () => {
     serveFaces(async () => fontBytes());
-    await loadServerFonts();
+    await listLocalFonts();
     documentFont(7, "ABCDEF+MinionPro-It", ITALIC_FLAG);
     const noDescriptor = -1;
     documentFont(8, "ABCDEF+MinionPro", noDescriptor);
@@ -352,7 +362,7 @@ describe("useSelectionActions font changes", () => {
 
   it("leaves bold to the bold entries in the list", async () => {
     serveFaces(async () => fontBytes());
-    await loadServerFonts();
+    await listLocalFonts();
     const { store, dispatch } = fakeStore(
       [run("a", "pdf:7:TrebuchetMS-Bold")],
       ["a"],
@@ -374,25 +384,25 @@ describe("useSelectionActions font changes", () => {
     expect(dispatchedChanges(dispatch)).toEqual([]);
   });
 
-  it("leaves the text alone when a server font cannot be downloaded", async () => {
+  it("leaves the text alone when an installed font cannot be read", async () => {
     serveFaces(async () => {
       throw new Error("gone");
     });
-    await loadServerFonts();
+    await listLocalFonts();
     const { store, dispatch } = fakeStore(
       [run("a", "base14:Helvetica")],
       ["a"],
     );
 
     expect(await actionsFor(store).changeFontFamily("Acme Sans")).toBe(
-      "serverFontFailed",
+      "embedFailed",
     );
     expect(dispatch).not.toHaveBeenCalled();
   });
 
   it("leaves the text alone when the font will not embed", async () => {
     serveFaces(async () => fontBytes());
-    await loadServerFonts();
+    await listLocalFonts();
     const { store, dispatch } = fakeStore(
       [run("a", "base14:Helvetica")],
       ["a"],
@@ -407,7 +417,7 @@ describe("useSelectionActions font changes", () => {
 
   it("changes the runs that were selected when the font was picked", async () => {
     const finishDownload = holdDownloads();
-    await loadServerFonts();
+    await listLocalFonts();
     const { store, dispatch, select } = fakeStore(
       [run("a", "base14:Helvetica"), run("b", "base14:Helvetica")],
       ["a"],
@@ -415,7 +425,7 @@ describe("useSelectionActions font changes", () => {
 
     const picked = actionsFor(store).changeFontFamily("Acme Sans");
     select(["b"]);
-    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
     finishDownload(fontBytes());
 
     expect(await picked).toBeNull();
@@ -424,7 +434,7 @@ describe("useSelectionActions font changes", () => {
 
   it("drops a font change when another document opened during the download", async () => {
     const finishDownload = holdDownloads();
-    await loadServerFonts();
+    await listLocalFonts();
     const { store, dispatch, openAnotherDocument } = fakeStore(
       [run("a", "base14:Helvetica")],
       ["a"],
@@ -434,7 +444,7 @@ describe("useSelectionActions font changes", () => {
 
     const picked = actionsFor(store).changeFontFamily("Acme Sans");
     openAnotherDocument();
-    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
     finishDownload(fontBytes());
 
     expect(await picked).toBeNull();
@@ -444,13 +454,13 @@ describe("useSelectionActions font changes", () => {
 
   it("skips runs removed during the download and records nothing when none remain", async () => {
     const finishDownload = holdDownloads();
-    await loadServerFonts();
+    await listLocalFonts();
     const runs = [run("a", "base14:Helvetica"), run("b", "base14:Helvetica")];
     const { store, dispatch } = fakeStore(runs, ["a", "b"]);
 
     const picked = actionsFor(store).changeFontFamily("Acme Sans");
     runs.splice(1, 1);
-    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
     finishDownload(fontBytes());
 
     expect(await picked).toBeNull();
@@ -461,7 +471,7 @@ describe("useSelectionActions font changes", () => {
     const { store: other, dispatch: otherDispatch } = fakeStore(runs, ["c"]);
     const removedAll = actionsFor(other).changeFontFamily("Acme Sans Italic");
     runs.splice(0, runs.length, run("c2", "base14:Helvetica"));
-    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
     finishDownload(fontBytes());
 
     expect(await removedAll).toBeNull();
@@ -473,7 +483,7 @@ describe("useSelectionActions font changes", () => {
       if (id === ITALIC) throw new Error("gone");
       return fontBytes();
     });
-    await loadServerFonts();
+    await listLocalFonts();
     const { store, dispatch } = fakeStore(
       [run("a", "device:Acme Sans")],
       ["a"],
@@ -481,10 +491,7 @@ describe("useSelectionActions font changes", () => {
 
     await actionsFor(store).toggleItalic();
 
-    expect(get).toHaveBeenCalledWith(
-      `${SERVER_FONTS_URL}/${ITALIC}`,
-      expect.anything(),
-    );
+    expect(reads).toHaveBeenCalledWith(ITALIC);
     expect(dispatch).not.toHaveBeenCalled();
   });
 
@@ -511,13 +518,13 @@ describe("useSelectionActions font changes", () => {
 
   it("leaves a run locked during the download unchanged", async () => {
     const finishDownload = holdDownloads();
-    await loadServerFonts();
+    await listLocalFonts();
     const runs = [run("a", "base14:Helvetica"), run("b", "base14:Helvetica")];
     const { store, dispatch } = fakeStore(runs, ["a", "b"]);
 
     const picked = actionsFor(store).changeFontFamily("Acme Sans");
     runs[1].locked = true;
-    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
     finishDownload(fontBytes());
 
     expect(await picked).toBeNull();
@@ -526,7 +533,7 @@ describe("useSelectionActions font changes", () => {
 
   it("keeps a run's font when its italic face will not embed", async () => {
     serveFaces(async () => fontBytes());
-    await loadServerFonts();
+    await listLocalFonts();
     const { store, dispatch } = fakeStore(
       [run("a", "device:Acme Sans")],
       ["a"],
@@ -535,16 +542,13 @@ describe("useSelectionActions font changes", () => {
 
     await actionsFor(store).toggleItalic();
 
-    expect(get).toHaveBeenCalledWith(
-      `${SERVER_FONTS_URL}/${ITALIC}`,
-      expect.anything(),
-    );
+    expect(reads).toHaveBeenCalledWith(ITALIC);
     expect(dispatch).not.toHaveBeenCalled();
   });
 
   it("refuses a font that has none of the selected characters", async () => {
     serveFaces(async () => bytesOf(HEBREW_TTF));
-    await loadServerFonts();
+    await listLocalFonts();
     const english = fakeStore([run("a", "base14:Helvetica", "Hello")], ["a"]);
     const mixed = fakeStore(
       [run("b", "base14:Helvetica", "Hello שלום")],
@@ -582,7 +586,7 @@ describe("useSelectionActions font changes", () => {
 
   it("refuses a font that has only the digits and punctuation of a line", async () => {
     serveFaces(async () => bytesOf(LATIN_TTF));
-    await loadServerFonts();
+    await listLocalFonts();
     const heading = fakeStore(
       [run("a", "pdf:7:DejaVu Serif", "Հոդված 1, 2.")],
       ["a"],
@@ -603,7 +607,7 @@ describe("useSelectionActions font changes", () => {
     serveFaces(async (id) =>
       id === ITALIC ? bytesOf(HEBREW_TTF) : bytesOf(LATIN_TTF),
     );
-    await loadServerFonts();
+    await listLocalFonts();
     const { store, dispatch } = fakeStore(
       [
         run("a", "device:Acme Sans", "Hello"),
@@ -692,24 +696,19 @@ describe("useSelectionActions font changes", () => {
   });
 
   it("gives a run the plain family when the italic cut has none of its letters", async () => {
-    get.mockImplementation(async (url: string) => {
-      if (url === SERVER_FONTS_URL)
-        return {
-          data: {
-            families: [
-              {
-                family: "Mixed Sans",
-                faces: [
-                  face(REGULAR, "Regular", false),
-                  face(HEBREW, "Italic", true),
-                ],
-              },
-            ],
-          },
-        };
-      return url.endsWith(HEBREW) ? bytesOf(HEBREW_TTF) : fontBytes();
-    });
-    await loadServerFonts();
+    serveFaces(
+      async (id) => (id === HEBREW ? bytesOf(HEBREW_TTF) : fontBytes()),
+      [
+        {
+          family: "Mixed Sans",
+          faces: [
+            { id: REGULAR, style: "Regular" },
+            { id: HEBREW, style: "Italic" },
+          ],
+        },
+      ],
+    );
+    await listLocalFonts();
     const { store, dispatch } = fakeStore(
       [
         run("a", "pdf:7:Georgia-Italic", "Hello"),
@@ -775,13 +774,13 @@ describe("useSelectionActions font changes", () => {
       await actionsFor(store).changeFontFamily("pdf:7:Garamond"),
     ).toBeNull();
 
-    expect(get).not.toHaveBeenCalled();
+    expect(reads).not.toHaveBeenCalled();
     expect(dispatchedChanges(dispatch)).toEqual(["a:pdf:7:Garamond"]);
   });
 
   it("drops a font still loading once a later font change has been made", async () => {
     const finishDownload = holdDownloads();
-    await loadServerFonts();
+    await listLocalFonts();
     const { store, dispatch } = fakeStore(
       [run("a", "device:Acme Sans")],
       ["a"],
@@ -789,7 +788,7 @@ describe("useSelectionActions font changes", () => {
     const actions = actionsFor(store);
 
     const pending = actions.changeFontFamily("Acme Sans Italic");
-    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
     await actions.changeFontFamily("pdf:7:Garamond");
     finishDownload(fontBytes());
     await pending;
@@ -799,12 +798,12 @@ describe("useSelectionActions font changes", () => {
 
   it("drops a font still loading once the runs were rebuilt under the same ids", async () => {
     const finishDownload = holdDownloads();
-    await loadServerFonts();
+    await listLocalFonts();
     const runs = [run("a", "base14:Helvetica")];
     const { store, dispatch } = fakeStore(runs, ["a"]);
 
     const picked = actionsFor(store).changeFontFamily("Acme Sans");
-    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
     runs[0] = { ...runs[0], text: "Hello\nworld" };
     finishDownload(fontBytes());
 
@@ -814,7 +813,7 @@ describe("useSelectionActions font changes", () => {
 
   it("still applies a font still loading for text a later change did not touch", async () => {
     const finishDownload = holdDownloads();
-    await loadServerFonts();
+    await listLocalFonts();
     const { store, dispatch, select } = fakeStore(
       [run("a", "device:Acme Sans"), run("b", "device:Acme Sans")],
       ["a"],
@@ -822,7 +821,7 @@ describe("useSelectionActions font changes", () => {
     const actions = actionsFor(store);
 
     const pending = actions.changeFontFamily("Acme Sans Italic");
-    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
     select(["b"]);
     await actions.changeFontFamily("pdf:7:Garamond");
     finishDownload(fontBytes());
@@ -855,7 +854,7 @@ describe("useSelectionActions font changes", () => {
 
     expect(await actionsFor(store).toggleBold()).toBeNull();
 
-    expect(get).not.toHaveBeenCalled();
+    expect(reads).not.toHaveBeenCalled();
     expect(dispatchedChanges(dispatch)).toEqual(["a:pdf:8:Calibri"]);
   });
 
@@ -885,7 +884,7 @@ describe("useSelectionActions font changes", () => {
       if (id === ITALIC) throw new Error("gone");
       return fontBytes();
     });
-    await loadServerFonts();
+    await listLocalFonts();
     const { store, dispatch } = fakeStore(
       [run("a", "base14:Helvetica"), run("b", "device:Acme Sans")],
       ["a", "b"],

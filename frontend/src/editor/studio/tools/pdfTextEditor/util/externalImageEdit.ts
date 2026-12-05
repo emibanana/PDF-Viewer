@@ -32,7 +32,8 @@ export function isExternalImageEditSupported(): boolean {
 
 const text = (key: string, fallback: string): string => i18n.t(key, fallback);
 
-const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+const errorText = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
 
 function showError(title: string, error?: unknown): void {
   alert({
@@ -44,7 +45,9 @@ function showError(title: string, error?: unknown): void {
   });
 }
 
-export async function startExternalImageEdit(options: core.ExternalImageEditOptions): Promise<core.ExternalEditOutcome> {
+export async function startExternalImageEdit(
+  options: core.ExternalImageEditOptions,
+): Promise<core.ExternalEditOutcome> {
   if (!isTauriRuntime()) return core.startExternalImageEdit(options);
 
   const { pixels } = options;
@@ -75,7 +78,10 @@ export async function startExternalImageEdit(options: core.ExternalImageEditOpti
     return { status: "failed", error };
   }
 
-  return { status: "watching", watch: watchScratchFile(path, baseline, options) };
+  return {
+    status: "watching",
+    watch: watchScratchFile(path, baseline, options),
+  };
 }
 
 function watchScratchFile(
@@ -91,7 +97,10 @@ function watchScratchFile(
   const toastId = alert({
     alertType: "neutral",
     title: text("pdfTextEditor.externalEdit.editing", "Editing in another app"),
-    body: text("pdfTextEditor.externalEdit.editingBody", "Save the image there to update the page."),
+    body: text(
+      "pdfTextEditor.externalEdit.editingBody",
+      "Save the image there to update the page.",
+    ),
     isPersistentPopup: true,
     expandable: false,
     buttonText: text("pdfTextEditor.externalEdit.stop", "Stop editing"),
@@ -110,7 +119,12 @@ function watchScratchFile(
   async function readEdited(): Promise<void> {
     const bytes = await readFile(path);
     if (bytes.length > MAX_EDITED_BYTES) {
-      showError(text("pdfTextEditor.externalEdit.fileTooLarge", "The saved image is too large to place on the page."));
+      showError(
+        text(
+          "pdfTextEditor.externalEdit.fileTooLarge",
+          "The saved image is too large to place on the page.",
+        ),
+      );
       return;
     }
     if (!stopped) options.onChange(bytes);
@@ -125,13 +139,24 @@ function watchScratchFile(
       const verdict = detector.observe(state);
       if (verdict === "lost") {
         stop();
-        showError(text("pdfTextEditor.externalEdit.fileLost", "The image file was removed, so editing stopped."));
+        showError(
+          text(
+            "pdfTextEditor.externalEdit.fileLost",
+            "The image file was removed, so editing stopped.",
+          ),
+        );
       } else if (verdict === "read") {
         await readEdited();
       }
     } catch (error) {
       options.onError?.(error);
-      showError(text("pdfTextEditor.externalEdit.readFailed", "Could not read the edited image."), error);
+      showError(
+        text(
+          "pdfTextEditor.externalEdit.readFailed",
+          "Could not read the edited image.",
+        ),
+        error,
+      );
     } finally {
       polling = false;
     }

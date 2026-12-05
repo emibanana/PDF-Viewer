@@ -4,6 +4,7 @@ pub mod dropped_paths;
 pub mod external_edit;
 pub mod files;
 pub mod fonts;
+pub mod installed_fonts;
 pub mod platform;
 pub mod user_data;
 pub mod window;
@@ -15,6 +16,7 @@ pub use files::{
     pop_opened_files, write_file_atomic,
 };
 pub use fonts::{list_system_fonts, serve_system_font};
+pub use installed_fonts::{list_installed_fonts, read_installed_font, InstalledFonts};
 pub use platform::{get_desktop_os, get_os_username, open_default_apps_settings};
 pub use user_data::{user_data_read, user_data_write};
 pub use window::{

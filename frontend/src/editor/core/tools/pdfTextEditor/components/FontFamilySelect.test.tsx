@@ -3,48 +3,34 @@ import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { get, alert } = vi.hoisted(() => ({ get: vi.fn(), alert: vi.fn() }));
-vi.mock("@editor/services/apiClient", () => ({ default: { get } }));
+const { alert } = vi.hoisted(() => ({ alert: vi.fn() }));
 vi.mock("@editor/components/toast", () => ({ alert }));
 
 import { FontFamilySelect } from "@editor/tools/pdfTextEditor/components/FontFamilySelect";
 import type { FontPickFailure } from "@editor/tools/pdfTextEditor/hooks/useSelectionActions";
-import {
-  SERVER_FONTS_URL,
-  forgetServerFontList,
-} from "@editor/tools/pdfTextEditor/util/serverFonts";
 import { resetLocalFontsCache } from "@editor/tools/pdfTextEditor/util/localFonts";
 import { documentFamilies } from "@editor/tools/pdfTextEditor/util/fontFaces";
 
-const MANIFEST = {
-  families: [
-    {
-      family: "Acme Sans",
-      faces: [
-        {
-          id: "1".repeat(64),
-          style: "Regular",
-          bold: false,
-          italic: false,
-          weight: 400,
-          postscriptName: "AcmeSans-Regular",
-          format: "ttf",
-          size: 4,
-        },
-        {
-          id: "2".repeat(64),
-          style: "Bold",
-          bold: true,
-          italic: false,
-          weight: 700,
-          postscriptName: "AcmeSans-Bold",
-          format: "ttf",
-          size: 4,
-        },
-      ],
-    },
-  ],
-};
+interface InstalledFace {
+  family: string;
+  style: string;
+}
+
+const ACME: InstalledFace[] = [
+  { family: "Acme Sans", style: "Regular" },
+  { family: "Acme Sans", style: "Bold" },
+];
+
+function installFonts(faces: InstalledFace[]): void {
+  (window as unknown as { queryLocalFonts: unknown }).queryLocalFonts =
+    async () =>
+      faces.map(({ family, style }) => ({
+        family,
+        style,
+        fullName: `${family} ${style}`,
+        postscriptName: `${family.replace(/ /g, "")}-${style}`,
+      }));
+}
 
 function renderPicker(
   onChange: (family: string) => Promise<FontPickFailure | null>,
@@ -57,30 +43,32 @@ function renderPicker(
   return screen.getByTestId("pdf-editor-font-family");
 }
 
-describe("font picker server fonts", () => {
+describe("font picker installed fonts", () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
-    get.mockReset();
     alert.mockReset();
-    forgetServerFontList();
-    get.mockImplementation(async (url: string) => {
-      if (url === SERVER_FONTS_URL) return { data: MANIFEST };
-      throw new Error(`unexpected ${url}`);
+    resetLocalFontsCache();
+    Object.defineProperty(navigator, "permissions", {
+      configurable: true,
+      value: { query: vi.fn().mockResolvedValue({ state: "granted" }) },
     });
+    installFonts(ACME);
   });
 
-  it("asks the server for its font list only when the picker opens", async () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "permissions");
+    delete (window as unknown as { queryLocalFonts?: unknown }).queryLocalFonts;
+  });
+
+  it("lists the installed fonts without a prompt once access was granted", async () => {
     const input = renderPicker(async () => null);
-    expect(get).not.toHaveBeenCalled();
 
     fireEvent.click(input);
 
     expect(await screen.findByText("Acme Sans")).toBeInTheDocument();
-    expect(get).toHaveBeenCalledTimes(1);
-    expect(get).toHaveBeenCalledWith(SERVER_FONTS_URL, expect.anything());
   });
 
-  it("lists a server family once, leaving its bold face to the Bold toggle", async () => {
+  it("lists an installed family once, leaving its bold face to the Bold toggle", async () => {
     const onChange = vi.fn(async () => null);
     const input = renderPicker(onChange);
 
@@ -102,19 +90,7 @@ describe("font picker server fonts", () => {
   });
 
   it("lists a family that has only a bold face under its family name", async () => {
-    get.mockImplementation(async (url: string) => {
-      if (url !== SERVER_FONTS_URL) throw new Error(`unexpected ${url}`);
-      return {
-        data: {
-          families: [
-            {
-              family: "Acme Display Bold",
-              faces: [{ ...MANIFEST.families[0].faces[0], id: "3".repeat(64) }],
-            },
-          ],
-        },
-      };
-    });
+    installFonts([{ family: "Acme Display Bold", style: "Regular" }]);
     const onChange = vi.fn(async () => null);
     const input = renderPicker(onChange);
 
@@ -124,28 +100,6 @@ describe("font picker server fonts", () => {
     await waitFor(() =>
       expect(onChange).toHaveBeenCalledWith("Acme Display Bold"),
     );
-  });
-
-  it("reports a server font that could not be applied", async () => {
-    const onChange = vi.fn(
-      async (): Promise<FontPickFailure> => "serverFontFailed",
-    );
-    const input = renderPicker(onChange);
-
-    fireEvent.click(input);
-    fireEvent.click(await screen.findByText("Acme Sans"));
-
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith("Acme Sans"));
-    await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith({
-        alertType: "warning",
-        expandable: false,
-        title: "pdfTextEditor.fontPicker.serverFontFailed",
-      }),
-    );
-    expect(
-      screen.queryByTestId("pdf-editor-device-fonts-notice"),
-    ).not.toBeInTheDocument();
   });
 
   it("reports a font with no characters for the selected text", async () => {
@@ -165,20 +119,7 @@ describe("font picker server fonts", () => {
   });
 
   it("lists a family named like another family's bold cut once", async () => {
-    get.mockImplementation(async (url: string) => {
-      if (url !== SERVER_FONTS_URL) throw new Error(`unexpected ${url}`);
-      return {
-        data: {
-          families: [
-            ...MANIFEST.families,
-            {
-              family: "Acme Sans Bold",
-              faces: [{ ...MANIFEST.families[0].faces[0], id: "3".repeat(64) }],
-            },
-          ],
-        },
-      };
-    });
+    installFonts([...ACME, { family: "Acme Sans Bold", style: "Regular" }]);
     const input = renderPicker(async () => null);
 
     fireEvent.click(input);
@@ -198,23 +139,21 @@ describe("font picker server fonts", () => {
     expect(alert).not.toHaveBeenCalled();
   });
 
-  it.each<FontPickFailure>([
-    "serverFontFailed",
-    "embedFailed",
-    "noGlyphs",
-    "missingGlyphs",
-  ])("names the text's own font again after a %s refusal", async (failure) => {
-    const onChange = vi.fn(async (): Promise<FontPickFailure> => failure);
-    const input = renderPicker(onChange);
+  it.each<FontPickFailure>(["embedFailed", "noGlyphs", "missingGlyphs"])(
+    "names the text's own font again after a %s refusal",
+    async (failure) => {
+      const onChange = vi.fn(async (): Promise<FontPickFailure> => failure);
+      const input = renderPicker(onChange);
 
-    fireEvent.click(input);
-    fireEvent.change(input, { target: { value: "Acme" } });
-    fireEvent.click(await screen.findByText("Acme Sans"));
+      fireEvent.click(input);
+      fireEvent.change(input, { target: { value: "Acme" } });
+      fireEvent.click(await screen.findByText("Acme Sans"));
 
-    await waitFor(() => expect(alert).toHaveBeenCalled());
-    await waitFor(() => expect(input).not.toBeDisabled());
-    expect(input).toHaveValue("Helvetica");
-  });
+      await waitFor(() => expect(alert).toHaveBeenCalled());
+      await waitFor(() => expect(input).not.toBeDisabled());
+      expect(input).toHaveValue("Helvetica");
+    },
+  );
 
   it("names the picked font once the text takes it", async () => {
     function Controlled() {
@@ -240,45 +179,6 @@ describe("font picker server fonts", () => {
 
     await waitFor(() => expect(input).not.toBeDisabled());
     expect(input).toHaveValue("Acme Sans");
-  });
-
-  it("names the font a scan was matched to, not a document font", async () => {
-    render(
-      <MantineProvider env="test">
-        <FontFamilySelect
-          value="Carlito"
-          scanned={{ label: "Calibri (Carlito)" }}
-          onChange={async () => null}
-        />
-      </MantineProvider>,
-    );
-    const input = screen.getByTestId("pdf-editor-font-family");
-    expect(input).toHaveValue("Calibri (Carlito)");
-
-    fireEvent.click(input);
-
-    expect(
-      await screen.findByText("pdfTextEditor.fontPicker.matchedGroup"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("pdfTextEditor.fontPicker.documentGroup"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("says scanned text when no font is in force for it", () => {
-    render(
-      <MantineProvider env="test">
-        <FontFamilySelect
-          value={null}
-          scanned={{}}
-          onChange={async () => null}
-        />
-      </MantineProvider>,
-    );
-    expect(screen.getByTestId("pdf-editor-font-family")).toHaveAttribute(
-      "placeholder",
-      "pdfTextEditor.fontPicker.scannedText",
-    );
   });
 });
 
@@ -370,5 +270,44 @@ describe("font picker document font", () => {
     expect(
       await screen.findAllByRole("option", { name: "Calibri" }),
     ).toHaveLength(1);
+  });
+
+  it("names the font a scan was matched to, not a document font", async () => {
+    render(
+      <MantineProvider env="test">
+        <FontFamilySelect
+          value="Carlito"
+          scanned={{ label: "Calibri (Carlito)" }}
+          onChange={async () => null}
+        />
+      </MantineProvider>,
+    );
+    const input = screen.getByTestId("pdf-editor-font-family");
+    expect(input).toHaveValue("Calibri (Carlito)");
+
+    fireEvent.click(input);
+
+    expect(
+      await screen.findByText("pdfTextEditor.fontPicker.matchedGroup"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("pdfTextEditor.fontPicker.documentGroup"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says scanned text when no font is in force for it", () => {
+    render(
+      <MantineProvider env="test">
+        <FontFamilySelect
+          value={null}
+          scanned={{}}
+          onChange={async () => null}
+        />
+      </MantineProvider>,
+    );
+    expect(screen.getByTestId("pdf-editor-font-family")).toHaveAttribute(
+      "placeholder",
+      "pdfTextEditor.fontPicker.scannedText",
+    );
   });
 });

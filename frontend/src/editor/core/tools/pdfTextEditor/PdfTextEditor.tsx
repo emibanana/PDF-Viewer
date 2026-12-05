@@ -271,7 +271,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [addFiles, adoptFile, consumeFiles, selectors, setSourceFile, store, t],
   );
 
-
   const doSave = useCallback(
     async (download: boolean) => {
       const doc = store.document;

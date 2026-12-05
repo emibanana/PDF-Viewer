@@ -1,22 +1,16 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { get } = vi.hoisted(() => ({ get: vi.fn() }));
-vi.mock("@editor/services/apiClient", () => ({ default: { get } }));
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useSelectedFontNote } from "@editor/tools/pdfTextEditor/hooks/useSelectedFontNote";
 import type { EditorViewState } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import type { SelectionState } from "@editor/tools/pdfTextEditor/types";
 import {
-  SERVER_FONTS_URL,
-  forgetServerFontList,
-  loadServerFontBytes,
-} from "@editor/tools/pdfTextEditor/util/serverFonts";
+  loadLocalFontBytes,
+  resetLocalFontsCache,
+} from "@editor/tools/pdfTextEditor/util/localFonts";
 import { resetDeviceFontEmbedCache } from "@editor/tools/pdfTextEditor/util/deviceFontEmbed";
-
-const SERIF_BOLD = "1".repeat(64);
 
 const SERIF_BOLD_TTF = readFileSync(
   path.resolve(
@@ -46,39 +40,36 @@ const SELECTION = { runIds: ["a"] } as unknown as SelectionState;
 
 describe("useSelectedFontNote", () => {
   beforeEach(() => {
-    get.mockReset();
-    forgetServerFontList();
+    resetLocalFontsCache();
     resetDeviceFontEmbedCache();
-    get.mockImplementation(async (url: string) => {
-      if (url === SERVER_FONTS_URL) {
-        return {
-          data: {
-            families: [
-              {
-                family: "DejaVu Serif",
-                faces: [
-                  { id: SERIF_BOLD, style: "Bold", bold: true, italic: false },
-                ],
-              },
-            ],
-          },
-        };
-      }
-      return {
-        data: SERIF_BOLD_TTF.buffer.slice(
-          SERIF_BOLD_TTF.byteOffset,
-          SERIF_BOLD_TTF.byteOffset + SERIF_BOLD_TTF.byteLength,
-        ),
-      };
-    });
+    (window as unknown as { queryLocalFonts: unknown }).queryLocalFonts =
+      async () => [
+        {
+          family: "DejaVu Serif",
+          style: "Bold",
+          fullName: "DejaVu Serif Bold",
+          postscriptName: "DejaVuSerif-Bold",
+          blob: async () => ({
+            arrayBuffer: async () =>
+              SERIF_BOLD_TTF.buffer.slice(
+                SERIF_BOLD_TTF.byteOffset,
+                SERIF_BOLD_TTF.byteOffset + SERIF_BOLD_TTF.byteLength,
+              ),
+          }),
+        },
+      ];
   });
 
-  it("drops the unknown-coverage note once the server face arrives", async () => {
+  afterEach(() => {
+    delete (window as unknown as { queryLocalFonts?: unknown }).queryLocalFonts;
+  });
+
+  it("drops the unknown-coverage note once the installed face is read", async () => {
     const { result } = renderHook(() => useSelectedFontNote(STATE, SELECTION));
     expect(result.current).toBe("pdfTextEditor.inspector.fontUnknownCoverage");
 
     await act(async () => {
-      await loadServerFontBytes("DejaVu Serif Bold");
+      await loadLocalFontBytes("DejaVu Serif Bold");
     });
 
     expect(result.current).toBeNull();

@@ -14,18 +14,12 @@ import {
   vi,
 } from "vitest";
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }));
-vi.mock("@editor/services/apiClient", () => ({ default: { get } }));
-
 import { EditTextCommand } from "@editor/tools/pdfTextEditor/commands/EditTextCommand";
 import { getDroppedBase14Chars } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
-import {
-  SERVER_FONTS_URL,
-  forgetServerFontList,
-} from "@editor/tools/pdfTextEditor/util/serverFonts";
+import { resetLocalFontsCache } from "@editor/tools/pdfTextEditor/util/localFonts";
 import { _resetScanFacesForTests } from "@editor/tools/pdfTextEditor/util/scanFontLibrary";
 import { FONT_DIR } from "@editor/tools/pdfTextEditor/__tests__/scanFixtures";
 
@@ -38,41 +32,36 @@ const FPDF_PAGEOBJ_TEXT = 1;
 let wasm: Buffer<ArrayBuffer>;
 const stores: EditorStore[] = [];
 
-const SERVED = [
-  ["Noto Sans JP", "NotoSansJP-Regular.ttf"],
-  ["Noto Sans Arabic", "NotoSansArabic-Regular.ttf"],
-] as const;
-const faceId = (i: number) => (i + 1).toString(16).padStart(64, "0");
+const fontFile = (name: string) =>
+  new Uint8Array(readFileSync(path.join(FONT_DIR, name))).buffer;
+
+/** Japanese comes from an installed font; Arabic from the app's own `/fonts`. */
+function installJapaneseFont(): void {
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { permissions: { query: async () => ({ state: "granted" }) } },
+  });
+  Object.assign(globalThis, {
+    window: {
+      setTimeout: globalThis.setTimeout.bind(globalThis),
+      clearTimeout: globalThis.clearTimeout.bind(globalThis),
+      queryLocalFonts: async () => [
+        {
+          family: "Yu Gothic",
+          style: "Regular",
+          fullName: "Yu Gothic",
+          postscriptName: "YuGothic-Regular",
+          blob: async () => ({
+            arrayBuffer: async () => fontFile("NotoSansJP-Regular.ttf"),
+          }),
+        },
+      ],
+    },
+  });
+}
 
 function serveScriptFonts(): void {
-  get.mockImplementation(async (url: string) => {
-    if (url === SERVER_FONTS_URL)
-      return {
-        data: {
-          families: SERVED.map(([family, file], i) => ({
-            family,
-            faces: [
-              {
-                id: faceId(i),
-                style: "Regular",
-                bold: false,
-                italic: false,
-                weight: 400,
-                postscriptName: file.replace(".ttf", ""),
-              },
-            ],
-          })),
-        },
-      };
-    const served = SERVED.findIndex((_, i) => url.endsWith(faceId(i)));
-    if (served >= 0)
-      return {
-        data: new Uint8Array(
-          readFileSync(path.join(FONT_DIR, SERVED[served][1])),
-        ).buffer,
-      };
-    throw new Error("unavailable");
-  });
+  installJapaneseFont();
 }
 
 beforeAll(async () => {
@@ -82,23 +71,27 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  get.mockReset();
-  forgetServerFontList();
+  resetLocalFontsCache();
   _resetScanFacesForTests();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) =>
-      String(url).endsWith(".wasm")
-        ? new Response(wasm, {
-            headers: { "Content-Type": "application/wasm" },
-          })
-        : new Response(null, { status: 404 }),
-    ),
+    vi.fn(async (url: string) => {
+      const file = String(url).split("/").pop() ?? "";
+      if (file.endsWith(".wasm"))
+        return new Response(wasm, {
+          headers: { "Content-Type": "application/wasm" },
+        });
+      if (file === "NotoSansArabic-Regular.ttf")
+        return new Response(fontFile(file));
+      return new Response(null, { status: 404 });
+    }),
   );
 });
 
 afterEach(() => {
   for (const store of stores.splice(0)) store.dispose();
+  Reflect.deleteProperty(globalThis, "window");
+  Reflect.deleteProperty(globalThis, "navigator");
 });
 
 afterAll(() => vi.unstubAllGlobals());
@@ -154,15 +147,15 @@ function typeAtEnd(store: EditorStore, needle: string, add: string): string {
 }
 
 describe("typing text of a script no loaded font draws", () => {
-  test("draws it in a served font of that script once the font arrives", async () => {
+  test("draws it in an installed font of that script once the font is read", async () => {
     serveScriptFonts();
     const store = await storeWithSample();
     const doc = store.document!;
 
     typeAtEnd(store, "Note:", " 日本語");
 
-    await vi.waitFor(() =>
-      expect(drawnTexts(doc)).toContain("日本語@NotoSansJP-Regular"),
+    await vi.waitFor(
+      () => expect(drawnTexts(doc)).toContain("日本語@NotoSansJP-Regular"),
     );
     expect(getDroppedBase14Chars()).not.toContain("日");
   });
@@ -182,8 +175,8 @@ describe("typing text of a script no loaded font draws", () => {
         nextText: run.text.slice(0, at) + "日本語 " + run.text.slice(at),
       }),
     );
-    await vi.waitFor(() =>
-      expect(drawnTexts(doc)).toContain("日本語@NotoSansJP-Regular"),
+    await vi.waitFor(
+      () => expect(drawnTexts(doc)).toContain("日本語@NotoSansJP-Regular"),
     );
 
     const after = drawnTexts(doc);
@@ -192,8 +185,7 @@ describe("typing text of a script no loaded font draws", () => {
       expect(after).toContain(`${kept}@LiberationSans`);
   });
 
-  test("draws typed Arabic in a served Arabic font, reading back as typed", async () => {
-    serveScriptFonts();
+  test("draws typed Arabic in the bundled Arabic font, reading back as typed", async () => {
     const store = await storeWithSample();
     const doc = store.document!;
 
@@ -216,8 +208,8 @@ describe("typing text of a script no loaded font draws", () => {
     const doc = store.document!;
 
     const before = typeAtEnd(store, "Note:", " 日本語");
-    await vi.waitFor(() =>
-      expect(drawnTexts(doc)).toContain("日本語@NotoSansJP-Regular"),
+    await vi.waitFor(
+      () => expect(drawnTexts(doc)).toContain("日本語@NotoSansJP-Regular"),
     );
 
     store.undo();
@@ -228,16 +220,12 @@ describe("typing text of a script no loaded font draws", () => {
     );
   });
 
-  test("still drops the text and warns about it when no server font covers it", async () => {
-    get.mockRejectedValue(new Error("unavailable"));
+  test("still drops the text and warns about it when no installed font covers it", async () => {
     const store = await storeWithSample();
 
     typeAtEnd(store, "Note:", " 日本語");
 
     expect(getDroppedBase14Chars()).toContain("日");
-    await vi.waitFor(() =>
-      expect(get).toHaveBeenCalledWith(SERVER_FONTS_URL, expect.anything()),
-    );
     expect(drawnTexts(store.document!).some((t) => t.includes("日本語"))).toBe(
       false,
     );

@@ -12,9 +12,6 @@ import {
   vi,
 } from "vitest";
 
-const { get } = vi.hoisted(() => ({ get: vi.fn() }));
-vi.mock("@editor/services/apiClient", () => ({ default: { get } }));
-
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
@@ -53,15 +50,12 @@ import { isEvenlySpaced } from "@editor/tools/pdfTextEditor/commands/scanStyle";
 import { SetScanStyleCommand } from "@editor/tools/pdfTextEditor/commands/SetScanStyleCommand";
 import { DeleteObjectCommand } from "@editor/tools/pdfTextEditor/commands/DeleteObjectCommand";
 import {
-  SERVER_FONTS_URL,
-  forgetServerFontList,
-} from "@editor/tools/pdfTextEditor/util/serverFonts";
-import {
   COURIER,
   HELVETICA,
   TIMES,
   faceCovers,
   faceFromBytes,
+  loadDeviceScanFaces,
   loadScriptScanFaces,
   _resetScanFacesForTests,
   scanScriptsOf,
@@ -561,7 +555,11 @@ describe("softening typed words to the scan", () => {
     async () => {
       const { doc, page } = await buildScan(
         [{ family: "Carlito", text: SENTENCES[0], size: 12 }],
-        { dpi: 200, blur: 0.5, noise: 6 },
+        {
+          dpi: 200,
+          blur: 0.5,
+          noise: 6,
+        },
       );
       try {
         const run = page.runs.find(isScanRun)!;
@@ -652,7 +650,11 @@ describe("the font a scanned block is drawn in", () => {
     async () => {
       const { doc, page } = await buildScan(
         [{ family: "Carlito", text: SENTENCES[0], size: 12 }],
-        { dpi: 200, blur: 0.5, noise: 6 },
+        {
+          dpi: 200,
+          blur: 0.5,
+          noise: 6,
+        },
       );
       try {
         const run = page.runs.find(isScanRun)!;
@@ -673,7 +675,11 @@ describe("wrapping scanned text to a width", () => {
     async () => {
       const { doc, page } = await buildScan(
         [{ family: "Carlito", text: SENTENCES[0], size: 12 }],
-        { dpi: 200, blur: 0.5, noise: 6 },
+        {
+          dpi: 200,
+          blur: 0.5,
+          noise: 6,
+        },
       );
       try {
         const run = page.runs.find(isScanRun)!;
@@ -698,7 +704,11 @@ describe("wrapping scanned text to a width", () => {
     async () => {
       const { doc, page } = await buildScan(
         [{ family: "Carlito", text: SENTENCES[0], size: 12 }],
-        { dpi: 200, blur: 0.5, noise: 6 },
+        {
+          dpi: 200,
+          blur: 0.5,
+          noise: 6,
+        },
       );
       try {
         const run = page.runs.find(isScanRun)!;
@@ -742,7 +752,12 @@ describe("editing scanned text on a page turned with /Rotate", () => {
   test("fits the face and draws the edit", { timeout: 120_000 }, async () => {
     const { doc, page } = await buildScan(
       [{ family: "Carlito", text: SENTENCES[0], size: 12 }],
-      { dpi: 200, blur: 0.5, noise: 6, rotate: 1 },
+      {
+        dpi: 200,
+        blur: 0.5,
+        noise: 6,
+        rotate: 1,
+      },
     );
     try {
       const run = page.runs.find(isScanRun)!;
@@ -776,7 +791,13 @@ describe("editing scanned text on a page turned with /Rotate", () => {
     async () => {
       const { doc, page } = await buildScan(
         [{ family: "Carlito", text: SENTENCES[0], size: 12 }],
-        { dpi: 200, blur: 0.5, noise: 6, sideways: true, rotate: 1 },
+        {
+          dpi: 200,
+          blur: 0.5,
+          noise: 6,
+          sideways: true,
+          rotate: 1,
+        },
       );
       try {
         const run = page.runs.find(isScanRun)!;
@@ -894,7 +915,12 @@ describe("editing light text on a dark fill", () => {
     async () => {
       const { doc, page } = await buildScan(
         [{ family: "Carlito", text: SENTENCES[0], size: 12 }],
-        { dpi: 200, blur: 0.5, noise: 6, reversed: true },
+        {
+          dpi: 200,
+          blur: 0.5,
+          noise: 6,
+          reversed: true,
+        },
       );
       try {
         const run = page.runs.find(isScanRun)!;
@@ -958,29 +984,30 @@ describe("matching scanned text in other scripts", () => {
   );
 
   test(
-    "picks the script's own face when the server has one",
+    "picks the script's own face when an installed font draws it",
     { timeout: 120_000 },
     async () => {
-      const id = "a".repeat(64);
       const bytes = await readFile(
         path.join(FONT_DIR, "NotoSansJP-Regular.ttf"),
       );
-      get.mockImplementation(async (url: string) =>
-        url === SERVER_FONTS_URL
-          ? {
-              data: {
-                families: [
-                  {
-                    family: "Noto Sans JP",
-                    faces: [{ id, style: "Regular", weight: 400 }],
-                  },
-                ],
-              },
-            }
-          : { data: new Uint8Array(bytes).buffer },
-      );
+      Object.assign(globalThis, {
+        window: {
+          queryLocalFonts: async () => [
+            {
+              family: "Yu Gothic",
+              style: "Regular",
+              fullName: "Yu Gothic",
+              postscriptName: "YuGothic-Regular",
+              blob: async () => ({
+                arrayBuffer: async () => new Uint8Array(bytes).buffer,
+              }),
+            },
+          ],
+        },
+      });
       const text = "請求書 4471 六月 三十日 までに お支払い ください";
       await loadScriptScanFaces(scanScriptsOf(text));
+      await loadDeviceScanFaces();
       const { doc, page } = await buildScan(
         [{ family: "Noto Sans JP", text, size: 14, ocrFamily: "Noto Sans JP" }],
         SCAN,
@@ -988,12 +1015,12 @@ describe("matching scanned text in other scripts", () => {
       try {
         const run = page.runs.find(isScanRun)!;
         expect((await choicesFor(doc, page, run))[0]?.face.label).toBe(
-          "Noto Sans JP",
+          "Yu Gothic",
         );
       } finally {
         doc.dispose();
         _resetScanFacesForTests();
-        forgetServerFontList();
+        Reflect.deleteProperty(globalThis, "window");
       }
     },
   );

@@ -93,6 +93,7 @@ export function resetLocalFontsCache(): void {
   bytesByFamily.clear();
   faceKeyByFamily.clear();
   bytesPending.clear();
+  notifyBytesChanged();
 }
 
 /** Case/separator-insensitive key, so "Segoe-UI" and "Segoe UI" are one name. */
@@ -255,9 +256,29 @@ const bytesByFamily = new Map<string, Uint8Array>();
 const faceKeyByFamily = new Map<string, string>();
 const bytesPending = new Map<string, Promise<LocalFontLoad>>();
 
+const bytesListeners = new Set<() => void>();
+let bytesVersion = 0;
+
+function notifyBytesChanged(): void {
+  bytesVersion++;
+  for (const listener of [...bytesListeners]) listener();
+}
+
+/** Fires when a family gains readable bytes, which {@link subscribeLocalFonts} does not report. */
+export function subscribeLocalFontBytes(listener: () => void): () => void {
+  bytesListeners.add(listener);
+  return () => bytesListeners.delete(listener);
+}
+
+export function localFontBytesVersion(): number {
+  return bytesVersion;
+}
+
 export function registerFontBytes(family: string, bytes: Uint8Array): void {
   const key = normaliseName(family);
-  if (key && bytes.length > 0) bytesByFamily.set(key, bytes);
+  if (!key || bytes.length === 0) return;
+  bytesByFamily.set(key, bytes);
+  notifyBytesChanged();
 }
 
 /** Already-read bytes for a family, or null. Never prompts, never awaits. */
@@ -282,6 +303,7 @@ async function readFamily(family: string): Promise<LocalFontLoad> {
   const key = normaliseName(family);
   bytesByFamily.set(key, bytes);
   faceKeyByFamily.set(key, picked.postscriptName || picked.fullName);
+  notifyBytesChanged();
   return { bytes };
 }
 

@@ -7,15 +7,8 @@ import {
   normaliseName,
   pickLocalFontFace,
   registerFontBytes,
-  type LocalFont,
 } from "@editor/tools/pdfTextEditor/util/localFonts";
 import { localFontPermission } from "@editor/tools/pdfTextEditor/util/localFontSource";
-import {
-  loadServerFontBytes,
-  loadServerFonts,
-  serverFontCssFamily,
-  serverFontsGeneration,
-} from "@editor/tools/pdfTextEditor/util/serverFonts";
 import {
   embeddingForbidden,
   hasTrueTypeOutlines,
@@ -74,11 +67,13 @@ export const COURIER: Face = {
 };
 export const BASE14_FACES: Face[] = [HELVETICA, TIMES, COURIER];
 
-type BundledScanFont = Pick<Face, "label" | "family" | "bold"> & {
-  files: [regular: string, bold: string];
+type BundledScanFont = Pick<Face, "label" | "family" | "bold" | "twin"> & {
+  files: [regular: string, bold?: string];
 };
 
-export const BUNDLED_SCAN_FONTS: BundledScanFont[] = [
+export const BUNDLED_SCAN_FONTS: Array<
+  BundledScanFont & { files: [regular: string, bold: string] }
+> = [
   {
     label: "Calibri (Carlito)",
     family: "Carlito",
@@ -175,34 +170,44 @@ export type Script =
 interface ScriptFonts {
   script: Script;
   chars: RegExp;
-  server: RegExp;
+  /** Installed families that draw the script, tried in order. */
   device: string[];
-  servedBy?: Script;
-  clones?: Record<string, { label: string; twin: Face }>;
+  /** Faces shipped in `public/fonts`, so the script is drawable on a PC with none installed. */
+  bundled?: BundledScanFont[];
 }
 
 const SCRIPTS: ScriptFonts[] = [
   {
     script: "greekCyrillic",
     chars: /[\u0370-\u03ff\u0400-\u04ff]/,
-    server: /^Liberation (Sans|Serif|Mono)$/,
     device: [],
-    clones: {
-      "Liberation Sans": { label: "Arial (Liberation Sans)", twin: HELVETICA },
-      "Liberation Serif": {
+    bundled: [
+      {
+        label: "Arial (Liberation Sans)",
+        family: "Liberation Sans",
+        bold: "Liberation Sans Bold",
+        files: ["LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf"],
+        twin: HELVETICA,
+      },
+      {
         label: "Times New Roman (Liberation Serif)",
+        family: "Liberation Serif",
+        bold: "Liberation Serif Bold",
+        files: ["LiberationSerif-Regular.ttf", "LiberationSerif-Bold.ttf"],
         twin: TIMES,
       },
-      "Liberation Mono": {
+      {
         label: "Courier New (Liberation Mono)",
+        family: "Liberation Mono",
+        bold: "Liberation Mono Bold",
+        files: ["LiberationMono-Regular.ttf", "LiberationMono-Bold.ttf"],
         twin: COURIER,
       },
-    },
+    ],
   },
   {
     script: "hangul",
     chars: /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/,
-    server: /\b(KR|Korean)\b/i,
     device: [
       "Malgun Gothic",
       "AppleGothic",
@@ -217,7 +222,6 @@ const SCRIPTS: ScriptFonts[] = [
   {
     script: "kana",
     chars: /[\u3040-\u30ff]/,
-    server: /\b(JP|Japanese)\b/i,
     device: [
       "Yu Gothic",
       "Meiryo",
@@ -232,8 +236,6 @@ const SCRIPTS: ScriptFonts[] = [
   {
     script: "han",
     chars: /[\u3400-\u4dbf\u4e00-\u9fff]/,
-    server: /\b(SC|TC|HK|JP|Chinese)\b/i,
-    servedBy: "kana",
     device: [
       "Microsoft YaHei",
       "SimSun",
@@ -248,42 +250,65 @@ const SCRIPTS: ScriptFonts[] = [
       "Noto Sans TC",
       "WenQuanYi Micro Hei",
       "AR PL UMing CN",
+      // Japanese and Korean fonts draw most Han characters too, so a PC with only those still covers the text.
+      "Yu Gothic",
+      "Meiryo",
+      "MS Gothic",
+      "Malgun Gothic",
     ],
   },
   {
     script: "arabic",
     chars: /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/,
-    server: /Arabic/i,
     device: ["Noto Naskh Arabic", "Geeza Pro", "Segoe UI"],
+    bundled: [
+      {
+        label: "Noto Sans Arabic",
+        family: "Noto Sans Arabic",
+        bold: "Noto Sans Arabic",
+        files: ["NotoSansArabic-Regular.ttf"],
+      },
+    ],
   },
   {
     script: "hebrew",
     chars: /[\u0590-\u05ff]/,
-    server: /Hebrew/i,
     device: ["Noto Sans Hebrew", "Arial Hebrew", "David"],
+    bundled: [
+      {
+        label: "Noto Sans Hebrew",
+        family: "Noto Sans Hebrew",
+        bold: "Noto Sans Hebrew",
+        files: ["NotoSansHebrew-Regular.ttf"],
+      },
+    ],
   },
   {
     script: "thai",
     chars: /[\u0e00-\u0e7f]/,
-    server: /Thai/i,
     device: ["Noto Sans Thai", "Tahoma", "Leelawadee UI", "Thonburi"],
+    bundled: [
+      {
+        label: "Noto Sans Thai",
+        family: "Noto Sans Thai",
+        bold: "Noto Sans Thai",
+        files: ["NotoSansThai-Regular.ttf"],
+      },
+    ],
   },
   {
     script: "devanagari",
     chars: /[\u0900-\u097f]/,
-    server: /Devanagari/i,
     device: ["Noto Sans Devanagari", "Mangal", "Kohinoor Devanagari"],
   },
   {
     script: "malayalam",
     chars: /[\u0d00-\u0d7f]/,
-    server: /Malayalam/i,
     device: ["Noto Sans Malayalam", "Kartika"],
   },
   {
     script: "tibetan",
     chars: /[\u0f00-\u0fff]/,
-    server: /Tibetan/i,
     device: ["Noto Serif Tibetan", "Microsoft Himalaya"],
   },
 ];
@@ -327,7 +352,7 @@ function faceHas(face: Face, codePoint: number): boolean {
 }
 
 function scriptFaceCovering(codePoint: number): Face | undefined {
-  return scriptFaces.find(
+  return [...scriptFaces, ...device].find(
     (face) =>
       faceHas(face, codePoint) && getExternalFontBytes(face.family) !== null,
   );
@@ -369,8 +394,6 @@ let bundled: Face[] = [];
 let scriptFaces: Face[] = [];
 const neededScripts = new Set<Script>();
 const scriptJobs = new Map<Script, Promise<void>>();
-const serverFamiliesTaken = new Set<string>();
-let serverFontsSeen = serverFontsGeneration();
 let device: Face[] = [];
 let deviceRead = false;
 const deviceFamiliesRead = new Set<string>();
@@ -412,11 +435,9 @@ export function scanFaceCssFamily(family: string): string {
   const face = scanFaces().find(
     (f) => f.family === family || f.bold === family,
   );
-  const names = [family, face?.family ?? family].flatMap((name) => {
-    const server = serverFontCssFamily(name);
-    return server ? [server, name] : [name];
-  });
-  const named = [...new Set(names)].map((name) => `"${name}", `).join("");
+  const named = [...new Set([family, face?.family ?? family])]
+    .map((name) => `"${name}", `)
+    .join("");
   if (face?.kind === "serif")
     return `${named}"Liberation Serif", "Times New Roman", Times, serif`;
   if (face?.kind === "mono")
@@ -507,19 +528,18 @@ async function addCssFace(
   }
 }
 
-async function loadJarFontBytes(
-  spec: BundledScanFont,
+async function loadBundledFile(
+  file: string,
   family: string,
+  cssFamily: string,
+  bold: boolean,
 ): Promise<Uint8Array | null> {
-  const base = getFontBaseUrl();
-  if (!base) return null;
-  const bold = family !== spec.family;
   try {
-    const res = await fetch(`${base}/${spec.files[bold ? 1 : 0]}`);
+    const res = await fetch(`${getFontBaseUrl()}/${file}`);
     const bytes = res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
     if (!bytes || bytes.length === 0) return null;
     registerFontBytes(family, bytes);
-    void addCssFace(spec.family, bytes, bold);
+    void addCssFace(cssFamily, bytes, bold);
     return bytes;
   } catch {
     return null;
@@ -527,30 +547,20 @@ async function loadJarFontBytes(
 }
 
 function bundledFontBytes(spec: BundledScanFont): FontBytesLoader {
-  return async (family) =>
-    (await loadServerFontBytes(family)) ?? loadJarFontBytes(spec, family);
+  return async (family) => {
+    const bold = family !== spec.family;
+    const file = spec.files[bold ? 1 : 0];
+    return file ? loadBundledFile(file, family, spec.family, bold) : null;
+  };
 }
 
 function isFace(face: Face | "unusable" | null): face is Face {
   return face !== null && face !== "unusable";
 }
 
-function forgetFacesOfResetServer(): void {
-  if (serverFontsSeen === serverFontsGeneration()) return;
-  serverFontsSeen = serverFontsGeneration();
-  bundledJob = null;
-  scriptJobs.clear();
-  serverFamiliesTaken.clear();
-  if (scriptFaces.length === 0) return;
-  scriptFaces = [];
-  notify();
-}
-
 export function loadBundledScanFaces(): Promise<void> {
-  forgetFacesOfResetServer();
   if (bundledJob) return bundledJob;
   let job: Promise<void> | null = null;
-  const started = serverFontsGeneration();
   job = (async () => {
     const faces = await Promise.all(
       BUNDLED_SCAN_FONTS.map((spec) =>
@@ -562,10 +572,11 @@ export function loadBundledScanFaces(): Promise<void> {
             source: "bundled",
           },
           bundledFontBytes(spec),
+          spec.files.length > 1,
         ),
       ),
     );
-    if (bundledJob !== job || started !== serverFontsGeneration()) return;
+    if (bundledJob !== job) return;
     bundled = faces.filter(isFace);
     if (faces.includes(null)) bundledJob = null;
     notify();
@@ -574,72 +585,41 @@ export function loadBundledScanFaces(): Promise<void> {
   return job;
 }
 
-function serverCandidates(script: ScriptFonts, fonts: LocalFont[]): string[] {
-  const families = [...new Set(fonts.map((f) => f.family))];
-  const named = script.device.flatMap((name) =>
-    families.filter((family) => normaliseName(family) === normaliseName(name)),
-  );
-  const matched = families.filter((family) => script.server.test(family));
-  return [...new Set([...named, ...matched])];
-}
-
-async function loadServerScript(script: ScriptFonts): Promise<boolean> {
-  const started = serverFontsGeneration();
-  const fonts = await loadServerFonts();
-  if (!fonts || started !== serverFontsGeneration()) return false;
-  for (const family of serverCandidates(script, fonts)) {
-    if (hasFaceFor(family)) {
-      if (!script.clones) break;
-      continue;
-    }
-    const key = normaliseName(family);
-    if (serverFamiliesTaken.has(key)) continue;
-    serverFamiliesTaken.add(key);
-    const clone = script.clones?.[family];
+async function loadBundledScript(script: ScriptFonts): Promise<boolean> {
+  for (const spec of script.bundled ?? []) {
+    if (hasFaceFor(spec.family)) continue;
     const face = await loadFace(
       {
-        label: clone?.label ?? family,
-        family,
-        bold: `${family} Bold`,
+        label: spec.label,
+        family: spec.family,
+        bold: spec.bold,
         source: "bundled",
-        twin: clone?.twin,
+        twin: spec.twin,
       },
-      loadServerFontBytes,
-      fonts.some((f) => f.family === family && faceStyleFlags(f).bold),
+      bundledFontBytes(spec),
+      spec.files.length > 1,
     );
-    if (started !== serverFontsGeneration()) return false;
-    if (face === null) {
-      serverFamiliesTaken.delete(key);
-      return false;
-    }
+    if (face === null) return false;
     if (face === "unusable") continue;
     scriptFaces = [...scriptFaces, face];
     notify();
-    if (!script.clones) break;
   }
   return true;
 }
 
 export function loadScriptScanFaces(scripts: readonly Script[]): Promise<void> {
-  forgetFacesOfResetServer();
   const wanted = SCRIPTS.filter((s) => scripts.includes(s.script));
-  const jobs = wanted.map((script) => {
-    neededScripts.add(script.script);
-    const server = wanted.find((other) => other.script === script.servedBy);
-    if (!server) return scriptJob(script);
-    return scriptJob(server).then(() =>
-      scriptFaces.some((face) => script.server.test(face.family))
-        ? undefined
-        : scriptJob(script),
-    );
-  });
-  return Promise.all(jobs).then(() => undefined);
+  for (const script of wanted) neededScripts.add(script.script);
+  return Promise.all([
+    ...wanted.map(scriptJob),
+    loadDeviceScanFacesIfAllowed(),
+  ]).then(() => undefined);
 }
 
 function scriptJob(script: ScriptFonts): Promise<void> {
   let job = scriptJobs.get(script.script);
   if (!job) {
-    job = loadServerScript(script)
+    job = loadBundledScript(script)
       .catch(() => false)
       .then((settled) => {
         if (!settled && scriptJobs.get(script.script) === job)
@@ -662,8 +642,6 @@ export function _resetScanFacesForTests(): void {
   scriptFaces = [];
   neededScripts.clear();
   scriptJobs.clear();
-  serverFamiliesTaken.clear();
-  serverFontsSeen = serverFontsGeneration();
   device = [];
   deviceRead = false;
   deviceFamiliesRead.clear();
@@ -701,7 +679,7 @@ async function readDeviceFaces(
 ): Promise<Face[]> {
   const faces = [...known];
   for (const family of families) {
-    if (serverFamiliesTaken.has(normaliseName(family)) || hasFaceFor(family)) {
+    if (hasFaceFor(family)) {
       deviceFamiliesRead.add(family);
       continue;
     }

@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next";
 import type { EditorViewState } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import type { SelectionState } from "@editor/tools/pdfTextEditor/types";
 import { selectedFontNote } from "@editor/tools/pdfTextEditor/util/selectedFontNote";
-import { useFontCompletionsGeneration } from "@editor/tools/pdfTextEditor/hooks/useDocumentFontCompletion";
 import {
-  serverFontBytesVersion,
-  subscribeServerFontBytes,
-} from "@editor/tools/pdfTextEditor/util/serverFonts";
+  localFontBytesVersion,
+  subscribeLocalFontBytes,
+} from "@editor/tools/pdfTextEditor/util/localFonts";
+import { useFontCompletionsGeneration } from "@editor/tools/pdfTextEditor/hooks/useDocumentFontCompletion";
 
 export type ScanNote = "misaligned" | "offInk" | "dropsTyping" | null;
 
@@ -18,9 +18,9 @@ export function useSelectedFontNote(
 ): string | null {
   const { t } = useTranslation();
   const fontBytesVersion = useSyncExternalStore(
-    subscribeServerFontBytes,
-    serverFontBytesVersion,
-    serverFontBytesVersion,
+    subscribeLocalFontBytes,
+    localFontBytesVersion,
+    localFontBytesVersion,
   );
   const completions = useFontCompletionsGeneration();
   return useMemo(() => {
@@ -81,8 +81,8 @@ export function useSelectedFontNote(
     state.pages,
     selection.runIds,
     scanNote,
-    fontBytesVersion,
     completions,
+    fontBytesVersion,
     t,
   ]);
 }

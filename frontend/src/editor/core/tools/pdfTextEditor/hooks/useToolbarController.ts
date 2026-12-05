@@ -30,7 +30,6 @@ import {
   loadedExternalFonts,
   subscribeExternalFonts,
 } from "@editor/tools/pdfTextEditor/util/externalFonts";
-import { loadServerFonts } from "@editor/tools/pdfTextEditor/util/serverFonts";
 import {
   ChangeZOrderCommand,
   type ZOrderMode,
@@ -444,17 +443,12 @@ export function useToolbarController(
     [store],
   );
 
-  // Null until device or server fonts load; re-render then, as italic availability derives from it.
+  // Null until device fonts load; re-render then, as italic availability derives from it.
   const externalFonts = useSyncExternalStore(
     subscribeExternalFonts,
     loadedExternalFonts,
     loadedExternalFonts,
   );
-
-  const hasTextSelection = selection.runIds.length > 0;
-  useEffect(() => {
-    if (hasTextSelection) void loadServerFonts();
-  }, [hasTextSelection]);
 
   useDocumentFontCompletion(store, state, selection, externalFonts);
 

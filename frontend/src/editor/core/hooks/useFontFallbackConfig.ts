@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { getLocalFontFallbackConfig } from "@editor/services/pdfiumFontFallback";
-import { subscribeToFontBaseUrl } from "@editor/services/fontBaseUrl";
 import { loadSystemFontUrls } from "@editor/services/systemFonts";
 
 type FontUrls = Record<string, string>;
@@ -18,24 +17,15 @@ const systemFontUrlsPromise: Promise<FontUrls> = loadSystemFontUrls()
   });
 
 /**
- * PDFium fallback-font configuration, recomputed when the font base URL changes.
- * The desktop webview only learns the backend port after startup, so a config
- * memoized at mount would keep an empty base URL; `subscribeToFontBaseUrl` is a
- * no-op in the web build, where the base is known immediately.
+ * PDFium fallback-font configuration.
  *
  * Fonts the host can serve from the operating system replace the bundled ones
  * once they are known; until then the bundled files are used. The config keeps
  * its identity unless the fonts it names change.
  */
 export function useFontFallbackConfig() {
-  const [revision, setRevision] = useState(0);
   const [systemFontUrls, setSystemFontUrls] = useState<FontUrls>(
     () => loadedSystemFontUrls ?? NO_SYSTEM_FONTS,
-  );
-
-  useEffect(
-    () => subscribeToFontBaseUrl(() => setRevision((current) => current + 1)),
-    [],
   );
 
   useEffect(() => {
@@ -51,7 +41,6 @@ export function useFontFallbackConfig() {
 
   return useMemo(
     () => getLocalFontFallbackConfig(systemFontUrls),
-    // revision is the trigger: the config reads the font base URL when built.
-    [revision, systemFontUrls],
+    [systemFontUrls],
   );
 }

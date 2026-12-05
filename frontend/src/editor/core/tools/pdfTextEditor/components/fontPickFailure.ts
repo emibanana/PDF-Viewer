@@ -8,10 +8,6 @@ const PICK_FAILURE_TEXT: Record<FontPickFailure, [string, string]> = {
     "pdfTextEditor.fontPicker.needsShaping",
     "The editor can't yet redraw this script's joined letters and vowel signs correctly, so that text was left in its current font.",
   ],
-  serverFontFailed: [
-    "pdfTextEditor.fontPicker.serverFontFailed",
-    "That server font could not be downloaded. The text was left unchanged.",
-  ],
   embeddingForbidden: [
     "pdfTextEditor.fontPicker.embeddingForbidden",
     "This font's licence does not allow embedding it in a PDF. The text was left unchanged.",

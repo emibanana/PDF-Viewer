@@ -55,7 +55,6 @@ import {
   loadedExternalFonts,
   loadExternalFont,
 } from "@editor/tools/pdfTextEditor/util/externalFonts";
-import { serverFaceFor } from "@editor/tools/pdfTextEditor/util/serverFonts";
 import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
 import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
@@ -83,7 +82,6 @@ type VisitSelectedRuns = (
 
 export type FontPickFailure =
   | "needsShaping"
-  | "serverFontFailed"
   | "embeddingForbidden"
   | "embedFailed"
   | "noGlyphs"
@@ -118,7 +116,6 @@ async function prepareExternalFont(
 ): Promise<FontPickFailure | null> {
   const load = await loadExternalFont(family);
   if ("bytes" in load) return null;
-  if (serverFaceFor(family)) return "serverFontFailed";
   return load.refused === "licence" ? "embeddingForbidden" : null;
 }
 

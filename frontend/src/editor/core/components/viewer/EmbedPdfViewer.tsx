@@ -578,7 +578,7 @@ const EmbedPdfViewerContent = ({
   }, [selectedTool, setRedactionMode, deactivateRedact]);
 
   // Form fill context
-  const { fetchFields: fetchFormFields, setProviderMode } = useFormFill();
+  const { fetchFields: fetchFormFields } = useFormFill();
 
   const isInAnnotationTool =
     selectedTool === "sign" ||
@@ -594,21 +594,12 @@ const EmbedPdfViewerContent = ({
   // Enable redaction only when redaction tool is selected
   const shouldEnableRedaction = selectedTool === "redact";
 
-  // FormFill tool mode — uses PDFBox backend for full-fidelity form handling
   const isFormFillToolActive = (selectedTool as string) === "formFill";
 
   const pageTool = previewFile ? null : registeredPageTool;
   const pageToolActive = pageTool != null;
 
-  // Form overlays are shown in BOTH modes:
-  // - Normal viewer: form overlays visible (PDFium WASM, frontend-only)
-  // - formFill tool: form overlays visible (PDFBox, backend)
   const shouldEnableFormFill = true;
-
-  // Switch the provider when the tool mode changes
-  useEffect(() => {
-    setProviderMode(isFormFillToolActive ? "pdfbox" : "pdflib");
-  }, [isFormFillToolActive, setProviderMode]);
 
   // Track previous annotation/redaction state to detect tool switches
   const prevEnableAnnotationsRef = useRef(shouldEnableAnnotations);
@@ -1846,19 +1837,12 @@ const EmbedPdfViewerContent = ({
   // Register workbench bar buttons for the viewer
   useViewerWorkbenchBarButtons();
 
-  // Auto-fetch form fields when a PDF is loaded in the viewer.
-  // In normal viewer mode, this uses PDFium WASM (frontend-only).
-  // In formFill tool mode, this uses PDFBox (backend).
+  // Auto-fetch form fields (PDFium, local) when a PDF is loaded in the viewer.
   const formFillFileIdRef = useRef<string | null>(null);
-  const formFillProviderRef = useRef(isFormFillToolActive);
 
   // Generate a unique identifier for the current file to detect file changes
   useEffect(() => {
     const fileChanged = currentFileId !== formFillFileIdRef.current;
-    const providerChanged =
-      formFillProviderRef.current !== isFormFillToolActive;
-    formFillProviderRef.current = isFormFillToolActive;
-
     if (fileChanged) {
       console.log(
         "[FormFill] File changed. Old:",
@@ -1877,18 +1861,12 @@ const EmbedPdfViewerContent = ({
       currentFile &&
       !isCurrentFileEncrypted &&
       !formApplyInProgressRef.current &&
-      (fileChanged || providerChanged)
+      fileChanged
     ) {
       console.log("[FormFill] Fetching form fields for:", currentFileId);
       fetchFormFields(currentFile, currentFileId ?? undefined);
     }
-  }, [
-    isFormFillToolActive,
-    currentFile,
-    currentFileId,
-    fetchFormFields,
-    isCurrentFileEncrypted,
-  ]);
+  }, [currentFile, currentFileId, fetchFormFields, isCurrentFileEncrypted]);
 
   const hasPages = !!effectiveFile;
   // A sidebar or a page tool's column narrows the pages area without a window resize.

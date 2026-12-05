@@ -6,7 +6,7 @@ mod utils;
 
 use commands::{
     add_opened_file, download_update, external_edit_cleanup, external_edit_open, install_update, build_main_window, clear_opened_files, file_disk_state,
-    forward_files_to_window, get_desktop_os, get_opened_files, get_os_username, open_default_apps_settings, list_sibling_pdfs, list_system_fonts,
+    forward_files_to_window, get_desktop_os, get_opened_files, get_os_username, open_default_apps_settings, list_installed_fonts, list_sibling_pdfs, list_system_fonts, read_installed_font, InstalledFonts,
     open_in_new_window, pop_opened_files, serve_system_font, target_window_label, user_data_read, user_data_write, write_file_atomic,
     MAIN_WINDOW_LABEL,
 };
@@ -44,6 +44,7 @@ fn focus_window(app: &AppHandle, label: &str) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(InstalledFonts::default())
         .register_uri_scheme_protocol("sysfont", |_ctx, request| serve_system_font(request))
         .plugin(
             // Dropping a file outside a dropzone makes the webview navigate to it
@@ -116,6 +117,8 @@ pub fn run() {
             get_os_username,
             open_default_apps_settings,
             list_system_fonts,
+            list_installed_fonts,
+            read_installed_font,
             get_app_logs,
             list_sibling_pdfs,
             user_data_read,

@@ -136,7 +136,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Attachments: add, remove, extract | Both | P5 | Viewing works today |
 | Compress and optimise | Both | P5 | Image recompression in a worker; no Ghostscript (AGPL) |
 | OCR scanned pages | Both | P5 | Windows built-in OCR from Rust |
-| OCR and font choice inside the PDF Text Editor | Acrobat | P5 | The editor's OCR action and server font list went with the server; rebuild on Windows OCR and the installed Windows fonts |
+| OCR and font choice inside the PDF Text Editor | Acrobat | 🟡 | Font choice works from the installed Windows fonts (read by the Rust host, no prompt) plus the fonts in `public/fonts`; Japanese, Korean and Chinese need the Windows ones. The OCR action went with the server; rebuild it on Windows OCR (P5) |
 | Repair a damaged PDF | Acrobat | P5 | The Repair button went with the server; rebuild client-side (rebuild the cross-reference table, drop broken objects) |
 | PDF to images, images to PDF | Both | P5 | Fully client-side |
 | Office to PDF and PDF to Word | Both | P5 | Through the user's installed Office (COM); Word can open PDFs |
