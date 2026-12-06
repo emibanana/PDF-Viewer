@@ -41,6 +41,10 @@ Status as of 2026-12-06. The Stirling-PDF Form Editor depended on a Java (PDFBox
 - `/MK /R` set to the page rotation on every widget type, so fields stay upright on rotated pages (2 tests).
 - Fill overlay: list boxes render as a scrolling list (were dropdowns); auto font size of choice fields is capped.
 
+- Field appearance properties: text colour, background, border colour and width, text alignment (`NewFieldDefinition`/`ModifyFieldDefinition`, property editor, writer). `fontSize` is now stored in `/DA`, so it survives later appearance updates.
+- Real-form check (a 9-page, 66-field credit application kept outside the repo): Fill found 65 fields, Prepare listed them, and a tooltip edit saved with every field and value intact. Fields with no name in the source PDF show as "undefined" (the file's own names).
+- Not byte-confirmed in the running app: colours and alignment written by the new controls (unit-tested only; the Prepare and Fill overlays are HTML and do not draw PDF styling).
+
 ## Retest PDFs
 
 `frontend/src/editor/core/tests/test-fixtures/form-editor/`: `blank.pdf` (draw fields on it in Prepare), `all-field-types.pdf` (one of each type, Cyrillic text default) and `all-field-types-rotated90.pdf` (same on a rotated page). Open them in the app after each change to Prepare or Fill. `formFixtures.test.ts` checks they still hold the fields; regenerate with `GENERATE_FORM_FIXTURES=1 npx vitest run formFixtures` from `frontend/`.
@@ -49,7 +53,7 @@ Status as of 2026-12-06. The Stirling-PDF Form Editor depended on a Java (PDFBox
 
 - In-app (dev server, browser pane): drew text, checkbox, dropdown, list box, radio, button and signature in Prepare, saved, and all 7 read back in Fill with no `/api` requests; a Cyrillic text default saved and showed correctly. Not exercised: modify/delete after save, Reset button click, rotated page in the app.
 
-- `tsc`, `oxlint` clean; full `vitest run --project core --project studio`: 519 files, 5346 passed, 1 skipped (after the phase 3 changes).
+- `tsc`, `oxlint` clean; full `vitest run --project core --project studio`: 522 files, 5358 passed, 1 skipped (after the phase 3 changes).
 
 ## Reported checks (from the build session, not independently re-run)
 

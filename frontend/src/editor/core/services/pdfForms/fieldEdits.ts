@@ -86,6 +86,67 @@ function assertEncodable(ctx: Ctx, texts: Array<string | undefined>): void {
   }
 }
 
+/** Fields whose /DA carries a font size: text, dropdown and list box. */
+function hasFontSize(
+  ctx: Ctx,
+  field: PDFField,
+): field is PDFField & { setFontSize(size: number): void } {
+  const { PDFTextField, PDFDropdown, PDFOptionList } = ctx.lib;
+  return (
+    field instanceof PDFTextField ||
+    field instanceof PDFDropdown ||
+    field instanceof PDFOptionList
+  );
+}
+
+function alignmentOf(ctx: Ctx, align: "left" | "center" | "right") {
+  const { TextAlignment } = ctx.lib;
+  return {
+    left: TextAlignment.Left,
+    center: TextAlignment.Center,
+    right: TextAlignment.Right,
+  }[align];
+}
+
+/** Replaces the colour operator in the field's /DA, keeping its font and size. */
+function setTextColor(ctx: Ctx, field: PDFField, hex: string) {
+  const [r, g, b] = parseHexColor(hex);
+  const acro = field.acroField;
+  const da = acro.getDefaultAppearance() ?? "";
+  const withoutColour = da
+    .replace(/(?:[\d.]+\s+){1,4}(?:g|rg|k)(?![A-Za-z])/g, "")
+    .trim();
+  acro.setDefaultAppearance(`${withoutColour} ${r} ${g} ${b} rg`.trim());
+  void ctx;
+}
+
+function restyleWidgets(
+  field: PDFField,
+  patch: ModifyFieldDefinition,
+  ctx: Ctx,
+) {
+  const { fillColor, borderColor, borderWidth } = patch;
+  if (
+    fillColor === undefined &&
+    borderColor === undefined &&
+    borderWidth === undefined
+  ) {
+    return;
+  }
+  const border = borderWidth === undefined ? undefined : borderWidthOf(patch);
+  for (const widget of field.acroField.getWidgets()) {
+    const mk = widget.getOrCreateAppearanceCharacteristics();
+    if (fillColor !== undefined) {
+      mk.setBackgroundColor(fillColor === "" ? [] : parseHexColor(fillColor));
+    }
+    if (borderColor !== undefined) {
+      mk.setBorderColor(borderColor === "" ? [] : parseHexColor(borderColor));
+    }
+    if (border !== undefined) widget.getOrCreateBorderStyle().setWidth(border);
+  }
+  void ctx;
+}
+
 function setTooltip(ctx: Ctx, field: PDFField, tooltip: string | undefined) {
   const { PDFName, PDFHexString } = ctx.lib;
   const dict = field.acroField.dict;
@@ -134,24 +195,46 @@ function setWidgetAction(
 }
 
 const BORDER_WIDTH = 1;
+const DEFAULT_BORDER_COLOR = "#737373";
+
+/** "#rrggbb" as 0-1 components. */
+function parseHexColor(hex: string): [number, number, number] {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!match) throw new Error(`"${hex}" is not a #rrggbb colour`);
+  const n = parseInt(match[1], 16);
+  return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+function borderWidthOf(def: { borderWidth?: number }): number {
+  const width = def.borderWidth ?? BORDER_WIDTH;
+  if (!Number.isFinite(width) || width < 0 || width > 10) {
+    throw new Error("The border width must be between 0 and 10 points");
+  }
+  return width;
+}
 
 /**
  * pdf-lib grows a widget by its border width on every side; inset the request so the
  * stored rectangle is exactly the one asked for and repeated edits do not drift.
  */
-function inset(rect: Rect): Rect {
-  const half = BORDER_WIDTH / 2;
+function inset(rect: Rect, borderWidth: number): Rect {
+  const half = borderWidth / 2;
   return {
     x: rect.x + half,
     y: rect.y + half,
-    width: Math.max(1, rect.width - BORDER_WIDTH),
-    height: Math.max(1, rect.height - BORDER_WIDTH),
+    width: Math.max(1, rect.width - borderWidth),
+    height: Math.max(1, rect.height - borderWidth),
   };
 }
 
+type Appearance = Pick<
+  NewFieldDefinition,
+  "textColor" | "fillColor" | "borderColor" | "borderWidth" | "fontSize"
+>;
+
 /** The page's /Rotate as 0, 90, 180 or 270, whatever way the file wrote it. */
 function pageRotation(page: PDFPage): number {
-  return ((Math.round(page.getRotation().angle / 90) * 90) % 360 + 360) % 360;
+  return (((Math.round(page.getRotation().angle / 90) * 90) % 360) + 360) % 360;
 }
 
 /**
@@ -161,17 +244,27 @@ function pageRotation(page: PDFPage): number {
 function widgetStyle(
   ctx: Ctx,
   rect: Rect,
-  fontSize: number | undefined,
+  appearance: Appearance,
   page: PDFPage,
 ) {
   const { rgb, degrees } = ctx.lib;
+  const colour = (hex: string) => rgb(...parseHexColor(hex));
+  const borderWidth = borderWidthOf(appearance);
   return {
     rotate: degrees(pageRotation(page)),
-    ...inset(rect),
+    ...inset(rect, borderWidth),
     font: ctx.font,
-    borderColor: rgb(0.45, 0.45, 0.45),
-    borderWidth: BORDER_WIDTH,
-    ...(fontSize === undefined ? {} : { fontSize }),
+    borderColor: colour(appearance.borderColor || DEFAULT_BORDER_COLOR),
+    borderWidth,
+    ...(appearance.fillColor
+      ? { backgroundColor: colour(appearance.fillColor) }
+      : {}),
+    ...(appearance.textColor
+      ? { textColor: colour(appearance.textColor) }
+      : {}),
+    ...(appearance.fontSize === undefined
+      ? {}
+      : { fontSize: appearance.fontSize }),
   };
 }
 
@@ -208,7 +301,8 @@ function addSignatureField(ctx: Ctx, def: NewFieldDefinition, page: PDFPage) {
     widget.set(PDFName.of("TU"), PDFHexString.fromText(def.tooltip));
   }
   const rotation = pageRotation(page);
-  if (rotation !== 0) widget.set(PDFName.of("MK"), context.obj({ R: rotation }));
+  if (rotation !== 0)
+    widget.set(PDFName.of("MK"), context.obj({ R: rotation }));
   const ref = context.register(widget);
   page.node.addAnnot(ref);
   form.acroForm.addField(ref);
@@ -228,7 +322,7 @@ function addField(ctx: Ctx, def: NewFieldDefinition): void {
     throw new Error("The field has no size");
   }
   const rect = toPageSpace(page, def);
-  const style = widgetStyle(ctx, rect, def.fontSize, page);
+  const style = widgetStyle(ctx, rect, def, page);
   const action =
     def.type === "button"
       ? parseButtonActionSpec(def.buttonAction ?? "")
@@ -244,6 +338,7 @@ function addField(ctx: Ctx, def: NewFieldDefinition): void {
         text.enableCombing();
       }
       if (def.defaultValue) text.setText(def.defaultValue);
+      if (def.textAlign) text.setAlignment(alignmentOf(ctx, def.textAlign));
       text.addToPage(page, style);
       field = text;
       break;
@@ -291,12 +386,15 @@ function addField(ctx: Ctx, def: NewFieldDefinition): void {
       options.forEach((option, i) => {
         group.addOptionToPage(option, page, {
           ...style,
-          ...inset({
-            x: rect.x,
-            y: rect.y + def.height - layout[i].top - layout[i].size,
-            width: layout[i].size,
-            height: layout[i].size,
-          }),
+          ...inset(
+            {
+              x: rect.x,
+              y: rect.y + def.height - layout[i].top - layout[i].size,
+              width: layout[i].size,
+              height: layout[i].size,
+            },
+            style.borderWidth,
+          ),
         });
       });
       if (def.defaultValue && options.includes(def.defaultValue)) {
@@ -320,6 +418,9 @@ function addField(ctx: Ctx, def: NewFieldDefinition): void {
   if (def.required) field.enableRequired();
   if (def.readOnly) field.enableReadOnly();
   setTooltip(ctx, field, def.tooltip);
+  if (def.fontSize !== undefined && hasFontSize(ctx, field)) {
+    field.setFontSize(def.fontSize);
+  }
   field.defaultUpdateAppearances(ctx.font);
 }
 
@@ -507,8 +608,19 @@ function modifyField(ctx: Ctx, patch: ModifyFieldDefinition): void {
     else field.disableReadOnly();
   }
   if (patch.tooltip !== undefined) setTooltip(ctx, field, patch.tooltip);
+  restyleWidgets(field, patch, ctx);
+  if (
+    patch.textColor !== undefined &&
+    type !== "checkbox" &&
+    type !== "radio"
+  ) {
+    setTextColor(ctx, field, patch.textColor);
+  }
 
   if (field instanceof PDFTextField) {
+    if (patch.textAlign !== undefined) {
+      field.setAlignment(alignmentOf(ctx, patch.textAlign));
+    }
     if (patch.multiline !== undefined) {
       if (patch.multiline) field.enableMultiline();
       else field.disableMultiline();

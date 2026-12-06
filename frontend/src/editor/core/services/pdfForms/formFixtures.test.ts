@@ -62,8 +62,12 @@ const ALL_FIELDS: NewFieldDefinition[] = [
 
 async function blankPage(rotation = 0): Promise<Blob> {
   const doc = await PDFDocument.create();
-  doc.addPage([400, 500]).setRotation({ type: "degrees", angle: rotation } as never);
-  return new Blob([new Uint8Array(await doc.save({ useObjectStreams: false }))]);
+  doc
+    .addPage([400, 500])
+    .setRotation({ type: "degrees", angle: rotation } as never);
+  return new Blob([
+    new Uint8Array(await doc.save({ useObjectStreams: false })),
+  ]);
 }
 
 async function build(rotation: number): Promise<Uint8Array> {
@@ -96,9 +100,12 @@ describe("form-editor fixtures", () => {
   ])("%s has one field of each type", async (name, rotation) => {
     const doc = await PDFDocument.load(readFileSync(resolve(DIR, name)));
     const form = doc.getForm();
-    expect(form.getFields().map((f) => f.getName()).sort()).toEqual(
-      ALL_FIELDS.map((f) => f.name).sort(),
-    );
+    expect(
+      form
+        .getFields()
+        .map((f) => f.getName())
+        .sort(),
+    ).toEqual(ALL_FIELDS.map((f) => f.name).sort());
     expect(form.getTextField("text").getText()).toBe("Привет мир");
     expect(form.getCheckBox("checkbox").isChecked()).toBe(true);
     expect(form.getDropdown("dropdown").getSelected()).toEqual(["Green"]);

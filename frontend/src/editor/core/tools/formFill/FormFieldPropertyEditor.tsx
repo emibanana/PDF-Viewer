@@ -12,8 +12,10 @@ import {
   Text,
   Alert,
   Tooltip,
+  ColorInput,
 } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
+import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
@@ -63,6 +65,11 @@ export interface EditableFieldProps {
   defaultValue?: string;
   tooltip?: string;
   fontSize?: number;
+  textColor?: string;
+  fillColor?: string;
+  borderColor?: string;
+  borderWidth?: number;
+  textAlign?: "left" | "center" | "right";
   optionGap?: number;
   optionSize?: number;
   required?: boolean;
@@ -441,6 +448,74 @@ export function FormFieldPropertyEditor({
             />
           )}
         </>
+      )}
+
+      {!isSignature && (
+        <Stack gap={6}>
+          <Group grow gap={6} align="flex-start">
+            <ColorInput
+              size="xs"
+              label={t("formFill.editor.fillColor", "Background")}
+              format="hex"
+              value={value.fillColor ?? ""}
+              placeholder={t("formFill.editor.none", "None")}
+              onChange={(v) => onChange({ fillColor: v })}
+            />
+            <ColorInput
+              size="xs"
+              label={t("formFill.editor.borderColor", "Border")}
+              format="hex"
+              value={value.borderColor ?? ""}
+              placeholder="#737373"
+              onChange={(v) => onChange({ borderColor: v })}
+            />
+          </Group>
+          <NumberInput
+            size="xs"
+            label={t("formFill.editor.borderWidth", "Border width")}
+            value={value.borderWidth ?? ""}
+            placeholder="1"
+            min={0}
+            max={10}
+            step={0.5}
+            onChange={(v) =>
+              onChange({ borderWidth: typeof v === "number" ? v : undefined })
+            }
+          />
+          {(isVariableText || isButton) && (
+            <ColorInput
+              size="xs"
+              label={t("formFill.editor.textColor", "Text colour")}
+              format="hex"
+              value={value.textColor ?? ""}
+              placeholder="#000000"
+              onChange={(v) => onChange({ textColor: v })}
+            />
+          )}
+          {isText && (
+            <SegmentedControl
+              size="xs"
+              fullWidth
+              ariaLabel={t("formFill.editor.textAlign", "Text alignment")}
+              value={value.textAlign ?? "left"}
+              options={[
+                {
+                  value: "left",
+                  label: t("formFill.editor.alignLeft", "Left"),
+                },
+                {
+                  value: "center",
+                  label: t("formFill.editor.alignCenter", "Centre"),
+                },
+                {
+                  value: "right",
+                  label: t("formFill.editor.alignRight", "Right"),
+                },
+              ]}
+              onChange={(v) => onChange({ textAlign: v })}
+            />
+          )}
+        </Stack>
       )}
 
       {isVariableText && (

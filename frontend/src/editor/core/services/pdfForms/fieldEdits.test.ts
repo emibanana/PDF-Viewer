@@ -340,7 +340,9 @@ describe("button action specs", () => {
 describe("applyFieldEdits: non-Latin text", () => {
   const notoSans = async () =>
     new Uint8Array(
-      (await import("node:fs")).readFileSync("public/fonts/NotoSans-Regular.ttf"),
+      (await import("node:fs")).readFileSync(
+        "public/fonts/NotoSans-Regular.ttf",
+      ),
     );
 
   it("embeds a Unicode font when a value needs one", async () => {
@@ -385,7 +387,9 @@ describe("applyFieldEdits: rotated pages", () => {
     return new Blob([new Uint8Array(await doc.save())]);
   }
 
-  const mkRotation = (field: { acroField: { getWidgets(): { dict: PDFDict }[] } }) =>
+  const mkRotation = (field: {
+    acroField: { getWidgets(): { dict: PDFDict }[] };
+  }) =>
     field.acroField
       .getWidgets()[0]
       .dict.lookupMaybe(PDFName.of("MK"), PDFDict)
@@ -419,5 +423,65 @@ describe("applyFieldEdits: rotated pages", () => {
     for (const field of form.getFields()) {
       expect([undefined, "0"]).toContain(mkRotation(field as never));
     }
+  });
+});
+
+describe("applyFieldEdits: appearance", () => {
+  const read = async (blob: Blob, name: string) =>
+    (await open(blob)).getForm().getTextField(name);
+
+  it("writes colours, border width and alignment on a new text field", async () => {
+    const result = await applyFieldEdits(await blankPdf(), {
+      add: [
+        def("text", "styled", {
+          defaultValue: "hi",
+          textColor: "#ff0000",
+          fillColor: "#ffff00",
+          borderColor: "#0000ff",
+          borderWidth: 2,
+          textAlign: "center",
+        }),
+      ],
+    });
+    expect(result.skippedTotal).toBe(0);
+    const field = await read(result.blob, "styled");
+    const widget = field.acroField.getWidgets()[0];
+    const mk = widget.getAppearanceCharacteristics();
+    expect(mk?.getBackgroundColor()).toEqual([1, 1, 0]);
+    expect(mk?.getBorderColor()).toEqual([0, 0, 1]);
+    expect(widget.getBorderStyle()?.getWidth()).toBe(2);
+    expect(field.getAlignment()).toBe(1);
+    expect(field.acroField.getDefaultAppearance()).toMatch(/1 0 0 rg/);
+  });
+
+  it("restyles an existing field, keeping its font and size", async () => {
+    const first = await applyFieldEdits(await blankPdf(), {
+      add: [def("text", "t", { fontSize: 14 })],
+    });
+    const result = await applyFieldEdits(first.blob, {
+      modify: [
+        {
+          targetName: "t",
+          textColor: "#00ff00",
+          fillColor: "#eeeeee",
+          textAlign: "right",
+        },
+      ],
+    });
+    expect(result.skippedTotal).toBe(0);
+    const field = await read(result.blob, "t");
+    expect(field.acroField.getDefaultAppearance()).toMatch(/14 Tf/);
+    expect(field.acroField.getDefaultAppearance()).toMatch(/0 1 0 rg/);
+    expect(field.getAlignment()).toBe(2);
+  });
+
+  it("skips an edit with a bad colour or border width", async () => {
+    const result = await applyFieldEdits(await blankPdf(), {
+      add: [
+        def("text", "a", { textColor: "red" }),
+        def("text", "b", { borderWidth: 99 }),
+      ],
+    });
+    expect(result.skippedTotal).toBe(2);
   });
 });

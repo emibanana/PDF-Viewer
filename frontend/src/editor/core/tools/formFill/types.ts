@@ -120,6 +120,16 @@ export interface NewFieldDefinition {
   readOnly?: boolean;
   multiline?: boolean;
   maxLength?: number; // text only; >0 also makes it a comb field
+  /** Text, dropdown and list colour as "#rrggbb". */
+  textColor?: string;
+  /** Widget background as "#rrggbb"; unset keeps it transparent. */
+  fillColor?: string;
+  /** Widget border colour as "#rrggbb". */
+  borderColor?: string;
+  /** Widget border width in points (0 for none). */
+  borderWidth?: number;
+  /** Text-field alignment. */
+  textAlign?: "left" | "center" | "right";
   /** Push-button activation action: "reset" | "print" | "uri:<url>". */
   buttonAction?: string;
   /** Gap between radio options in points; derived from the drawn box when unset. */
@@ -151,6 +161,16 @@ export interface ModifyFieldDefinition {
   readOnly?: boolean;
   multiline?: boolean;
   maxLength?: number; // text only; >0 also makes it a comb field
+  /** Text, dropdown and list colour as "#rrggbb". */
+  textColor?: string;
+  /** Widget background as "#rrggbb"; unset keeps it transparent. */
+  fillColor?: string;
+  /** Widget border colour as "#rrggbb". */
+  borderColor?: string;
+  /** Widget border width in points (0 for none). */
+  borderWidth?: number;
+  /** Text-field alignment. */
+  textAlign?: "left" | "center" | "right";
   /** Push-button activation action: "reset" | "print" | "uri:<url>". */
   buttonAction?: string;
   /** Gap between radio options in points; derived from the drawn box when unset. */
