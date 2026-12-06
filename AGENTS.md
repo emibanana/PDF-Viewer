@@ -126,6 +126,18 @@ The frontend is organized with a clear separation of concerns:
 - **Unit and component tests**: Vitest (`task frontend:test`)
 - **Browser tests**: Playwright
 
+#### Reusable test PDFs
+Test PDFs live in `frontend/src/editor/core/tests/test-fixtures/`, one subfolder per feature. Use them for in-app retests and in tests instead of building a PDF by hand each time.
+
+- **New reusable PDF**: save it in that folder (a feature subfolder), commit it, and add a row to the table below in the same change. Prefer generating it from a test (see `formFixtures.test.ts`) so it can be rebuilt; note how to regenerate it.
+- Form Editor (`test-fixtures/form-editor/`), guarded by `services/pdfForms/formFixtures.test.ts`; regenerate from `frontend/` with `$env:GENERATE_FORM_FIXTURES=1; npx vitest run formFixtures`. Open them in the app after any change to Prepare, Fill or the `pdfForms` writer:
+
+| File | Use |
+| --- | --- |
+| `form-editor/blank.pdf` | One empty page; draw fields on it in Prepare |
+| `form-editor/all-field-types.pdf` | One field of each type (text with Cyrillic default, checkbox, dropdown, list box, radio, Reset button, signature) |
+| `form-editor/all-field-types-rotated90.pdf` | The same fields on a page rotated 90° |
+
 #### No fixed waits in tests
 Never sleep in tests (`page.waitForTimeout`, `Thread.sleep`, etc.) - it causes flakes. Wait for the actual condition instead (`expect(...)`, `expect.poll`, `waitForFunction`, `vi.waitFor`), or use fake timers for time-based behaviour.
 
