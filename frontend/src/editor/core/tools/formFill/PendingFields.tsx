@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Stack, Text, Group, Collapse, Paper, Tooltip } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
+import { Checkbox } from "@editor/ui/Checkbox";
 import { Icon } from "@editor/ui/Icon";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import {
@@ -27,6 +28,8 @@ export function PendingFields() {
     removePendingField,
     selectedFieldName,
     setSelectedField,
+    arrangeSelection,
+    toggleArrangeSelection,
   } = useFormFill();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { scrollActions } = useViewer();
@@ -83,6 +86,24 @@ export function PendingFields() {
               >
                 <Group gap={6} wrap="nowrap" justify="space-between">
                   <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+                    <span
+                      onClick={(e) => e.stopPropagation()}
+                      style={{ display: "flex" }}
+                    >
+                      <Checkbox
+                        aria-label={t(
+                          "formFill.arrange.mark",
+                          "Select for arranging",
+                        )}
+                        checked={arrangeSelection.includes(
+                          pendingSelectionName(pf.id),
+                        )}
+                        onChange={() =>
+                          toggleArrangeSelection(pendingSelectionName(pf.id))
+                        }
+                        data-testid={`form-arrange-mark-${pf.id}`}
+                      />
+                    </span>
                     <span
                       style={{
                         color: `var(--mantine-color-${FIELD_TYPE_COLOR[pf.type]}-6)`,

@@ -33,7 +33,9 @@ import type {
   NewFieldDefinition,
   ModifyFieldDefinition,
   SkippedFieldEdit,
+  FieldEditBatch,
 } from "@editor/tools/formFill/types";
+import type { ArrangeBox } from "@editor/tools/formFill/arrangeUtils";
 import { applyFieldEdits } from "@editor/services/pdfForms/fieldEdits";
 import { pendingIdFrom } from "@editor/tools/formFill/pendingSelection";
 import type { IFormDataProvider } from "@editor/tools/formFill/providers/types";
@@ -52,6 +54,12 @@ export interface PendingField extends NewFieldDefinition {
 // ---------------------------------------------------------------------------
 
 type Listener = () => void;
+
+/** New geometry for fields moved or resized together. */
+export interface GeometryUpdates {
+  pending: Record<string, ArrangeBox>;
+  modified: Record<string, ArrangeBox & { pageIndex: number }>;
+}
 
 interface StagedEdits {
   pending: PendingField[];
@@ -241,6 +249,21 @@ export interface FormFillContextValue {
   /** Re-applies the edit the last undo took back; false when there is nothing to redo. */
   redo: () => boolean;
   canRedo: boolean;
+  /**
+   * Fields marked for arranging: committed names and pendingSelectionName ids, in the order
+   * they were marked (the first is the reference for same-size operations).
+   */
+  /** Tab order for pages that receive new fields; unset leaves the writer's row default. */
+  tabOrder: FieldEditBatch["tabOrder"];
+  setTabOrder: (order: FieldEditBatch["tabOrder"]) => void;
+  arrangeSelection: string[];
+  toggleArrangeSelection: (name: string) => void;
+  clearArrangeSelection: () => void;
+  /**
+   * Applies new geometry to many fields as one undoable step. Pending fields are keyed by
+   * id; committed ones by name, with the page they are on.
+   */
+  applyGeometry: (updates: GeometryUpdates) => void;
   /** True while the user holds Preview, which hides the editing chrome. */
   previewing: boolean;
   setPreviewing: (previewing: boolean) => void;
@@ -402,6 +425,14 @@ export function FormFillProvider({
   // document keeps its own version history elsewhere.
   const undoStackRef = useRef<StagedEdits[]>([]);
   const [canUndo, setCanUndo] = useState(false);
+  const [tabOrder, setTabOrder] = useState<FieldEditBatch["tabOrder"]>();
+  const [arrangeSelection, setArrangeSelection] = useState<string[]>([]);
+  const toggleArrangeSelection = useCallback((name: string) => {
+    setArrangeSelection((prev) =>
+      prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name],
+    );
+  }, []);
+  const clearArrangeSelection = useCallback(() => setArrangeSelection([]), []);
   const redoStackRef = useRef<StagedEdits[]>([]);
   const [canRedo, setCanRedo] = useState(false);
   const liveEditsRef = useRef<StagedEdits>({
@@ -496,6 +527,8 @@ export function FormFillProvider({
     redoStackRef.current = [];
     setCanUndo(false);
     setCanRedo(false);
+    setArrangeSelection([]);
+    setTabOrder(undefined);
     setCreationType(null);
     setPendingFields([]);
     setSelectedField(null);
@@ -743,6 +776,26 @@ export function FormFillProvider({
     [rememberForUndo],
   );
 
+  const applyGeometry = useCallback(
+    (updates: GeometryUpdates) => {
+      rememberForUndo();
+      editedFileIdRef.current = lastKnownFileIdRef.current;
+      setPendingFields((prev) =>
+        prev.map((f) =>
+          updates.pending[f.id] ? { ...f, ...updates.pending[f.id] } : f,
+        ),
+      );
+      setModifiedFields((prev) => {
+        const next = { ...prev };
+        for (const [name, geometry] of Object.entries(updates.modified)) {
+          next[name] = { ...next[name], targetName: name, ...geometry };
+        }
+        return next;
+      });
+    },
+    [rememberForUndo],
+  );
+
   const clearPendingFields = useCallback(() => {
     setPendingFields([]);
     setCreationType(null);
@@ -793,6 +846,7 @@ export function FormFillProvider({
       try {
         const result = await applyFieldEdits(file, {
           add: pendingFields.map(({ id: _id, ...definition }) => definition),
+          tabOrder,
           modify: Object.values(modifiedFields).filter(
             (edit) => !deletedFieldNames.includes(edit.targetName),
           ),
@@ -813,7 +867,13 @@ export function FormFillProvider({
         committingDesignRef.current = false;
       }
     },
-    [pendingFields, modifiedFields, deletedFieldNames, clearEditingState],
+    [
+      pendingFields,
+      modifiedFields,
+      deletedFieldNames,
+      tabOrder,
+      clearEditingState,
+    ],
   );
 
   const hasUncommittedChanges =
@@ -876,6 +936,12 @@ export function FormFillProvider({
       canUndo,
       redo,
       canRedo,
+      tabOrder,
+      setTabOrder,
+      arrangeSelection,
+      toggleArrangeSelection,
+      clearArrangeSelection,
+      applyGeometry,
       setCreationType,
       pendingFields,
       addPendingField,
@@ -924,6 +990,12 @@ export function FormFillProvider({
       canUndo,
       redo,
       canRedo,
+      tabOrder,
+      setTabOrder,
+      arrangeSelection,
+      toggleArrangeSelection,
+      clearArrangeSelection,
+      applyGeometry,
       pendingFields,
       addPendingField,
       updatePendingField,

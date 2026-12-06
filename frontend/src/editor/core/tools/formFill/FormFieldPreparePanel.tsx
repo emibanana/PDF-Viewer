@@ -2,7 +2,15 @@
  * Left panel for Prepare mode: pick a field type to draw (FormFieldCreationOverlay), or select,
  * edit and delete existing and queued fields (FormFieldEditOverlay).
  */
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   Alert,
   Text,
@@ -21,6 +29,7 @@ import { useViewer } from "@editor/contexts/ViewerContext";
 import { useFormFill } from "@editor/tools/formFill/FormFillContext";
 import type {
   FormField,
+  FormFieldStyle,
   ModifyFieldDefinition,
 } from "@editor/tools/formFill/types";
 import {
@@ -36,6 +45,10 @@ import {
   currentCoords,
   type FieldGeometry,
 } from "@editor/tools/formFill/formCoordinateUtils";
+import { readFieldStyles } from "@editor/services/pdfForms/fieldStyles";
+import { ArrangeBar } from "@editor/tools/formFill/ArrangeBar";
+import { Checkbox } from "@editor/ui/Checkbox";
+import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { PendingFields } from "@editor/tools/formFill/PendingFields";
 import {
   CREATABLE_FIELD_TYPES,
@@ -68,6 +81,7 @@ interface FormFieldPreparePanelProps {
 function editorValue(
   field: FormField,
   staged?: ModifyFieldDefinition,
+  stored?: FormFieldStyle,
 ): EditableFieldProps {
   return {
     name: staged?.name ?? field.name,
@@ -76,11 +90,11 @@ function editorValue(
     defaultValue: staged?.defaultValue ?? field.value,
     tooltip: staged?.tooltip ?? field.tooltip ?? "",
     fontSize: staged?.fontSize ?? field.widgets?.[0]?.fontSize,
-    textColor: staged?.textColor,
-    fillColor: staged?.fillColor,
-    borderColor: staged?.borderColor,
-    borderWidth: staged?.borderWidth,
-    textAlign: staged?.textAlign,
+    textColor: staged?.textColor ?? stored?.textColor,
+    fillColor: staged?.fillColor ?? stored?.fillColor,
+    borderColor: staged?.borderColor ?? stored?.borderColor,
+    borderWidth: staged?.borderWidth ?? stored?.borderWidth,
+    textAlign: staged?.textAlign ?? stored?.textAlign,
     required: staged?.required ?? field.required,
     readOnly: staged?.readOnly ?? field.readOnly,
     multiline: staged?.multiline ?? field.multiline,
@@ -266,6 +280,9 @@ function FieldGeometryInputs({
   );
 }
 
+/** What the file stores for each field's look, read once per document while Prepare is open. */
+const StoredStylesContext = createContext<Record<string, FormFieldStyle>>({});
+
 function FieldEditor({
   field,
   pageIdx,
@@ -276,13 +293,18 @@ function FieldEditor({
   open: boolean;
 }) {
   const { modifiedFields, stageModification } = useFormFill();
+  const storedStyles = useContext(StoredStylesContext);
   // Built only while open: Collapse keeps its children mounted, so every
   // unopened row would otherwise carry a full property editor.
   if (!open) return null;
   return (
     <div style={{ marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
       <FormFieldPropertyEditor
-        value={editorValue(field, modifiedFields[field.name])}
+        value={editorValue(
+          field,
+          modifiedFields[field.name],
+          storedStyles[field.name],
+        )}
         onChange={(patch) =>
           stageModification(field.name, patch as Partial<ModifyFieldDefinition>)
         }
@@ -302,8 +324,14 @@ interface FieldRowProps {
 }
 
 function FieldRow({ field, pageIdx, selectedRowRef }: FieldRowProps) {
-  const { selectedFieldName, setSelectedField, deletedFieldNames } =
-    useFormFill();
+  const { t } = useTranslation();
+  const {
+    selectedFieldName,
+    setSelectedField,
+    deletedFieldNames,
+    arrangeSelection,
+    toggleArrangeSelection,
+  } = useFormFill();
   const selected = selectedFieldName === field.name;
   const deleted = deletedFieldNames.includes(field.name);
   const editing = selected && !deleted;
@@ -323,6 +351,18 @@ function FieldRow({ field, pageIdx, selectedRowRef }: FieldRowProps) {
     >
       <Group gap={6} wrap="nowrap" justify="space-between">
         <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+          <span
+            onClick={(e) => e.stopPropagation()}
+            style={{ display: "flex" }}
+          >
+            <Checkbox
+              aria-label={t("formFill.arrange.mark", "Select for arranging")}
+              checked={arrangeSelection.includes(field.name)}
+              disabled={deleted}
+              onChange={() => toggleArrangeSelection(field.name)}
+              data-testid={`form-arrange-mark-${field.name}`}
+            />
+          </span>
           <span
             style={{
               color: `var(--mantine-color-${FIELD_TYPE_COLOR[field.type]}-6)`,
@@ -408,11 +448,31 @@ export function FormFieldPreparePanel({
     creationType,
     setCreationType,
     setPreviewing,
+    tabOrder,
+    setTabOrder,
   } = useFormFill();
   const typeLabel = (type: CreatableFieldType) =>
     t(TYPE_LABEL[type].key, TYPE_LABEL[type].fallback);
 
   const selectedRowRef = useRef<HTMLDivElement>(null);
+
+  const [storedStyles, setStoredStyles] = useState<
+    Record<string, FormFieldStyle>
+  >({});
+  useEffect(() => {
+    if (!currentFile) return;
+    let cancelled = false;
+    readFieldStyles(currentFile)
+      .then((styles) => {
+        if (!cancelled) setStoredStyles(styles);
+      })
+      .catch(() => {
+        if (!cancelled) setStoredStyles({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentFile]);
 
   // A long form is easier to scan a page at a time; pages start open so nothing hides itself.
   const [collapsedPages, setCollapsedPages] = useState<Set<number>>(new Set());
@@ -506,20 +566,54 @@ export function FormFieldPreparePanel({
       </div>
 
       {pendingFields.length > 0 && <PendingFields />}
-      <ScrollArea className={styles.fieldList}>
-        <div className={styles.fieldListInner}>
-          {sortedPages.map((pageIdx, i) => (
-            <PageSection
-              key={pageIdx}
-              pageIdx={pageIdx}
-              fields={fieldsByPage.get(pageIdx)!}
-              first={i === 0}
-              collapsed={collapsedPages.has(pageIdx)}
-              onToggle={() => togglePage(pageIdx)}
-              selectedRowRef={selectedRowRef}
-            />
-          ))}
+      {pendingFields.length > 0 && (
+        <div style={{ padding: "6px 12px" }} data-testid="form-tab-order">
+          <Text size="xs" c="dimmed" mb={4}>
+            {t(
+              "formFill.prepare.tabOrder",
+              "Tab order on pages with new fields",
+            )}
+          </Text>
+          <SegmentedControl
+            size="xs"
+            fullWidth
+            ariaLabel={t(
+              "formFill.prepare.tabOrder",
+              "Tab order on pages with new fields",
+            )}
+            value={tabOrder ?? "row"}
+            options={[
+              { value: "row", label: t("formFill.prepare.tabRow", "Row") },
+              {
+                value: "column",
+                label: t("formFill.prepare.tabColumn", "Column"),
+              },
+              {
+                value: "structure",
+                label: t("formFill.prepare.tabStructure", "Structure"),
+              },
+            ]}
+            onChange={setTabOrder}
+          />
         </div>
+      )}
+      <ArrangeBar />
+      <ScrollArea className={styles.fieldList}>
+        <StoredStylesContext.Provider value={storedStyles}>
+          <div className={styles.fieldListInner}>
+            {sortedPages.map((pageIdx, i) => (
+              <PageSection
+                key={pageIdx}
+                pageIdx={pageIdx}
+                fields={fieldsByPage.get(pageIdx)!}
+                first={i === 0}
+                collapsed={collapsedPages.has(pageIdx)}
+                onToggle={() => togglePage(pageIdx)}
+                selectedRowRef={selectedRowRef}
+              />
+            ))}
+          </div>
+        </StoredStylesContext.Provider>
       </ScrollArea>
 
       <div className={styles.footer}>

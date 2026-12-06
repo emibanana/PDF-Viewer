@@ -2943,6 +2943,23 @@ skippedEdits_other = "{{count}} changes could not be applied:"
 skippedEditsTruncated = "{{count}} more not listed."
 unsavedChanges = "Unsaved changes"
 
+[formFill.arrange]
+alignBottom = "Align bottom"
+alignCenter = "Align centre"
+alignLeft = "Align left"
+alignMiddle = "Align middle"
+alignRight = "Align right"
+alignTop = "Align top"
+clear = "Clear"
+distributeHorizontal = "Space across"
+distributeVertical = "Space down"
+mark = "Select for arranging"
+onePage = "Pick fields on the same page to arrange them."
+pickMore = "Tick at least one more field."
+sameHeight = "Same height"
+sameWidth = "Same width"
+title = "Arrange: {{count}} selected"
+
 [formFill.create]
 empty = "No fields drawn yet."
 goToField = "Go to this field"
@@ -3022,6 +3039,10 @@ prepare = "Prepare"
 
 [formFill.prepare]
 hint = "Pick a field type and draw it on the page, or select a field to edit, move or delete it."
+tabColumn = "Column"
+tabOrder = "Tab order on pages with new fields"
+tabRow = "Row"
+tabStructure = "Structure"
 
 [formFill.modify]
 commit = "Save {{count}} change(s)"

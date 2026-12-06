@@ -511,3 +511,47 @@ describe("applyFieldEdits: tab order", () => {
     expect(await tabs(kept.blob, 0)).toBe("/C");
   });
 });
+
+describe("readFieldStyles", () => {
+  it("reads back what the writer stored", async () => {
+    const { readFieldStyles } =
+      await import("@editor/services/pdfForms/fieldStyles");
+    const result = await applyFieldEdits(await blankPdf(), {
+      add: [
+        def("text", "styled", {
+          textColor: "#ff0000",
+          fillColor: "#ffff00",
+          borderColor: "#0000ff",
+          borderWidth: 2,
+          textAlign: "right",
+        }),
+        def("checkbox", "plain", { y: 80 }),
+      ],
+    });
+    const styles = await readFieldStyles(result.blob);
+    expect(styles.styled).toEqual({
+      textColor: "#ff0000",
+      fillColor: "#ffff00",
+      borderColor: "#0000ff",
+      borderWidth: 2,
+      textAlign: "right",
+    });
+    expect(styles.plain.fillColor).toBe("#ffffff");
+    expect(styles.plain.borderWidth).toBe(1);
+  });
+
+  it("converts gray and CMYK colours and ignores oversized files", async () => {
+    const {
+      textColorFromDefaultAppearance,
+      readFieldStyles,
+      STYLE_READ_MAX_BYTES,
+    } = await import("@editor/services/pdfForms/fieldStyles");
+    expect(textColorFromDefaultAppearance("/Helv 12 Tf 0.5 g")).toBe("#808080");
+    expect(textColorFromDefaultAppearance("/Helv 0 Tf 0 0 0 1 k")).toBe(
+      "#000000",
+    );
+    expect(textColorFromDefaultAppearance("/Helv 0 Tf")).toBeUndefined();
+    const big = { size: STYLE_READ_MAX_BYTES + 1 } as Blob;
+    expect(await readFieldStyles(big)).toEqual({});
+  });
+});

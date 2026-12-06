@@ -223,3 +223,12 @@ export interface FormFillState {
   /** Current validation errors keyed by field name */
   validationErrors: Record<string, string>;
 }
+
+/** The look of an existing field as stored in the file, for the property editor. */
+export interface FormFieldStyle {
+  textColor?: string;
+  fillColor?: string;
+  borderColor?: string;
+  borderWidth?: number;
+  textAlign?: "left" | "center" | "right";
+}

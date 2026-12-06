@@ -310,3 +310,55 @@ describe("FormFillContext undo and redo", () => {
     expect(redone).toBe(false);
   });
 });
+
+describe("FormFillContext applyGeometry", () => {
+  beforeEach(() => {
+    fetchFields.mockReset();
+    fetchFields.mockResolvedValue([]);
+  });
+
+  it("moves several fields as one undoable step", async () => {
+    const { result: hook } = renderHook(() => useFormFill(), { wrapper });
+    await act(async () => {
+      await hook.current.fetchFields(blob(), "file-A");
+    });
+    const base = { type: "text" as const, pageIndex: 0, width: 50, height: 20 };
+    let first = "";
+    let second = "";
+    act(() => {
+      first = hook.current.addPendingField({ ...base, x: 10, y: 10 });
+      second = hook.current.addPendingField({ ...base, x: 90, y: 40 });
+    });
+    act(() =>
+      hook.current.applyGeometry({
+        pending: {
+          [first]: { x: 10, y: 10, width: 50, height: 20 },
+          [second]: { x: 10, y: 40, width: 50, height: 20 },
+        },
+        modified: {
+          existing: { x: 5, y: 5, width: 30, height: 12, pageIndex: 0 },
+        },
+      }),
+    );
+    expect(hook.current.pendingFields.map((f) => f.x)).toEqual([10, 10]);
+    expect(hook.current.modifiedFields.existing).toMatchObject({
+      targetName: "existing",
+      x: 5,
+      pageIndex: 0,
+    });
+
+    act(() => void hook.current.undo());
+    expect(hook.current.pendingFields.map((f) => f.x)).toEqual([10, 90]);
+    expect(hook.current.modifiedFields.existing).toBeUndefined();
+  });
+
+  it("tracks marked fields and forgets them when editing state is cleared", async () => {
+    const { result: hook } = renderHook(() => useFormFill(), { wrapper });
+    act(() => hook.current.toggleArrangeSelection("a"));
+    act(() => hook.current.toggleArrangeSelection("b"));
+    act(() => hook.current.toggleArrangeSelection("a"));
+    expect(hook.current.arrangeSelection).toEqual(["b"]);
+    act(() => hook.current.clearArrangeSelection());
+    expect(hook.current.arrangeSelection).toEqual([]);
+  });
+});

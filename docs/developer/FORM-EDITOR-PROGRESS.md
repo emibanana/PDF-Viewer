@@ -47,7 +47,9 @@ Status as of 2026-12-06. The Stirling-PDF Form Editor depended on a Java (PDFBox
 
 ### Phase 6 (started): editing polish
 - Redo (Ctrl+Y or Ctrl+Shift+Z) next to undo; a new edit ends the redo branch. Arrow keys nudge the selected field 1 pt (10 pt with Shift), pending or existing. Verified in the app.
-- Pages that receive new fields get `/Tabs /R` (row order) unless the file already set one; `FieldEditBatch.tabOrder` overrides. No UI for it yet.
+- Pages that receive new fields get `/Tabs /R` (row order) unless the file already set one. A Row / Column / Structure control appears in Prepare once a new field exists (`FieldEditBatch.tabOrder`). Control shown in the app; the saved value is unit-tested only.
+- Align and distribute: tick fields in the Prepare list (pending or existing, same page), then the Arrange bar offers align left/centre/right/top/middle/bottom, space across/down and same width/height. One undo reverts the whole operation. Verified in the app (align left on 3 fields, one Ctrl+Z restores).
+- Existing fields' background, border, border width, text colour and alignment are read from the file (`pdfForms/fieldStyles.ts`) and shown in the property editor. Verified in the app; skipped above 30 MB.
 - Already existed: copy/paste duplicate, delete, undo, move, resize, snap guides.
 
 ## Owner decision: no incremental save
@@ -72,7 +74,8 @@ Saves rewrite the whole file, so existing digital signatures become invalid. Acc
 
 ## Not done
 
-- Remaining polish: align and distribute (needs multi-select, which the selection model lacks), a tab-order control in the UI, ZapfDingbats check glyphs, and the property-panel gaps against Adobe's Prepare Form (format, per-field appearance for existing fields is not read back).
+- Edge cases left alone by choice: ZapfDingbats check glyphs, comparison in real viewers (Acrobat, Chrome), Adobe property parity such as format. The Reset button caption looks clipped in the HTML overlay (not investigated).
+- Last full check: tsc, oxlint clean; vitest 523 files, 5370 passed, 1 skipped.
 - An in-app check of every field type in Prepare mode (checkbox, radio, dropdown, list box, button; modify, delete, reopen).
 - Commit: none made.
 
