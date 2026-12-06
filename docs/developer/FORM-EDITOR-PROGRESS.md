@@ -41,6 +41,10 @@ Status as of 2026-12-06. The Stirling-PDF Form Editor depended on a Java (PDFBox
 - `/MK /R` set to the page rotation on every widget type, so fields stay upright on rotated pages (2 tests).
 - Fill overlay: list boxes render as a scrolling list (were dropdowns); auto font size of choice fields is capped.
 
+## Retest PDFs
+
+`frontend/src/editor/core/tests/test-fixtures/form-editor/`: `blank.pdf` (draw fields on it in Prepare), `all-field-types.pdf` (one of each type, Cyrillic text default) and `all-field-types-rotated90.pdf` (same on a rotated page). Open them in the app after each change to Prepare or Fill. `formFixtures.test.ts` checks they still hold the fields; regenerate with `GENERATE_FORM_FIXTURES=1 npx vitest run formFixtures` from `frontend/`.
+
 ## Checks re-run 2026-12-06
 
 - In-app (dev server, browser pane): drew text, checkbox, dropdown, list box, radio, button and signature in Prepare, saved, and all 7 read back in Fill with no `/api` requests; a Cyrillic text default saved and showed correctly. Not exercised: modify/delete after save, Reset button click, rotated page in the app.
