@@ -1,6 +1,6 @@
 # Form Editor: client-side rebuild, progress
 
-Status as of 2026-12-05. The Stirling-PDF Form Editor depended on a Java (PDFBox) server. It is being rebuilt to run fully in the app with no network. Nothing here is committed yet.
+Status as of 2026-12-06. The Stirling-PDF Form Editor depended on a Java (PDFBox) server. It is being rebuilt to run fully in the app with no network. Nothing here is committed yet.
 
 ## Architecture (from the Opus advisor plan)
 
@@ -35,6 +35,13 @@ Status as of 2026-12-05. The Stirling-PDF Form Editor depended on a Java (PDFBox
 - One Prepare mode with a field-type palette and an empty Signature field; no Submit button.
 - Fields are written through the pdf-lib writer in `core/services/pdfForms/`.
 
+### Phase 3 (started): non-Latin field text
+- `@pdf-lib/fontkit` added. `applyFieldEdits` embeds the bundled Noto Sans (whole, not subset) only when a value, option, label or tooltip in the batch needs more than Helvetica; characters it still lacks (CJK) are skipped per edit. 3 new tests.
+
+## Checks re-run 2026-12-06
+
+- `tsc`, `oxlint` clean; full `vitest run --project core --project studio`: 519 files, 5341 passed, 1 skipped.
+
 ## Reported checks (from the build session, not independently re-run)
 
 - `tsc` and `oxlint` clean after phase 2.
@@ -45,7 +52,7 @@ Status as of 2026-12-05. The Stirling-PDF Form Editor depended on a Java (PDFBox
 ## Not done
 
 - Phases 3-6 of the plan: appearance generation for every field type, rotation and CropBox handling, incremental save, non-Latin text through fontkit, remaining polish.
-- A full-suite vitest run and an in-app check of every field type in Prepare mode.
+- An in-app check of every field type in Prepare mode (checkbox, radio, dropdown, list box, button; modify, delete, reopen).
 - Commit: none made.
 
 ## What to do next

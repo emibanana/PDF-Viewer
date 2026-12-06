@@ -15,6 +15,7 @@ import type {
   PDFRadioGroup,
   PDFWidgetAnnotation,
 } from "@cantoo/pdf-lib";
+import { BASE_PATH } from "@editor/constants/app";
 import { radioOptionRects } from "@editor/tools/formFill/formCoordinateUtils";
 import { decodeMultiValue } from "@editor/tools/formFill/formValues";
 import {
@@ -31,6 +32,8 @@ import type {
 } from "@editor/tools/formFill/types";
 
 type PdfLib = typeof import("@cantoo/pdf-lib");
+
+const UNICODE_FONT_URL = `${BASE_PATH}/fonts/NotoSans-Regular.ttf`;
 
 /** Skipped edits listed individually; the rest are only counted. */
 export const SKIPPED_EDITS_LISTED = 20;
@@ -595,6 +598,48 @@ function deleteField(ctx: Ctx, name: string): void {
   form.removeField(field);
 }
 
+function batchTexts(batch: FieldEditBatch): string[] {
+  const texts: string[] = [];
+  for (const def of [...(batch.add ?? []), ...(batch.modify ?? [])]) {
+    texts.push(def.tooltip ?? "", def.defaultValue ?? "", def.label ?? "");
+    texts.push(...(def.options ?? []));
+  }
+  return texts;
+}
+
+async function fetchUnicodeFont(): Promise<Uint8Array | null> {
+  try {
+    const res = await fetch(UNICODE_FONT_URL);
+    return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Helvetica unless some text in the batch needs more than it has; then the bundled Noto Sans,
+ * embedded whole (not subset) so a later edit can still draw new characters. Falls back to
+ * Helvetica when the font cannot be loaded, and characters it still lacks are skipped per edit.
+ */
+async function chooseFieldFont(
+  lib: PdfLib,
+  doc: PDFDocument,
+  batch: FieldEditBatch,
+  loadUnicodeFont: () => Promise<Uint8Array | null>,
+): Promise<PDFFont> {
+  const helvetica = await doc.embedFont(lib.StandardFonts.Helvetica);
+  const covered = new Set(helvetica.getCharacterSet());
+  const needsMore = batchTexts(batch).some((text) =>
+    [...text].some((ch) => !covered.has(ch.codePointAt(0)!)),
+  );
+  if (!needsMore) return helvetica;
+  const bytes = await loadUnicodeFont();
+  if (!bytes) return helvetica;
+  const fontkit = (await import("@pdf-lib/fontkit")).default;
+  doc.registerFontkit(fontkit);
+  return doc.embedFont(bytes, { subset: false });
+}
+
 /**
  * Applies a batch in the order delete, modify, add, so a deleted name can be reused by an
  * addition and a rename cannot collide with a field that is going away.
@@ -602,6 +647,7 @@ function deleteField(ctx: Ctx, name: string): void {
 export async function applyFieldEdits(
   file: File | Blob,
   batch: FieldEditBatch,
+  loadUnicodeFont: () => Promise<Uint8Array | null> = fetchUnicodeFont,
 ): Promise<FieldEditResult> {
   const lib = await import("@cantoo/pdf-lib");
   const doc = await lib.PDFDocument.load(await file.arrayBuffer(), {
@@ -611,7 +657,7 @@ export async function applyFieldEdits(
   const ctx: Ctx = {
     lib,
     doc,
-    font: await doc.embedFont(lib.StandardFonts.Helvetica),
+    font: await chooseFieldFont(lib, doc, batch, loadUnicodeFont),
   };
 
   const skipped: SkippedFieldEdit[] = [];

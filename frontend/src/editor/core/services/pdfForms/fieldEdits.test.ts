@@ -336,3 +336,44 @@ describe("button action specs", () => {
     expect(() => parseButtonActionSpec("uri:javascript:alert(1)")).toThrow();
   });
 });
+
+describe("applyFieldEdits: non-Latin text", () => {
+  const notoSans = async () =>
+    new Uint8Array(
+      (await import("node:fs")).readFileSync("public/fonts/NotoSans-Regular.ttf"),
+    );
+
+  it("embeds a Unicode font when a value needs one", async () => {
+    const result = await applyFieldEdits(
+      await blankPdf(),
+      { add: [def("text", "city", { defaultValue: "Привет" })] },
+      notoSans,
+    );
+    expect(result.skippedTotal).toBe(0);
+    const doc = await open(result.blob);
+    expect(doc.getForm().getTextField("city").getText()).toBe("Привет");
+  });
+
+  it("skips the edit when the Unicode font cannot load", async () => {
+    const result = await applyFieldEdits(
+      await blankPdf(),
+      { add: [def("text", "city", { defaultValue: "Привет" })] },
+      async () => null,
+    );
+    expect(result.skippedTotal).toBe(1);
+    expect(result.skipped[0].target).toBe("city");
+  });
+
+  it("does not load the Unicode font for Latin-only text", async () => {
+    let loads = 0;
+    await applyFieldEdits(
+      await blankPdf(),
+      { add: [def("text", "plain", { defaultValue: "hello" })] },
+      async () => {
+        loads++;
+        return null;
+      },
+    );
+    expect(loads).toBe(0);
+  });
+});
