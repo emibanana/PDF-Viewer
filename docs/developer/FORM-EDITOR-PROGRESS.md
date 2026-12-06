@@ -45,6 +45,14 @@ Status as of 2026-12-06. The Stirling-PDF Form Editor depended on a Java (PDFBox
 - Real-form check (a 9-page, 66-field credit application kept outside the repo): Fill found 65 fields, Prepare listed them, and a tooltip edit saved with every field and value intact. Fields with no name in the source PDF show as "undefined" (the file's own names).
 - Not byte-confirmed in the running app: colours and alignment written by the new controls (unit-tested only; the Prepare and Fill overlays are HTML and do not draw PDF styling).
 
+### Phase 6 (started): editing polish
+- Redo (Ctrl+Y or Ctrl+Shift+Z) next to undo; a new edit ends the redo branch. Arrow keys nudge the selected field 1 pt (10 pt with Shift), pending or existing. Verified in the app.
+- Pages that receive new fields get `/Tabs /R` (row order) unless the file already set one; `FieldEditBatch.tabOrder` overrides. No UI for it yet.
+- Already existed: copy/paste duplicate, delete, undo, move, resize, snap guides.
+
+## Owner decision: no incremental save
+Saves rewrite the whole file, so existing digital signatures become invalid. Accepted by the owner; do not build incremental save.
+
 ## Retest PDFs
 
 `frontend/src/editor/core/tests/test-fixtures/form-editor/`: `blank.pdf` (draw fields on it in Prepare), `all-field-types.pdf` (one of each type, Cyrillic text default) and `all-field-types-rotated90.pdf` (same on a rotated page). Open them in the app after each change to Prepare or Fill. `formFixtures.test.ts` checks they still hold the fields; regenerate with `GENERATE_FORM_FIXTURES=1 npx vitest run formFixtures` from `frontend/`.
@@ -53,7 +61,7 @@ Status as of 2026-12-06. The Stirling-PDF Form Editor depended on a Java (PDFBox
 
 - In-app (dev server, browser pane): drew text, checkbox, dropdown, list box, radio, button and signature in Prepare, saved, and all 7 read back in Fill with no `/api` requests; a Cyrillic text default saved and showed correctly. Not exercised: modify/delete after save, Reset button click, rotated page in the app.
 
-- `tsc`, `oxlint` clean; full `vitest run --project core --project studio`: 522 files, 5358 passed, 1 skipped (after the phase 3 changes).
+- `tsc`, `oxlint` clean; full `vitest run --project core --project studio`: 522 files, 5361 passed, 1 skipped (after the phase 3 changes).
 
 ## Reported checks (from the build session, not independently re-run)
 
@@ -64,7 +72,7 @@ Status as of 2026-12-06. The Stirling-PDF Form Editor depended on a Java (PDFBox
 
 ## Not done
 
-- Phases 3-6 of the plan: appearance generation for every field type, rotation and CropBox handling, incremental save, non-Latin text through fontkit, remaining polish.
+- Remaining polish: align and distribute (needs multi-select, which the selection model lacks), a tab-order control in the UI, ZapfDingbats check glyphs, and the property-panel gaps against Adobe's Prepare Form (format, per-field appearance for existing fields is not read back).
 - An in-app check of every field type in Prepare mode (checkbox, radio, dropdown, list box, button; modify, delete, reopen).
 - Commit: none made.
 

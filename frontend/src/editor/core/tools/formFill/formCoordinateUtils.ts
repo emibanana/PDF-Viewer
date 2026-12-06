@@ -185,3 +185,40 @@ export function radioOptionRects(
     size,
   }));
 }
+
+export interface FieldGeometry {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Current backend (lower-left origin) coords for a field's first widget. */
+export function currentCoords(
+  field: FormField,
+  staged?: ModifyFieldDefinition,
+): FieldGeometry | null {
+  const w = field.widgets?.[0];
+  if (!w) return null;
+  if (
+    staged &&
+    staged.x != null &&
+    staged.y != null &&
+    staged.width != null &&
+    staged.height != null
+  ) {
+    return {
+      x: staged.x,
+      y: staged.y,
+      width: staged.width,
+      height: staged.height,
+    };
+  }
+  const cropH = w.cropBoxHeight ?? 0;
+  return {
+    x: w.x,
+    y: cropH ? cropH - w.y - w.height : w.y,
+    width: w.width,
+    height: w.height,
+  };
+}

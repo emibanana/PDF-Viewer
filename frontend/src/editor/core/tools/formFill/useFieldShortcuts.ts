@@ -1,5 +1,6 @@
 /**
- * Delete, copy and paste for the selected form field, in both create and modify mode.
+ * Delete, copy, paste, undo, redo and arrow-key nudging for the selected form field, in both
+ * create and modify mode.
  */
 import { useEffect, useRef } from "react";
 
@@ -9,10 +10,21 @@ import {
   pendingIdFrom,
   pendingSelectionName,
 } from "@editor/tools/formFill/pendingSelection";
+import { currentCoords } from "@editor/tools/formFill/formCoordinateUtils";
 import type { NewFieldDefinition } from "@editor/tools/formFill/types";
 
 /** Enough offset that the copy is visibly its own field rather than hiding the original. */
 const PASTE_OFFSET_PT = 12;
+const NUDGE_PT = 1;
+const NUDGE_SHIFT_PT = 10;
+
+/** Arrow key to a (dx, dy) in lower-left-origin points, so up is +y. */
+const ARROW_DELTAS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
 
 type Copied = Omit<NewFieldDefinition, "name"> & { name?: string };
 
@@ -28,6 +40,10 @@ export function useFieldShortcuts() {
     removePendingField,
     toggleFieldDeleted,
     undo,
+    redo,
+    updatePendingField,
+    stageModification,
+    modifiedFields,
   } = useFormFill();
 
   const clipboardRef = useRef<Copied | null>(null);
@@ -44,6 +60,10 @@ export function useFieldShortcuts() {
     removePendingField,
     toggleFieldDeleted,
     undo,
+    redo,
+    updatePendingField,
+    stageModification,
+    modifiedFields,
   });
   latest.current = {
     mode,
@@ -56,6 +76,10 @@ export function useFieldShortcuts() {
     removePendingField,
     toggleFieldDeleted,
     undo,
+    redo,
+    updatePendingField,
+    stageModification,
+    modifiedFields,
   };
 
   useEffect(() => {
@@ -72,6 +96,37 @@ export function useFieldShortcuts() {
       // Undo steps back through the staged edits, newest first.
       if (copyOrPaste && event.key.toLowerCase() === "z" && !event.shiftKey) {
         if (ctx.undo()) event.preventDefault();
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      if (copyOrPaste && (key === "y" || (key === "z" && event.shiftKey))) {
+        if (ctx.redo()) event.preventDefault();
+        return;
+      }
+
+      const delta = ARROW_DELTAS[event.key];
+      if (delta && selected && !copyOrPaste && !event.altKey) {
+        const step = event.shiftKey ? NUDGE_SHIFT_PT : NUDGE_PT;
+        if (pendingId) {
+          const pending = ctx.pendingFields.find((f) => f.id === pendingId);
+          if (!pending) return;
+          ctx.updatePendingField(pendingId, {
+            x: pending.x + delta[0] * step,
+            y: pending.y + delta[1] * step,
+          });
+        } else {
+          const field = ctx.state.fields.find((f) => f.name === selected);
+          const at =
+            field && currentCoords(field, ctx.modifiedFields[selected]);
+          if (!at) return;
+          ctx.stageModification(selected, {
+            ...at,
+            x: at.x + delta[0] * step,
+            y: at.y + delta[1] * step,
+          });
+        }
+        event.preventDefault();
         return;
       }
 

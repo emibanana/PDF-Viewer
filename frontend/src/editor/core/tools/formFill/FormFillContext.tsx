@@ -238,6 +238,9 @@ export interface FormFillContextValue {
   /** Steps back one staged edit; false when there was nothing left to undo. */
   undo: () => boolean;
   canUndo: boolean;
+  /** Re-applies the edit the last undo took back; false when there is nothing to redo. */
+  redo: () => boolean;
+  canRedo: boolean;
   /** True while the user holds Preview, which hides the editing chrome. */
   previewing: boolean;
   setPreviewing: (previewing: boolean) => void;
@@ -399,28 +402,34 @@ export function FormFillProvider({
   // document keeps its own version history elsewhere.
   const undoStackRef = useRef<StagedEdits[]>([]);
   const [canUndo, setCanUndo] = useState(false);
+  const redoStackRef = useRef<StagedEdits[]>([]);
+  const [canRedo, setCanRedo] = useState(false);
   const liveEditsRef = useRef<StagedEdits>({
     pending: [],
     modified: {},
     deleted: [],
   });
 
-  const rememberForUndo = useCallback(() => {
+  const snapshotLive = useCallback((): StagedEdits => {
     const live = liveEditsRef.current;
-    undoStackRef.current.push({
+    return {
       pending: [...live.pending],
       modified: { ...live.modified },
       deleted: [...live.deleted],
-    });
+    };
+  }, []);
+
+  const rememberForUndo = useCallback(() => {
+    undoStackRef.current.push(snapshotLive());
+    // A new edit ends the redo branch.
+    redoStackRef.current = [];
+    setCanRedo(false);
     // A long session should not grow without bound.
     if (undoStackRef.current.length > 50) undoStackRef.current.shift();
     setCanUndo(true);
   }, []);
 
-  const undo = useCallback(() => {
-    const previous = undoStackRef.current.pop();
-    setCanUndo(undoStackRef.current.length > 0);
-    if (!previous) return false;
+  const restore = useCallback((previous: StagedEdits) => {
     setPendingFields(previous.pending);
     setModifiedFields(previous.modified);
     setDeletedFieldNames(previous.deleted);
@@ -430,8 +439,27 @@ export function FormFillProvider({
       if (!id) return current;
       return previous.pending.some((f) => f.id === id) ? current : null;
     });
-    return true;
   }, []);
+
+  const undo = useCallback(() => {
+    const previous = undoStackRef.current.pop();
+    setCanUndo(undoStackRef.current.length > 0);
+    if (!previous) return false;
+    redoStackRef.current.push(snapshotLive());
+    setCanRedo(true);
+    restore(previous);
+    return true;
+  }, [restore, snapshotLive]);
+
+  const redo = useCallback(() => {
+    const next = redoStackRef.current.pop();
+    setCanRedo(redoStackRef.current.length > 0);
+    if (!next) return false;
+    undoStackRef.current.push(snapshotLive());
+    setCanUndo(true);
+    restore(next);
+    return true;
+  }, [restore, snapshotLive]);
   const [selectedFieldName, setSelectedField] = useState<string | null>(null);
   const [modifiedFields, setModifiedFields] = useState<
     Record<string, ModifyFieldDefinition>
@@ -465,7 +493,9 @@ export function FormFillProvider({
 
   const clearEditingState = useCallback(() => {
     undoStackRef.current = [];
+    redoStackRef.current = [];
     setCanUndo(false);
+    setCanRedo(false);
     setCreationType(null);
     setPendingFields([]);
     setSelectedField(null);
@@ -844,6 +874,8 @@ export function FormFillProvider({
       setPreviewing,
       undo,
       canUndo,
+      redo,
+      canRedo,
       setCreationType,
       pendingFields,
       addPendingField,
@@ -890,6 +922,8 @@ export function FormFillProvider({
       setPreviewing,
       undo,
       canUndo,
+      redo,
+      canRedo,
       pendingFields,
       addPendingField,
       updatePendingField,

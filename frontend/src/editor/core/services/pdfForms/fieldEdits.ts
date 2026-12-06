@@ -769,6 +769,26 @@ async function chooseFieldFont(
   return doc.embedFont(bytes, { subset: false });
 }
 
+const TAB_ORDER_KEYS = { row: "R", column: "C", structure: "S" } as const;
+
+/**
+ * Sets /Tabs on each page that received a field. Without it readers fall back to an
+ * unspecified order; an existing value is kept unless the batch names one.
+ */
+function setTabOrder(
+  ctx: Ctx,
+  pageIndexes: Set<number>,
+  requested: FieldEditBatch["tabOrder"],
+) {
+  const { PDFName } = ctx.lib;
+  const key = PDFName.of("Tabs");
+  for (const index of pageIndexes) {
+    const page = ctx.doc.getPage(index);
+    if (!requested && page.node.get(key)) continue;
+    page.node.set(key, PDFName.of(TAB_ORDER_KEYS[requested ?? "row"]));
+  }
+}
+
 /**
  * Applies a batch in the order delete, modify, add, so a deleted name can be reused by an
  * addition and a rename cannot collide with a field that is going away.
@@ -816,9 +836,14 @@ export async function applyFieldEdits(
   for (const patch of batch.modify ?? []) {
     attempt("modify", patch.targetName, () => modifyField(ctx, patch));
   }
+  const pagesWithNewFields = new Set<number>();
   for (const def of batch.add ?? []) {
-    attempt("add", def.name, () => addField(ctx, def));
+    attempt("add", def.name, () => {
+      addField(ctx, def);
+      pagesWithNewFields.add(def.pageIndex);
+    });
   }
+  setTabOrder(ctx, pagesWithNewFields, batch.tabOrder);
 
   const bytes = await doc.save({ useObjectStreams: false });
   return {

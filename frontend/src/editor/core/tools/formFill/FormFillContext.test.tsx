@@ -272,3 +272,41 @@ describe("FormFillContext commitDesign", () => {
     expect(hook.current.skippedEdits).toEqual([]);
   });
 });
+
+describe("FormFillContext undo and redo", () => {
+  beforeEach(() => {
+    fetchFields.mockReset();
+    fetchFields.mockResolvedValue([]);
+  });
+
+  const stagedWidth = (hook: { current: ReturnType<typeof useFormFill> }) =>
+    hook.current.modifiedFields.f?.width;
+
+  it("redoes an undone edit and clears the redo branch on a new edit", async () => {
+    const { result: hook } = renderHook(() => useFormFill(), { wrapper });
+    await act(async () => {
+      await hook.current.fetchFields(blob(), "file-A");
+    });
+
+    act(() => hook.current.stageModification("f", { width: 10 }));
+    act(() => hook.current.stageModification("f", { width: 20 }));
+    expect(hook.current.canRedo).toBe(false);
+
+    act(() => void hook.current.undo());
+    expect(stagedWidth(hook)).toBe(10);
+    expect(hook.current.canRedo).toBe(true);
+
+    act(() => void hook.current.redo());
+    expect(stagedWidth(hook)).toBe(20);
+    expect(hook.current.canRedo).toBe(false);
+
+    act(() => void hook.current.undo());
+    act(() => hook.current.stageModification("f", { width: 30 }));
+    expect(hook.current.canRedo).toBe(false);
+    let redone = true;
+    act(() => {
+      redone = hook.current.redo();
+    });
+    expect(redone).toBe(false);
+  });
+});

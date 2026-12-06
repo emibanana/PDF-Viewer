@@ -188,6 +188,8 @@ export interface SkippedFieldEdit {
 
 /** A batch of field edits applied in one save. */
 export interface FieldEditBatch {
+  /** Reading order for Tab on every page this batch adds fields to: row, column or structure. */
+  tabOrder?: "row" | "column" | "structure";
   add?: NewFieldDefinition[];
   modify?: ModifyFieldDefinition[];
   delete?: string[];

@@ -485,3 +485,29 @@ describe("applyFieldEdits: appearance", () => {
     expect(result.skippedTotal).toBe(2);
   });
 });
+
+describe("applyFieldEdits: tab order", () => {
+  const tabs = async (blob: Blob, index: number) =>
+    (await open(blob)).getPage(index).node.get(PDFName.of("Tabs"))?.toString();
+
+  it("defaults pages that get fields to row order and leaves the others alone", async () => {
+    const result = await applyFieldEdits(await blankPdf(), {
+      add: [def("text", "t")],
+    });
+    expect(await tabs(result.blob, 0)).toBe("/R");
+    expect(await tabs(result.blob, 1)).toBeUndefined();
+  });
+
+  it("uses the requested order, and keeps an existing one otherwise", async () => {
+    const column = await applyFieldEdits(await blankPdf(), {
+      add: [def("text", "t")],
+      tabOrder: "column",
+    });
+    expect(await tabs(column.blob, 0)).toBe("/C");
+
+    const kept = await applyFieldEdits(column.blob, {
+      add: [def("text", "u", { y: 80 })],
+    });
+    expect(await tabs(kept.blob, 0)).toBe("/C");
+  });
+});
