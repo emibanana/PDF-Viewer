@@ -38,9 +38,14 @@ Status as of 2026-12-06. The Stirling-PDF Form Editor depended on a Java (PDFBox
 ### Phase 3 (started): non-Latin field text
 - `@pdf-lib/fontkit` added. `applyFieldEdits` embeds the bundled Noto Sans (whole, not subset) only when a value, option, label or tooltip in the batch needs more than Helvetica; characters it still lacks (CJK) are skipped per edit. 3 new tests.
 
+- `/MK /R` set to the page rotation on every widget type, so fields stay upright on rotated pages (2 tests).
+- Fill overlay: list boxes render as a scrolling list (were dropdowns); auto font size of choice fields is capped.
+
 ## Checks re-run 2026-12-06
 
-- `tsc`, `oxlint` clean; full `vitest run --project core --project studio`: 519 files, 5341 passed, 1 skipped.
+- In-app (dev server, browser pane): drew text, checkbox, dropdown, list box, radio, button and signature in Prepare, saved, and all 7 read back in Fill with no `/api` requests; a Cyrillic text default saved and showed correctly. Not exercised: modify/delete after save, Reset button click, rotated page in the app.
+
+- `tsc`, `oxlint` clean; full `vitest run --project core --project studio`: 519 files, 5346 passed, 1 skipped (after the phase 3 changes).
 
 ## Reported checks (from the build session, not independently re-run)
 
