@@ -24,57 +24,59 @@ Fully open source, no brand, no login required
 
 ## Feature comparisons
 
-| Feature | PDF Viewer | Bluebeam Revu | Acrobat Pro |
-| --- | :---: | :---: | :---: |
-| **Price** | Free | Paid subscription | Paid subscription |
-| **Platforms** | Windows | Windows, plus web and iPad | Windows, macOS, web, mobile |
-| _Freedom and footprint_ | | | |
-| Open source | ✅ | ❌ | ❌ |
-| No account or sign-in | ✅ | ❌ | ❌ |
-| Works fully offline, no licence check or cloud features | ✅ | 🟡 | 🟡 |
-| Installs without admin rights | ✅ | ❌ | ❌ |
-| Booklet, side-stitch and duplex-scan page reordering | ✅ | ❌ | 🟡 |
-| Review Revu markups (status, columns, measurements) without a Revu licence | 🟡 | ❌ | 🟡 |
-| _Viewing_ | | | |
-| Fast viewer, thumbnails, bookmarks, text search | ✅ | ✅ | ✅ |
-| Search across files with bulk markup from results | ✅ | ✅ | 🟡 |
-| Visual (symbol) search | 🗺️ | ✅ | ❌ |
-| _Markup_ | | | |
-| Text markup, pen, notes, shapes, stamps, signatures | ✅ | ✅ | ✅ |
-| Text boxes and proofreading marks | ✅ | ✅ | ✅ |
-| Line type, line endings and colour presets for pen, lines and shapes | ✅ | ✅ | ✅ |
-| Callouts, clouds and Cloud+ | 🟡 | ✅ | 🟡 |
-| Tool Chest of reusable markup tools | 🗺️ | ✅ | ❌ |
-| Live properties panel and single-key tool shortcuts | ✅ | ✅ | 🟡 |
-| Layers and legends | 🗺️ | ✅ | 🟡 |
-| Markups List with status, custom columns and CSV/XLSX export | ✅ | ✅ | 🟡 |
-| _Measurement_ | | | |
-| Calibrated length (Revu-style dimension line with leaders, offset and caption), line, perimeter and area, drawn with a live indicator, drag-a-rectangle area and Shift for orthogonal | ✅ | ✅ | 🟡 |
-| Count, volume, cutouts and quantity totals | ✅ | ✅ | ❌ |
-| _Review_ | | | |
-| Compare documents | ✅ | ✅ | ✅ |
-| Overlay pages | ✅ | ✅ | ❌ |
-| Import and export comments (XFDF/FDF) | 🗺️ | ✅ | ✅ |
-| Real-time cloud collaboration | ➖ | ✅ | ✅ |
-| _Pages and editing_ | | | |
-| Merge, split, reorder, rotate, extract, crop | ✅ | ✅ | ✅ |
-| Organize Pages: insert blank, files, images and clipboard pictures; replace; duplicate | ✅ | ✅ | ✅ |
-| Watermark and page numbers | ✅ | ✅ | ✅ |
-| Headers, footers and Bates numbering | 🗺️ | 🟡 | ✅ |
-| Edit existing text and images (replace, move, edit in your image editor) | 🟡 | 🟡 | ✅ |
-| Fill forms | ✅ | ✅ | ✅ |
-| Create form fields | 🗺️ | ✅ | ✅ |
-| OCR scanned documents | 🗺️ | ✅ | ✅ |
-| Compress and optimise | 🗺️ | ✅ | ✅ |
-| Office to PDF and PDF to Word | 🗺️ | 🟡 | ✅ |
-| _Security_ | | | |
-| Passwords and permissions | ✅ | ✅ | ✅ |
-| Redaction | ✅ | ✅ | ✅ |
-| Certificate digital signatures | 🗺️ | ✅ | ✅ |
+| Feature | PDF Viewer | Open PDF Studio | Bluebeam Revu | Acrobat Pro |
+| --- | :---: | :---: | :---: | :---: |
+| **Price** | Free | Free | Paid subscription | Paid subscription |
+| **Platforms** | Windows | Windows, macOS, Linux, Android, web | Windows, plus web and iPad | Windows, macOS, web, mobile |
+| _Freedom and footprint_ | | | | |
+| Open source | ✅ | ✅ | ❌ | ❌ |
+| No account or sign-in | ✅ | ✅ | ❌ | ❌ |
+| Works fully offline, no licence check or cloud features | ✅ | ✅ | 🟡 | 🟡 |
+| Installs without admin rights | ✅ | ✅ | ❌ | ❌ |
+| Booklet, side-stitch and duplex-scan page reordering | ✅ | ❌ | ❌ | 🟡 |
+| Review Revu markups (status, columns, measurements) without a Revu licence | 🟡 | 🟡 | ❌ | 🟡 |
+| _Viewing_ | | | | |
+| Fast viewer, thumbnails, bookmarks, text search | ✅ | ✅ | ✅ | ✅ |
+| Search across files with bulk markup from results | ✅ | ❌ | ✅ | 🟡 |
+| Visual (symbol) search | 🗺️ | ✅ | ✅ | ❌ |
+| _Markup_ | | | | |
+| Text markup, pen, notes, shapes, stamps, signatures | ✅ | ✅ | ✅ | ✅ |
+| Text boxes and proofreading marks | ✅ | 🟡 | ✅ | ✅ |
+| Line type, line endings and colour presets for pen, lines and shapes | ✅ | 🟡 | ✅ | ✅ |
+| Callouts, clouds and Cloud+ | 🟡 | ✅ | ✅ | 🟡 |
+| Tool Chest of reusable markup tools | 🗺️ | 🟡 | ✅ | ❌ |
+| Live properties panel and single-key tool shortcuts | ✅ | ✅ | ✅ | 🟡 |
+| Layers and legends | 🗺️ | 🟡 | ✅ | 🟡 |
+| Markups List with status, custom columns and CSV/XLSX export | ✅ | 🟡 | ✅ | 🟡 |
+| _Measurement_ | | | | |
+| Calibrated length (Revu-style dimension line with leaders, offset and caption), line, perimeter and area, drawn with a live indicator, drag-a-rectangle area and Shift for orthogonal | ✅ | ✅ | ✅ | 🟡 |
+| Count, volume, cutouts and quantity totals | ✅ | 🟡 | ✅ | ❌ |
+| _Review_ | | | | |
+| Compare documents | ✅ | ✅ | ✅ | ✅ |
+| Overlay pages | ✅ | ✅ | ✅ | ❌ |
+| Import and export comments (XFDF/FDF) | 🗺️ | ✅ | ✅ | ✅ |
+| Real-time cloud collaboration | ➖ | 🟡 | ✅ | ✅ |
+| _Pages and editing_ | | | | |
+| Merge, split, reorder, rotate, extract, crop | ✅ | ✅ | ✅ | ✅ |
+| Organize Pages: insert blank, files, images and clipboard pictures; replace; duplicate | ✅ | ✅ | ✅ | ✅ |
+| Watermark and page numbers | ✅ | ✅ | ✅ | ✅ |
+| Headers, footers and Bates numbering | 🗺️ | 🟡 | 🟡 | ✅ |
+| Edit existing text and images (replace, move, edit in your image editor) | 🟡 | 🟡 | 🟡 | ✅ |
+| Fill forms (AcroForm): text, checkboxes, radios, dropdowns, lists | ✅ | ✅ | ✅ | ✅ |
+| Fill XFA forms | ❌ | ✅ | ❌ | ✅ |
+| Prepare forms: create and edit text, checkbox, radio, dropdown and button fields | 🗺️ | 🟡 | ✅ | ✅ |
+| Field validation, calculations and JavaScript actions | ❌ | 🟡 | 🟡 | ✅ |
+| OCR scanned documents | 🗺️ | ✅ | ✅ | ✅ |
+| Compress and optimise | 🗺️ | ✅ | ✅ | ✅ |
+| Office to PDF and PDF to Word | 🗺️ | 🟡 | 🟡 | ✅ |
+| _Security_ | | | | |
+| Passwords and permissions | ✅ | ✅ | ✅ | ✅ |
+| Redaction | ✅ | ✅ | ✅ | ✅ |
+| Certificate digital signatures | 🗺️ | ✅ | ✅ | ✅ |
 
 ✅ available · 🟡 partial · 🗺️ on our [roadmap](docs/ROADMAP.md) · ❌ not offered · ➖ not planned (needs a server)
 
-Competitor columns reflect Bluebeam Revu 21 (Complete) and Adobe Acrobat Pro as publicly described in late 2026; check the vendors' sites for current details. Acrobat's 🟡 for page reordering is booklet printing only, and for Revu markups it is Acrobat showing them as ordinary comments. PDF Viewer is not affiliated with Bluebeam or Adobe, and their names are trademarks of their owners.
+Competitor columns reflect Bluebeam Revu 21 (Complete), Adobe Acrobat Pro and [Open PDF Studio](https://github.com/OpenAEC-Foundation/open-pdf-studio) (a free, open-source PDF editor for drawings, LGPL-3.0) as publicly described in late 2026, the last from its README and feature list; check the vendors' and project's own pages for current details. Open PDF Studio's desktop-only features (OCR, compression, signatures, protection) are counted as available. Acrobat's 🟡 for page reordering is booklet printing only, and for Revu markups it is Acrobat showing them as ordinary comments. PDF Viewer is not affiliated with Bluebeam, Adobe or the OpenAEC Foundation, and their names are trademarks of their owners.
 
 ## Roadmap
 
