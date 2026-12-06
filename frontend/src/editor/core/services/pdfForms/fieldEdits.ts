@@ -149,9 +149,24 @@ function inset(rect: Rect): Rect {
   };
 }
 
-function widgetStyle(ctx: Ctx, rect: Rect, fontSize: number | undefined) {
-  const { rgb } = ctx.lib;
+/** The page's /Rotate as 0, 90, 180 or 270, whatever way the file wrote it. */
+function pageRotation(page: PDFPage): number {
+  return ((Math.round(page.getRotation().angle / 90) * 90) % 360 + 360) % 360;
+}
+
+/**
+ * Widgets on a rotated page get /MK /R equal to the page rotation, so their text and marks
+ * are drawn upright for the reader instead of turning with the page.
+ */
+function widgetStyle(
+  ctx: Ctx,
+  rect: Rect,
+  fontSize: number | undefined,
+  page: PDFPage,
+) {
+  const { rgb, degrees } = ctx.lib;
   return {
+    rotate: degrees(pageRotation(page)),
     ...inset(rect),
     font: ctx.font,
     borderColor: rgb(0.45, 0.45, 0.45),
@@ -192,6 +207,8 @@ function addSignatureField(ctx: Ctx, def: NewFieldDefinition, page: PDFPage) {
   if (def.tooltip) {
     widget.set(PDFName.of("TU"), PDFHexString.fromText(def.tooltip));
   }
+  const rotation = pageRotation(page);
+  if (rotation !== 0) widget.set(PDFName.of("MK"), context.obj({ R: rotation }));
   const ref = context.register(widget);
   page.node.addAnnot(ref);
   form.acroForm.addField(ref);
@@ -211,7 +228,7 @@ function addField(ctx: Ctx, def: NewFieldDefinition): void {
     throw new Error("The field has no size");
   }
   const rect = toPageSpace(page, def);
-  const style = widgetStyle(ctx, rect, def.fontSize);
+  const style = widgetStyle(ctx, rect, def.fontSize, page);
   const action =
     def.type === "button"
       ? parseButtonActionSpec(def.buttonAction ?? "")

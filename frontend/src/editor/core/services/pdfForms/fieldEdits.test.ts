@@ -377,3 +377,47 @@ describe("applyFieldEdits: non-Latin text", () => {
     expect(loads).toBe(0);
   });
 });
+
+describe("applyFieldEdits: rotated pages", () => {
+  async function rotatedPdf(angle: number): Promise<Blob> {
+    const doc = await PDFDocument.create();
+    doc.addPage([400, 500]).setRotation({ type: "degrees", angle } as never);
+    return new Blob([new Uint8Array(await doc.save())]);
+  }
+
+  const mkRotation = (field: { acroField: { getWidgets(): { dict: PDFDict }[] } }) =>
+    field.acroField
+      .getWidgets()[0]
+      .dict.lookupMaybe(PDFName.of("MK"), PDFDict)
+      ?.get(PDFName.of("R"))
+      ?.toString();
+
+  it("gives every field type /MK /R equal to the page rotation", async () => {
+    const result = await applyFieldEdits(await rotatedPdf(90), {
+      add: [
+        def("text", "t"),
+        def("checkbox", "c"),
+        def("combobox", "d", { options: ["a"] }),
+        def("listbox", "l", { options: ["a"] }),
+        def("radio", "r", { options: ["a", "b"], height: 60 }),
+        def("button", "b", { label: "Go" }),
+        def("signature", "s"),
+      ],
+    });
+    expect(result.skippedTotal).toBe(0);
+    const form = (await open(result.blob)).getForm();
+    for (const field of form.getFields()) {
+      expect(mkRotation(field as never), field.getName()).toBe("90");
+    }
+  });
+
+  it("writes no upright rotation on an unrotated page", async () => {
+    const result = await applyFieldEdits(await rotatedPdf(0), {
+      add: [def("text", "t"), def("signature", "s")],
+    });
+    const form = (await open(result.blob)).getForm();
+    for (const field of form.getFields()) {
+      expect([undefined, "0"]).toContain(mkRotation(field as never));
+    }
+  });
+});

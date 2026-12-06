@@ -146,11 +146,18 @@ function WidgetInputInner({
     onKeyPressCapture: stopPropagation,
   };
 
+  const isChoice = field.type === "combobox" || field.type === "listbox";
   const fontSize = widget.fontSize
     ? widget.fontSize * scaleY
     : field.multiline
       ? Math.max(6, Math.min(height * 0.6, 14))
-      : Math.max(6, height * 0.65);
+      : isChoice
+        ? Math.max(6, Math.min(height * 0.65, 12 * scaleY))
+        : Math.max(6, height * 0.65);
+  const listRows =
+    field.type === "listbox"
+      ? Math.max(2, Math.floor(height / (fontSize * 1.4)))
+      : undefined;
 
   const inputBaseStyle: React.CSSProperties = {
     width: "100%",
@@ -325,6 +332,7 @@ function WidgetInputInner({
             onFocus={handleFocus}
             disabled={field.readOnly}
             multiple={field.multiSelect}
+            size={listRows}
             style={{
               ...inputBaseStyle,
               minWidth: "100%",
@@ -339,7 +347,7 @@ function WidgetInputInner({
             aria-invalid={!!error}
             {...captureStopProps}
           >
-            {!field.multiSelect && (
+            {!field.multiSelect && field.type === "combobox" && (
               <option value="">
                 {t("formFill.selectOptionPlaceholder", "— select —")}
               </option>
