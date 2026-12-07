@@ -45,7 +45,6 @@ Keep the studio content. Core's copy is a placeholder for the removed upstream l
 | `components/shared/UpdateStartupPopup.tsx` | 3 / 35 | |
 | `components/shared/config/configSections/preferences/DefaultAppCard.tsx` | 4 / 50 | |
 | `components/shared/config/configSections/preferences/SoftwareUpdatesCard.tsx` | 3 / 97 | |
-| `components/viewer/SinglePageView.tsx` | 4 / 36 | |
 | `components/viewer/ViewerSplitHost.tsx` | 11 / 55 | |
 | `components/viewer/markups/MarkupsBottomDock.tsx` | 4 / 49 | |
 | `components/viewer/markups/MeasureLabelLayer.tsx` | 7 / 208 | |

@@ -1,0 +1,47 @@
+# Builds the macOS installer (a universal .dmg, Apple Silicon and Intel). Run it from the Actions
+# tab, or push a vX.Y.Z tag to also attach the .dmg to that tag's release. Windows installers are
+# built locally (frontend/scripts/build-msi.ps1); a Mac cannot be targeted from Windows.
+name: Build macOS installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/src-tauri
+      - run: npm ci
+      - run: npx tauri build --target universal-apple-darwin --bundles dmg
+      - name: Name the installer
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "PDF-Viewer_${version}_macos_universal.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: frontend/PDF-Viewer_*_macos_universal.dmg
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" PDF-Viewer_*_macos_universal.dmg --clobber

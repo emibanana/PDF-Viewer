@@ -101,6 +101,8 @@ Needs Windows 10 or 11 (64-bit) with the Microsoft Edge WebView2 runtime, which 
 
 The installer is not code-signed yet, so Windows SmartScreen may warn you the first time. Choose **More info**, then **Run anyway**.
 
+**macOS (11 or newer):** the `PDF-Viewer_<version>_macos_universal.dmg` from the Build macOS installer workflow runs on Apple Silicon and Intel. It is not notarized, so on first launch right-click the app and choose **Open**. Some Windows-only features are missing there (in-app updates, the external image editor).
+
 Your settings and saved signatures are kept in one file, `%APPDATA%\app.pdfviewer.desktop\user-data.json`.
 
 ## For contributors

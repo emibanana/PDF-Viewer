@@ -172,6 +172,19 @@ fn is_font_file(path: &Path) -> bool {
         })
 }
 
+#[cfg(target_os = "macos")]
+fn font_dirs() -> Vec<PathBuf> {
+    let mut dirs = vec![
+        PathBuf::from("/System/Library/Fonts"),
+        PathBuf::from("/Library/Fonts"),
+    ];
+    if let Some(home) = std::env::var_os("HOME") {
+        dirs.push(PathBuf::from(home).join("Library/Fonts"));
+    }
+    dirs
+}
+
+#[cfg(not(target_os = "macos"))]
 fn font_dirs() -> Vec<PathBuf> {
     let windows = std::env::var_os("WINDIR").unwrap_or_else(|| r"C:\Windows".into());
     let mut dirs = vec![PathBuf::from(windows).join("Fonts")];

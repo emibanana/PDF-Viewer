@@ -7,7 +7,6 @@ Nothing from this run is committed. About 130 files are changed in the working t
 
 ## Done this run
 - Pruned 153 extraneous `node_modules` packages.
-- Single-page mode: fit-page is re-requested one frame after the document loads (`studio/components/viewer/SinglePageView.tsx`, now takes `documentId`; the core stub and `LocalEmbedPDF.tsx` updated). Not checked on screen.
 - Removed the OG/SEO pipeline (scripts, `og_images`, data files, prerender plugin, taskfile and formatter entries).
 - Removed dead login, onboarding, OneDrive/Google Drive, accounts and analytics code, 157 en-US locale keys, and the `@azure/msal-browser`, `posthog-js` and Google typings dependencies. Tours stay, run by `core/components/onboarding/TourHost.tsx`.
 - Deleted 26 Playwright specs for removed features, plus `desktop-processor.spec.ts`. Stripped login, cookie-consent and JWT stubs from the remaining specs and `tests/helpers`; deleted `helpers/login.ts`, `live-api.ts`, `test-base.ts`.

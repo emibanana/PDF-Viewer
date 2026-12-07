@@ -131,6 +131,21 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app_handle, event| {
+            // macOS hands Finder's "Open With" and double-clicked files over as an event, not as
+            // command-line arguments, on a cold start and while the app is running.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &event {
+                let files: Vec<String> = urls
+                    .iter()
+                    .filter_map(|url| url.to_file_path().ok())
+                    .filter_map(|path| path.to_str().map(str::to_string))
+                    .collect();
+                if !files.is_empty() {
+                    let label = target_window_label(app_handle)
+                        .unwrap_or_else(|| MAIN_WINDOW_LABEL.to_string());
+                    forward_files_to_window(app_handle, &label, files);
+                }
+            }
             if let tauri::RunEvent::WindowEvent {
                 event: tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }),
                 label,

@@ -390,7 +390,6 @@ import Password from "@editor/icons/svg/stirling/password.svg?react";
 import Polyline from "@editor/icons/svg/stirling/polyline.svg?react";
 import QrCode from "@editor/icons/svg/stirling/qr-code.svg?react";
 import ReaderMode from "@editor/icons/svg/stirling/reader-mode.svg?react";
-import ScrollPages from "@editor/icons/svg/stirling/scroll-pages.svg?react";
 import SignPen from "@editor/icons/svg/stirling/sign.svg?react";
 import Redact from "@editor/icons/svg/stirling/redact.svg?react";
 import RadioChecked from "@editor/icons/svg/stirling/radio-checked.svg?react";
@@ -842,7 +841,6 @@ export const ICONS = {
   polyline: { Component: Polyline, kind: "stirling" },
   "qr-code": { Component: QrCode, kind: "stirling" },
   "reader-mode": { Component: ReaderMode, kind: "stirling" },
-  "scroll-pages": { Component: ScrollPages, kind: "stirling" },
   sign: { Component: SignPen, kind: "stirling" },
   redact: { Component: Redact, kind: "stirling" },
   "radio-checked": { Component: RadioChecked, kind: "stirling" },

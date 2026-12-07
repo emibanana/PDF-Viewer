@@ -3509,7 +3509,6 @@ title = "Markdown To PDF"
 labels = "Measurement labels"
 list = "Markups List"
 properties = "Measure"
-scrollingPages = "Scrolling pages"
 
 [markups.clipboard]
 copy = "Copy"

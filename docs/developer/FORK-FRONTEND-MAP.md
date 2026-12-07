@@ -39,7 +39,7 @@ The "Wipe backend-only tools" commit removed the tool pages for compress, OCR, c
 
 Tests of removed tools were deleted or rewritten around live tools (rotate, sign, merge), and the brand-mark click tests in `pages/HomePage.startupView.test.tsx` went with the removed `.quick-nav-brand-button`. `core` and `studio` pass in full; new tests must not name a removed tool or route.
 
-The Java backend, Gradle, Docker and `app/` are gone. Font fixtures for the text-editor tests live in `src/editor/core/tests/test-fixtures/fonts/`. There is no `engine/`, no Docker/Gradle workflow, no GitHub Actions and no release pipeline: checks run locally (`task check`), releases are built by hand with `npx tauri build`, and `task pre-commit` runs its Python tools through pinned `uvx` calls.
+The Java backend, Gradle, Docker and `app/` are gone. Font fixtures for the text-editor tests live in `src/editor/core/tests/test-fixtures/fonts/`. There is no `engine/`, no Docker/Gradle workflow, one GitHub Actions workflow (`.github/workflows/build-mac.yml`, the macOS .dmg) and no other release pipeline: checks run locally (`task check`), Windows releases are built by hand with `npx tauri build`, and `task pre-commit` runs its Python tools through pinned `uvx` calls.
 
 ## Left rail and reader panel
 
@@ -104,3 +104,11 @@ The one prerequisite is Python on PATH, needed only for the first MSVC install.
 - Windows are built hidden (`commands/window.rs`) so the window-state plugin restores the saved position, size and maximised state before the first show. A visible build appears at the OS default spot and then jumps.
 - `studio/hooks/usePdfEngineWarmUp.ts` shadows upstream's hook: the PDFium WASM compile and the viewer chunk start when the app mounts, not when a document is added.
 - Measured in headless Edge on the production build (`vite build --mode studio`, served with `vite preview`): about 0.3 s of main-thread JS to the first screen, so the open of a file is dominated by the WASM and worker, not by app code. Profile with Playwright's CDP `Profiler` before optimising anything else.
+
+## macOS
+
+The only Mac build is the `build-mac.yml` workflow (Actions tab, or push a `vX.Y.Z` tag to attach the .dmg to that release): a universal `.dmg`, ad-hoc signed (`signingIdentity: "-"`), not notarized, so first launch needs right-click > Open. It has never been run on a Mac yet.
+
+- Windows-only on Mac: the in-app updater (the UI falls back to opening the release page), the external image editor, Explorer thumbnails, the "Default apps" button and the named Windows system fonts. Installed fonts are read from `/System/Library/Fonts`, `/Library/Fonts` and `~/Library/Fonts`.
+- Finder "Open With" arrives as `RunEvent::Opened` (handled in `lib.rs`), not as command-line arguments.
+- `src-tauri/icons/icon.icns` is generated with `npx tauri icon icons/icon.png -o <scratch dir>`; copy only the `.icns`.

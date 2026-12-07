@@ -105,7 +105,8 @@ export async function checkForAppUpdate(current: string, signal?: AbortSignal): 
       version: latest,
       url,
       publishedAt: typeof publishedAt === "string" ? publishedAt : null,
-      installer: pickInstaller(assets),
+      // The in-app installer is a Windows MSI; elsewhere the release page opens instead.
+      installer: /Macintosh|Mac OS X/.test(globalThis.navigator?.userAgent ?? "") ? null : pickInstaller(assets),
     },
   };
 }
