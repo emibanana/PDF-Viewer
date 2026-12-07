@@ -6,6 +6,7 @@ import { alert } from "@editor/components/toast";
 import { isTauriRuntime } from "@editor/services/tauriFiles";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
+import { isMacLike } from "@editor/utils/hotkeys";
 
 /**
  * Windows lets only the user choose a default app, so the button sends them to Settings'
@@ -13,7 +14,8 @@ import { Icon } from "@editor/ui/Icon";
  */
 export function DefaultAppCard() {
   const { t } = useTranslation();
-  if (!isTauriRuntime()) return null;
+  // macOS has no equivalent page to open: Finder's Get Info > Open with > Change All does it.
+  if (!isTauriRuntime() || isMacLike()) return null;
 
   const openSettings = () => {
     invoke("open_default_apps_settings").catch((error: unknown) => {

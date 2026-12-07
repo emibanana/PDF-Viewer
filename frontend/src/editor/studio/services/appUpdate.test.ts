@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkForAppUpdate, isNewerVersion, parseVersion, pickInstaller } from "./appUpdate";
+import { checkForAppUpdate, isNewerVersion, parseVersion, pickInstaller, pickMacDmgUrl } from "./appUpdate";
 
 vi.mock("@tauri-apps/api/app", () => ({ getVersion: vi.fn() }));
 
@@ -95,5 +95,16 @@ describe("checkForAppUpdate", () => {
     await expect(checkForAppUpdate("0.2.2")).rejects.toThrow("403");
     answer({ tag_name: "nightly", html_url: "https://example.test/r" });
     await expect(checkForAppUpdate("0.2.2")).rejects.toThrow("Unexpected");
+  });
+});
+
+describe("pickMacDmgUrl", () => {
+  const url = (name: string) => `https://github.com/o/r/releases/download/v1/${name}`;
+  const entry = (name: string) => ({ name, browser_download_url: url(name) });
+
+  it("finds the macOS .dmg and ignores other assets", () => {
+    const dmg = "PDF-Viewer_1.0.0_macos_universal.dmg";
+    expect(pickMacDmgUrl([entry("PDF-Viewer_1.0.0_x64_user.msi"), entry(dmg)])).toBe(url(dmg));
+    expect(pickMacDmgUrl([entry("PDF-Viewer_1.0.0_x64_user.msi")])).toBeNull();
   });
 });

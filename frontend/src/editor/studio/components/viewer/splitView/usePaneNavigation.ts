@@ -6,6 +6,7 @@ import {
   SETTLE_EPSILON,
   SMOOTHING_MS,
   ZOOM_PER_PIXEL,
+  attachPinchGesture,
   wheelPixels,
 } from "@editor/components/viewer/useViewerWheelZoom";
 
@@ -160,7 +161,13 @@ export function usePaneNavigation(
     body.addEventListener("mousedown", onMouseDown, true);
     body.addEventListener("auxclick", cancelMiddleClick, true);
     window.addEventListener("blur", stopPan);
+    const detachPinch = attachPinchGesture(body, (log, at) => {
+      pointer = at;
+      pendingLog = Math.max(-MAX_PENDING_LOG, Math.min(MAX_PENDING_LOG, pendingLog + log));
+      if (!frame) frame = requestAnimationFrame(tick);
+    });
     return () => {
+      detachPinch();
       body.removeEventListener("wheel", onWheel);
       body.removeEventListener("mousedown", onMouseDown, true);
       body.removeEventListener("auxclick", cancelMiddleClick, true);

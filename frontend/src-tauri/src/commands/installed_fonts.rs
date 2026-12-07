@@ -176,6 +176,7 @@ fn is_font_file(path: &Path) -> bool {
 fn font_dirs() -> Vec<PathBuf> {
     let mut dirs = vec![
         PathBuf::from("/System/Library/Fonts"),
+        PathBuf::from("/System/Library/Fonts/Supplemental"),
         PathBuf::from("/Library/Fonts"),
     ];
     if let Some(home) = std::env::var_os("HOME") {

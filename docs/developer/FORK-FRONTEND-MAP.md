@@ -107,8 +107,19 @@ The one prerequisite is Python on PATH, needed only for the first MSVC install.
 
 ## macOS
 
-The only Mac build is the `build-mac.yml` workflow (Actions tab, or push a `vX.Y.Z` tag to attach the .dmg to that release): a universal `.dmg`, ad-hoc signed (`signingIdentity: "-"`), not notarized, so first launch needs right-click > Open. It has never been run on a Mac yet.
+The only Mac build is the `build-mac.yml` workflow (Actions tab, or push a `vX.Y.Z` tag to attach the .dmg to that release): a universal `.dmg`, ad-hoc signed (`signingIdentity: "-"`), not notarized. On macOS 15 the first launch needs System Settings > Privacy & Security > Open Anyway; earlier versions allow right-click > Open. Nobody has run it on a Mac yet, so the items marked unverified below are from reading WebKit and Tauri source.
 
-- Windows-only on Mac: the in-app updater (the UI falls back to opening the release page), the external image editor, Explorer thumbnails, the "Default apps" button and the named Windows system fonts. Installed fonts are read from `/System/Library/Fonts`, `/Library/Fonts` and `~/Library/Fonts`.
-- Finder "Open With" arrives as `RunEvent::Opened` (handled in `lib.rs`), not as command-line arguments.
-- `src-tauri/icons/icon.icns` is generated with `npx tauri icon icons/icon.png -o <scratch dir>`; copy only the `.icns`.
+Where Mac differs from Windows on purpose:
+
+- **Updates:** no in-app installer (that is the Windows MSI). The update card links to the release's `*_macos_universal.dmg`, or the release page while CI is still attaching it.
+- **Print:** WKWebView cannot print the PDF engine's hidden iframe, so on a Mac Print opens a copy of the pages in Preview (`print_pdf_external`) and the user presses Cmd+P. `services/printExternal.ts` is the studio seam.
+- **Quit:** macOS' stock Quit item terminates without a close request, so `lib.rs` installs its own menu whose Quit closes every window, which keeps the unsaved-changes prompt. Dock Quit and logout still skip it. The Edit items in that menu are what make copy and paste work in WKWebView.
+- **Pinch zoom:** WebKit sends `gesture*` events, not Ctrl+wheel; `attachPinchGesture` in `useViewerWheelZoom.ts` feeds the same pinned-anchor zoom (unverified on a device).
+- **Finder open:** arrives as `RunEvent::Opened`, not command-line arguments. Until the main window has collected its startup files it gets them, afterwards each file opens in a new window, like a second launch on Windows.
+- **Fonts:** the Arial, Times New Roman, Courier New and Verdana substitutes are read from `/System/Library/Fonts/Supplemental`; Segoe UI and the CJK names stay on the bundled fonts. The `sysfont` URL comes from `convertFileSrc`, because Windows serves custom schemes as `http://<scheme>.localhost` and macOS as `<scheme>://localhost`.
+- **External image edit:** `open` hands the PNG to the default app (Preview).
+- **Save errors:** `commands/files.rs` maps Win32 error numbers on Windows and errno on Mac.
+
+Not available on Mac: the "Default PDF app" card (hidden), Explorer thumbnails, and files dropped from Finder keep no disk path (WebView2 supplies paths on Windows through `dropped_paths.rs`; wry's drag handler cannot be enabled without breaking in-page drag and drop), so a dropped file saves with Save As.
+
+`src-tauri/icons/icon.icns` is generated with `npx tauri icon icons/icon.png -o <scratch dir>`; copy only the `.icns`.

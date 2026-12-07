@@ -67,20 +67,37 @@ fn launch_editor(path: &Path) -> Result<(), String> {
     }
 }
 
-#[cfg(not(windows))]
-fn launch_editor(_path: &Path) -> Result<(), String> {
-    Err("Opening an image editor is only supported on Windows".to_string())
+/// Opens `path` with macOS' `open`, in `app` when one is named, otherwise in the default app.
+#[cfg(target_os = "macos")]
+fn open_on_mac(path: &Path, app: Option<&str>) -> Result<(), String> {
+    let mut command = std::process::Command::new("open");
+    if let Some(app) = app {
+        command.args(["-a", app]);
+    }
+    let status = command.arg(path).status().map_err(|e| e.to_string())?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("open exited with {status}"))
+    }
 }
 
-/// Writes the raw request body (a PNG) to a new scratch file in the temp folder,
-/// opens it in the system's image editor and returns the file's path. The file is
-/// removed again when the open fails; otherwise the caller owns it and must call
-/// `external_edit_cleanup`.
-#[tauri::command]
-pub async fn external_edit_open(request: Request<'_>) -> Result<String, String> {
+#[cfg(target_os = "macos")]
+fn launch_editor(path: &Path) -> Result<(), String> {
+    open_on_mac(path, None)
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn launch_editor(_path: &Path) -> Result<(), String> {
+    Err("Opening an image editor is only supported on Windows and macOS".to_string())
+}
+
+/// Writes the raw request body to a new scratch file with `extension` in the temp folder and
+/// returns its path. The caller owns the file.
+fn write_scratch(request: &Request<'_>, extension: &str) -> Result<PathBuf, String> {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let InvokeBody::Raw(bytes) = request.body() else {
-        return Err("external_edit_open expects a raw binary body".to_string());
+        return Err("expected a raw binary body".to_string());
     };
     let dir = edit_dir();
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -94,17 +111,43 @@ pub async fn external_edit_open(request: Request<'_>) -> Result<String, String> 
         std::process::id(),
         nanos,
         COUNTER.fetch_add(1, Ordering::Relaxed),
-        "png",
+        extension,
     );
     let path = dir.join(name);
     std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    Ok(path)
+}
 
+/// Writes the raw request body (a PNG) to a new scratch file in the temp folder,
+/// opens it in the system's image editor and returns the file's path. The file is
+/// removed again when the open fails; otherwise the caller owns it and must call
+/// `external_edit_cleanup`.
+#[tauri::command]
+pub async fn external_edit_open(request: Request<'_>) -> Result<String, String> {
+    let path = write_scratch(&request, "png")?;
     if let Err(e) = launch_editor(&path) {
         let _ = std::fs::remove_file(&path);
         add_log(format!("External image edit could not start: {e}"));
         return Err(e);
     }
     Ok(path.to_string_lossy().into_owned())
+}
+
+/// Opens the raw request body (a PDF) in Preview, where the user prints it. WKWebView cannot
+/// print the PDF engine's hidden frame, which is how printing works on Windows. The scratch file
+/// is swept after a day.
+#[tauri::command]
+pub async fn print_pdf_external(request: Request<'_>) -> Result<(), String> {
+    let path = write_scratch(&request, "pdf")?;
+    #[cfg(target_os = "macos")]
+    let opened = open_on_mac(&path, Some("Preview"));
+    #[cfg(not(target_os = "macos"))]
+    let opened: Result<(), String> = Err("Printing through another app is only needed on macOS".to_string());
+    if let Err(e) = &opened {
+        let _ = std::fs::remove_file(&path);
+        add_log(format!("Print could not start: {e}"));
+    }
+    opened
 }
 
 /// Deletes a scratch file made by `external_edit_open`; any other path is refused.

@@ -51,6 +51,7 @@ import { assertFilesNotBlocked } from "@editor/services/policyFileGuard";
 import { dispatchFormApply } from "@editor/tools/formFill/formFillEvents";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import styles from "@editor/tools/formFill/FormFill.module.css";
+import { modShortcut } from "@editor/utils/hotkeys";
 
 async function applyFormChanges(blob: Blob): Promise<void> {
   assertFilesNotBlocked();
@@ -715,7 +716,7 @@ const FormFill = (_props: BaseToolProps) => {
                     ? t("formFill.unsavedChanges", "Unsaved changes")
                     : t("formFill.allSaved", "All saved")}
               </span>
-              <span>{t("formFill.saveShortcut", "Ctrl+S to save")}</span>
+              <span>{t("formFill.saveShortcut", "{{shortcut}} to save", { shortcut: modShortcut("S") })}</span>
             </div>
           )}
         </>

@@ -5,7 +5,7 @@ pub mod commands;
 mod utils;
 
 use commands::{
-    add_opened_file, download_update, external_edit_cleanup, external_edit_open, install_update, build_main_window, clear_opened_files, file_disk_state,
+    add_opened_file, download_update, external_edit_cleanup, external_edit_open, print_pdf_external, install_update, build_main_window, clear_opened_files, file_disk_state,
     forward_files_to_window, get_desktop_os, get_opened_files, get_os_username, open_default_apps_settings, list_installed_fonts, list_sibling_pdfs, list_system_fonts, read_installed_font, InstalledFonts,
     open_in_new_window, pop_opened_files, serve_system_font, target_window_label, user_data_read, user_data_write, write_file_atomic,
     MAIN_WINDOW_LABEL,
@@ -40,6 +40,58 @@ fn focus_window(app: &AppHandle, label: &str) {
         let _ = window.unminimize();
     }
 }
+
+// macOS' own Quit item terminates the process without a close request, which skips the unsaved
+// changes prompt. This menu replaces it with a Quit that closes every window the normal way, and
+// keeps the Edit items WKWebView needs for copy and paste to work.
+#[cfg(target_os = "macos")]
+fn app_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+    let quit = MenuItem::with_id(app, QUIT_MENU_ID, "Quit PDF Viewer", true, Some("CmdOrCtrl+Q"))?;
+    let app_submenu = Submenu::with_items(
+        app,
+        "PDF Viewer",
+        true,
+        &[
+            &PredefinedMenuItem::about(app, None, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::hide(app, None)?,
+            &PredefinedMenuItem::hide_others(app, None)?,
+            &PredefinedMenuItem::show_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &quit,
+        ],
+    )?;
+    let edit = Submenu::with_items(
+        app,
+        "Edit",
+        true,
+        &[
+            &PredefinedMenuItem::undo(app, None)?,
+            &PredefinedMenuItem::redo(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::cut(app, None)?,
+            &PredefinedMenuItem::copy(app, None)?,
+            &PredefinedMenuItem::paste(app, None)?,
+            &PredefinedMenuItem::select_all(app, None)?,
+        ],
+    )?;
+    let view = Submenu::with_items(app, "View", true, &[&PredefinedMenuItem::fullscreen(app, None)?])?;
+    let window = Submenu::with_items(
+        app,
+        "Window",
+        true,
+        &[
+            &PredefinedMenuItem::minimize(app, None)?,
+            &PredefinedMenuItem::maximize(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::close_window(app, None)?,
+        ],
+    )?;
+    Menu::with_items(app, &[&app_submenu, &edit, &view, &window])
+}
+
+const QUIT_MENU_ID: &str = "quit";
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -92,8 +144,17 @@ pub fn run() {
                 }
             }
         }))
+        .on_menu_event(|app, event| {
+            if event.id().0 == QUIT_MENU_ID {
+                for window in app.webview_windows().into_values() {
+                    let _ = window.close();
+                }
+            }
+        })
         .setup(|app| {
             add_log("PDF Viewer starting".to_string());
+            #[cfg(target_os = "macos")]
+            app.set_menu(app_menu(app.handle())?)?;
             if let Err(err) = build_main_window(app.handle()) {
                 add_log(format!("Failed to build main window: {}", err));
                 return Err(err.into());
@@ -127,6 +188,7 @@ pub fn run() {
             install_update,
             external_edit_open,
             external_edit_cleanup,
+            print_pdf_external,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -141,9 +203,19 @@ pub fn run() {
                     .filter_map(|path| path.to_str().map(str::to_string))
                     .collect();
                 if !files.is_empty() {
-                    let label = target_window_label(app_handle)
-                        .unwrap_or_else(|| MAIN_WINDOW_LABEL.to_string());
-                    forward_files_to_window(app_handle, &label, files);
+                    if commands::files::main_window_collected() {
+                        // Like a second launch on Windows: each document in a window of its own.
+                        for file in files {
+                            let handle = app_handle.clone();
+                            tauri::async_runtime::spawn(async move {
+                                if let Err(err) = open_in_new_window(handle, vec![file]).await {
+                                    add_log(format!("Could not open a window for a file: {}", err));
+                                }
+                            });
+                        }
+                    } else {
+                        forward_files_to_window(app_handle, MAIN_WINDOW_LABEL, files);
+                    }
                 }
             }
             if let tauri::RunEvent::WindowEvent {

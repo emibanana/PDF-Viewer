@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { isTauriRuntime } from "@editor/services/tauriFiles";
 
 /** Bundled fallback file -> the name the Rust host serves for the matching Windows font. */
@@ -29,8 +29,6 @@ const WINDOWS_EQUIVALENT: Record<string, string> = {
   "NotoSansTC-Regular.ttf": "chinese-traditional.ttc",
 };
 
-// Windows serves a custom scheme as http://<scheme>.localhost.
-const SYSTEM_FONT_ORIGIN = "http://sysfont.localhost";
 
 /** The installed Windows fonts, keyed by the bundled fallback file each one replaces. */
 export async function loadSystemFontUrls(): Promise<Record<string, string>> {
@@ -38,7 +36,7 @@ export async function loadSystemFontUrls(): Promise<Record<string, string>> {
   const installed = new Set(await invoke<string[]>("list_system_fonts"));
   const urls: Record<string, string> = {};
   for (const [bundled, served] of Object.entries(WINDOWS_EQUIVALENT)) {
-    if (installed.has(served)) urls[bundled] = `${SYSTEM_FONT_ORIGIN}/${served}`;
+    if (installed.has(served)) urls[bundled] = convertFileSrc(served, "sysfont");
   }
   return urls;
 }

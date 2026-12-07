@@ -708,7 +708,7 @@ export const useComparePanZoom = ({
 
   const handleWheelZoom = useCallback(
     (pane: Pane, event: ReactWheelEvent<HTMLDivElement>) => {
-      if (!event.ctrlKey) return;
+      if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
       const key = pane === "base" ? "base" : "comparison";
       const accum = wheelZoomAccumRef.current;
@@ -755,7 +755,7 @@ export const useComparePanZoom = ({
   // propagate the wheel delta to the peer so it continues following.
   const handleWheelOverscroll = useCallback(
     (pane: Pane, event: ReactWheelEvent<HTMLDivElement>) => {
-      if (event.ctrlKey) return; // handled by zoom handler
+      if (event.ctrlKey || event.metaKey) return; // handled by zoom handler
       if (!isScrollLinked) return;
 
       const source =

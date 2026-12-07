@@ -17,6 +17,43 @@ export const FRAME_MS = 16;
 const LINE_HEIGHT_PX = 16;
 const PAGE_HEIGHT_PX = 800;
 
+interface PinchEvent extends Event {
+  scale: number;
+  clientX: number;
+  clientY: number;
+}
+
+/**
+ * WebKit (macOS) reports a trackpad pinch as `gesture*` events carrying a running `scale`, where
+ * Chromium sends Ctrl+wheel. Calls `onPinch` with the log of each change in scale and the
+ * pointer, and returns the cleanup.
+ */
+export function attachPinchGesture(
+  element: HTMLElement,
+  onPinch: (logScale: number, pointer: { clientX: number; clientY: number }) => void,
+): () => void {
+  let lastScale = 1;
+  const start = (event: Event) => {
+    event.preventDefault();
+    lastScale = 1;
+  };
+  const change = (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const { scale, clientX, clientY } = event as PinchEvent;
+    if (!(scale > 0)) return;
+    const log = Math.log(scale / lastScale);
+    lastScale = scale;
+    onPinch(log, { clientX, clientY });
+  };
+  element.addEventListener("gesturestart", start);
+  element.addEventListener("gesturechange", change);
+  return () => {
+    element.removeEventListener("gesturestart", start);
+    element.removeEventListener("gesturechange", change);
+  };
+}
+
 export function wheelPixels(event: WheelEvent): number {
   const unit =
     event.deltaMode === WheelEvent.DOM_DELTA_LINE
@@ -159,8 +196,14 @@ export function useViewerWheelZoom(
     };
 
     element.addEventListener("wheel", handleWheel, { passive: false });
+    const detachPinch = attachPinchGesture(element, (log, at) => {
+      pointer = at;
+      pendingLog = Math.max(-MAX_PENDING_LOG, Math.min(MAX_PENDING_LOG, pendingLog + log));
+      if (!frame) frame = requestAnimationFrame(tick);
+    });
     return () => {
       element.removeEventListener("wheel", handleWheel);
+      detachPinch();
       if (frame) cancelAnimationFrame(frame);
     };
   }, [ref]);

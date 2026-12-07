@@ -6,6 +6,7 @@ import {
   AttachmentAPIWrapper,
 } from "@editor/contexts/viewer/viewerBridges";
 import { PdfAttachmentObject } from "@embedpdf/models";
+import { downloadFile } from "@editor/services/downloadService";
 import { useDocumentReady } from "@editor/components/viewer/hooks/useDocumentReady";
 
 /**
@@ -73,16 +74,10 @@ export function AttachmentAPIBridge() {
           const task = attachmentCapability.downloadAttachment(attachment);
           const buffer = await task.toPromise();
 
-          // Create a blob and trigger download
-          const blob = new Blob([buffer], { type: "application/octet-stream" });
-          const url = window.URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = attachment.name || "attachment";
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          window.URL.revokeObjectURL(url);
+          await downloadFile({
+            data: new Blob([buffer], { type: "application/octet-stream" }),
+            filename: attachment.name || "attachment",
+          });
         } catch (error) {
           console.error("Failed to download attachment:", error);
         }

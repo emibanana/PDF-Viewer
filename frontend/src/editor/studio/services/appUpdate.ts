@@ -65,6 +65,20 @@ export function pickInstaller(assets: unknown): UpdateInstaller | null {
   return null;
 }
 
+const MAC_DMG_NAME = /_macos_universal\.dmg$/i;
+
+/** The download link of the release's macOS .dmg, or null. */
+export function pickMacDmgUrl(assets: unknown): string | null {
+  if (!Array.isArray(assets)) return null;
+  for (const asset of assets as Record<string, unknown>[]) {
+    const { name, browser_download_url: url } = asset ?? {};
+    if (typeof name === "string" && typeof url === "string" && MAC_DMG_NAME.test(name)) return url;
+  }
+  return null;
+}
+
+const onMac = (): boolean => /Macintosh|Mac OS X/.test(globalThis.navigator?.userAgent ?? "");
+
 /** The running app's version, or null outside the desktop app. */
 export async function getAppVersion(): Promise<string | null> {
   if (!isTauriRuntime()) return null;
@@ -103,10 +117,11 @@ export async function checkForAppUpdate(current: string, signal?: AbortSignal): 
     current,
     update: {
       version: latest,
-      url,
+      // The in-app installer is a Windows MSI; on a Mac the link is the .dmg, or the release
+      // page while the build is still attaching it.
+      url: onMac() ? (pickMacDmgUrl(assets) ?? url) : url,
       publishedAt: typeof publishedAt === "string" ? publishedAt : null,
-      // The in-app installer is a Windows MSI; elsewhere the release page opens instead.
-      installer: /Macintosh|Mac OS X/.test(globalThis.navigator?.userAgent ?? "") ? null : pickInstaller(assets),
+      installer: onMac() ? null : pickInstaller(assets),
     },
   };
 }

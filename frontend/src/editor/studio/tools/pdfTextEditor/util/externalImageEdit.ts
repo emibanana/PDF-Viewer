@@ -71,7 +71,7 @@ export async function startExternalImageEdit(
     showError(
       text(
         "pdfTextEditor.externalEdit.openFailed",
-        "Could not open an image editor. Check that Windows has an app set for PNG images.",
+        "Could not open an image editor. Check that an app is set to open PNG images.",
       ),
       error,
     );

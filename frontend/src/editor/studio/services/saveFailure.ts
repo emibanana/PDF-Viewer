@@ -101,7 +101,7 @@ const TEXT: Record<SaveFailureKind, KindText> = {
     reason: {
       key: "saveError.readOnly.reason",
       fallback:
-        "{{name}} is marked read-only, or its location is write-protected. Clear the Read-only box in the file's properties, or save a copy under another name.",
+        "{{name}} is marked read-only, or its location is write-protected. Make the file writable in its properties, or save a copy under another name.",
     },
   },
   permissionDenied: {
@@ -110,7 +110,7 @@ const TEXT: Record<SaveFailureKind, KindText> = {
     reason: {
       key: "saveError.permissionDenied.reason",
       fallback:
-        "Windows does not let this account create files in {{folder}}. The folder's permissions or Controlled folder access may be blocking it. Save a copy somewhere else, or ask for write access.",
+        "This account is not allowed to create files in {{folder}}. The folder's permissions may be blocking it. Save a copy somewhere else, or ask for write access.",
     },
   },
   folderMissing: {
@@ -135,7 +135,7 @@ const TEXT: Record<SaveFailureKind, KindText> = {
     title: { key: "saveError.pathTooLong.title", fallback: "The file path is too long" },
     reason: {
       key: "saveError.pathTooLong.reason",
-      fallback: "The full path of {{name}} is longer than Windows allows. Save a copy in a folder with a shorter path.",
+      fallback: "The full path of {{name}} is longer than the system allows. Save a copy in a folder with a shorter path.",
     },
   },
   networkUnavailable: {

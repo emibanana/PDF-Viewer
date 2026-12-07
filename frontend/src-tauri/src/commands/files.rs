@@ -3,6 +3,7 @@ use serde::Serialize;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::ipc::{InvokeBody, Request};
 
@@ -34,8 +35,20 @@ pub fn clear_opened_files(window: tauri::WebviewWindow) {
 }
 
 // Atomically take and clear this window's queue.
+// Set once the main window has collected its startup files; until then a file the OS hands over
+// belongs in that window, afterwards in a window of its own.
+static MAIN_WINDOW_COLLECTED: AtomicBool = AtomicBool::new(false);
+
+#[cfg(target_os = "macos")]
+pub fn main_window_collected() -> bool {
+    MAIN_WINDOW_COLLECTED.load(Ordering::SeqCst)
+}
+
 #[tauri::command]
 pub fn pop_opened_files(window: tauri::WebviewWindow) -> Vec<String> {
+    if window.label() == crate::commands::window::MAIN_WINDOW_LABEL {
+        MAIN_WINDOW_COLLECTED.store(true, Ordering::SeqCst);
+    }
     OPENED_FILES
         .lock()
         .map(|mut queues| queues.remove(window.label()).unwrap_or_default())
@@ -135,17 +148,69 @@ pub struct WriteError {
     pub detail: String,
 }
 
-const ERROR_SHARING_VIOLATION: i32 = 32;
-const ERROR_LOCK_VIOLATION: i32 = 33;
-const ERROR_USER_MAPPED_FILE: i32 = 1224;
-const ERROR_ACCESS_DENIED: i32 = 5;
-const ERROR_WRITE_PROTECT: i32 = 19;
-const ERROR_DISK_FULL: i32 = 112;
-const ERROR_HANDLE_DISK_FULL: i32 = 39;
-const ERROR_FILENAME_EXCED_RANGE: i32 = 206;
-const NETWORK_CODES: [i32; 9] = [53, 55, 59, 64, 67, 121, 1222, 1231, 1232];
-const MISSING_CODES: [i32; 3] = [2, 3, 15];
-const ENOSPC: i32 = 28;
+#[cfg(windows)]
+mod os_codes {
+    use super::WriteErrorKind;
+
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    const ERROR_LOCK_VIOLATION: i32 = 33;
+    const ERROR_USER_MAPPED_FILE: i32 = 1224;
+    const ERROR_WRITE_PROTECT: i32 = 19;
+    const ERROR_DISK_FULL: i32 = 112;
+    const ERROR_HANDLE_DISK_FULL: i32 = 39;
+    const ERROR_FILENAME_EXCED_RANGE: i32 = 206;
+    const NETWORK_CODES: [i32; 9] = [53, 55, 59, 64, 67, 121, 1222, 1231, 1232];
+    const MISSING_CODES: [i32; 3] = [2, 3, 15];
+    const ENOSPC: i32 = 28;
+    pub const ACCESS_DENIED: i32 = 5;
+
+    /// What a Win32 error number says about a failed save, when it says anything specific.
+    pub fn kind(code: i32) -> Option<WriteErrorKind> {
+        let held = code == ERROR_SHARING_VIOLATION || code == ERROR_LOCK_VIOLATION || code == ERROR_USER_MAPPED_FILE;
+        Some(if held {
+            WriteErrorKind::InUse
+        } else if code == ERROR_WRITE_PROTECT {
+            WriteErrorKind::ReadOnly
+        } else if code == ERROR_DISK_FULL || code == ERROR_HANDLE_DISK_FULL || code == ENOSPC {
+            WriteErrorKind::DiskFull
+        } else if code == ERROR_FILENAME_EXCED_RANGE {
+            WriteErrorKind::PathTooLong
+        } else if NETWORK_CODES.contains(&code) {
+            WriteErrorKind::NetworkUnavailable
+        } else if MISSING_CODES.contains(&code) {
+            WriteErrorKind::FolderMissing
+        } else {
+            return None;
+        })
+    }
+}
+
+/// errno values as macOS numbers them; `kind` is where Windows' numbers are interpreted instead.
+#[cfg(not(windows))]
+mod os_codes {
+    use super::WriteErrorKind;
+
+    const EBUSY: i32 = 16;
+    const ENOSPC: i32 = 28;
+    const EROFS: i32 = 30;
+    const ENETDOWN: i32 = 50;
+    const ETIMEDOUT: i32 = 60;
+    const ENAMETOOLONG: i32 = 63;
+    const EHOSTDOWN: i32 = 64;
+    const EDQUOT: i32 = 69;
+    pub const ACCESS_DENIED: i32 = 13;
+
+    pub fn kind(code: i32) -> Option<WriteErrorKind> {
+        match code {
+            EBUSY => Some(WriteErrorKind::InUse),
+            EROFS => Some(WriteErrorKind::ReadOnly),
+            ENOSPC | EDQUOT => Some(WriteErrorKind::DiskFull),
+            ENAMETOOLONG => Some(WriteErrorKind::PathTooLong),
+            ENETDOWN | EHOSTDOWN | ETIMEDOUT => Some(WriteErrorKind::NetworkUnavailable),
+            _ => None,
+        }
+    }
+}
 
 fn is_read_only(target: &Path) -> bool {
     std::fs::metadata(target)
@@ -155,23 +220,17 @@ fn is_read_only(target: &Path) -> bool {
 
 fn classify_write_error(stage: WriteStage, error: &std::io::Error, target: &Path) -> WriteError {
     let code = error.raw_os_error();
-    let held = |c: i32| c == ERROR_SHARING_VIOLATION || c == ERROR_LOCK_VIOLATION || c == ERROR_USER_MAPPED_FILE;
-    let kind = match code {
-        Some(c) if held(c) => WriteErrorKind::InUse,
-        Some(c) if c == ERROR_WRITE_PROTECT => WriteErrorKind::ReadOnly,
-        Some(c) if c == ERROR_DISK_FULL || c == ERROR_HANDLE_DISK_FULL || c == ENOSPC => WriteErrorKind::DiskFull,
-        Some(c) if c == ERROR_FILENAME_EXCED_RANGE => WriteErrorKind::PathTooLong,
-        Some(c) if NETWORK_CODES.contains(&c) => WriteErrorKind::NetworkUnavailable,
-        Some(c) if MISSING_CODES.contains(&c) => WriteErrorKind::FolderMissing,
-        _ if error.kind() == ErrorKind::NotFound => WriteErrorKind::FolderMissing,
-        _ if error.kind() == ErrorKind::PermissionDenied || code == Some(ERROR_ACCESS_DENIED) => match stage {
+    let kind = match code.and_then(os_codes::kind) {
+        Some(kind) => kind,
+        None if error.kind() == ErrorKind::NotFound => WriteErrorKind::FolderMissing,
+        None if error.kind() == ErrorKind::PermissionDenied || code == Some(os_codes::ACCESS_DENIED) => match stage {
             WriteStage::CreateTemp => WriteErrorKind::PermissionDenied,
             WriteStage::Replace if is_read_only(target) => WriteErrorKind::ReadOnly,
             // The temp file was written beside it, so the folder is writable: what refuses the
             // replace is a program holding the target open (Windows reports that as access denied).
             WriteStage::Replace => WriteErrorKind::InUse,
         },
-        _ => WriteErrorKind::Other,
+        None => WriteErrorKind::Other,
     };
     WriteError {
         kind,
@@ -209,9 +268,16 @@ pub fn write_file_atomic(request: Request<'_>) -> Result<(), WriteError> {
     Ok(())
 }
 
-#[cfg(test)]
+// The assertions use Win32 error numbers, so they run on Windows only.
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
+
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    const ERROR_ACCESS_DENIED: i32 = 5;
+    const ERROR_WRITE_PROTECT: i32 = 19;
+    const ERROR_DISK_FULL: i32 = 112;
+    const ERROR_FILENAME_EXCED_RANGE: i32 = 206;
 
     #[test]
     fn replace_file_overwrites_in_place_and_leaves_no_temp_file() {

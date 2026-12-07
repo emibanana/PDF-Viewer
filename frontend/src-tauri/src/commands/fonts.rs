@@ -1,15 +1,16 @@
-//! Fonts installed in Windows, served to the PDF engine.
+//! Fonts installed in the OS, served to the PDF engine.
 //!
 //! PDFium in the webview cannot read the system font folder, and it ships no Helvetica, Times or
 //! Courier, so a PDF's non-embedded fonts are drawn with fallback files the page supplies. This
-//! serves the matching Windows fonts (Arial, Times New Roman, Courier New, Segoe UI, CJK) at
+//! serves the matching system fonts (Arial, Times New Roman, Courier New, Segoe UI, CJK) at
 //! `sysfont://localhost/<name>` so the fallback is the font Edge would use. Only the names in
 //! `SYSTEM_FONTS` are served, so the URL cannot reach any other file.
 
 use std::path::PathBuf;
 use tauri::http::{header, Request, Response, StatusCode};
 
-/// (name the page asks for, file in the Windows fonts folder)
+/// (name the page asks for, file in the system fonts folder)
+#[cfg(windows)]
 const SYSTEM_FONTS: &[(&str, &str)] = &[
     ("arial.ttf", "arial.ttf"),
     ("arial-bold.ttf", "arialbd.ttf"),
@@ -35,9 +36,37 @@ const SYSTEM_FONTS: &[(&str, &str)] = &[
     ("chinese-traditional.ttc", "msjh.ttc"),
 ];
 
+/// macOS ships the same Microsoft core fonts under their full names. The Segoe UI and CJK names
+/// stay unmapped, so the page keeps its bundled fallback for them.
+#[cfg(not(windows))]
+const SYSTEM_FONTS: &[(&str, &str)] = &[
+    ("arial.ttf", "Arial.ttf"),
+    ("arial-bold.ttf", "Arial Bold.ttf"),
+    ("arial-italic.ttf", "Arial Italic.ttf"),
+    ("arial-bold-italic.ttf", "Arial Bold Italic.ttf"),
+    ("times.ttf", "Times New Roman.ttf"),
+    ("times-bold.ttf", "Times New Roman Bold.ttf"),
+    ("times-italic.ttf", "Times New Roman Italic.ttf"),
+    ("times-bold-italic.ttf", "Times New Roman Bold Italic.ttf"),
+    ("cour.ttf", "Courier New.ttf"),
+    ("cour-bold.ttf", "Courier New Bold.ttf"),
+    ("cour-italic.ttf", "Courier New Italic.ttf"),
+    ("cour-bold-italic.ttf", "Courier New Bold Italic.ttf"),
+    ("verdana.ttf", "Verdana.ttf"),
+    ("verdana-bold.ttf", "Verdana Bold.ttf"),
+    ("verdana-italic.ttf", "Verdana Italic.ttf"),
+    ("verdana-bold-italic.ttf", "Verdana Bold Italic.ttf"),
+];
+
+#[cfg(windows)]
 fn fonts_dir() -> PathBuf {
     let windows = std::env::var_os("WINDIR").unwrap_or_else(|| r"C:\Windows".into());
     PathBuf::from(windows).join("Fonts")
+}
+
+#[cfg(not(windows))]
+fn fonts_dir() -> PathBuf {
+    PathBuf::from("/System/Library/Fonts/Supplemental")
 }
 
 fn path_for(name: &str) -> Option<PathBuf> {

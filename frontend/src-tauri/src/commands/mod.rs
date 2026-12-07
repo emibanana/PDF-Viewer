@@ -10,7 +10,7 @@ pub mod user_data;
 pub mod window;
 
 pub use app_update::{download_update, install_update};
-pub use external_edit::{external_edit_cleanup, external_edit_open};
+pub use external_edit::{external_edit_cleanup, external_edit_open, print_pdf_external};
 pub use files::{
     add_opened_file, clear_opened_files, file_disk_state, get_opened_files, list_sibling_pdfs,
     pop_opened_files, write_file_atomic,

@@ -37,7 +37,7 @@ export function SaveErrorDialogHost() {
           <Stack gap={2}>
             <Text size="xs" c="dimmed">
               {t("saveError.type", "Error type")}: {t(description.name.key, description.name.fallback)}
-              {description.osCode !== null && ` (${t("saveError.osCode", "Windows error {{code}}", { code: description.osCode })})`}
+              {description.osCode !== null && ` (${t("saveError.osCode", "Error {{code}}", { code: description.osCode })})`}
             </Text>
             {description.system && (
               <Text size="xs" c="dimmed">

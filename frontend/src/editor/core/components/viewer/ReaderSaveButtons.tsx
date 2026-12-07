@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { isMacLike, modShortcut } from "@editor/utils/hotkeys";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
 import { Tooltip } from "@editor/components/shared/Tooltip";
@@ -26,7 +27,7 @@ export function ReaderSaveButtons({
 
   return (
     <>
-      <Tooltip content={`${saveLabel} (Ctrl+S)`} position="top" arrow>
+      <Tooltip content={`${saveLabel} (${modShortcut("S")})`} position="top" arrow>
         <ActionIcon
           variant="tertiary"
           size={size}
@@ -43,7 +44,7 @@ export function ReaderSaveButtons({
           </span>
         </ActionIcon>
       </Tooltip>
-      <Tooltip content={`${saveAsLabel} (Ctrl+Shift+S)`} position="top" arrow>
+      <Tooltip content={`${saveAsLabel} (${isMacLike() ? "⇧⌘S" : "Ctrl+Shift+S"})`} position="top" arrow>
         <ActionIcon
           variant="tertiary"
           size={size}

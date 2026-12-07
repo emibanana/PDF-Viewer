@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { usePrintCapability } from "@embedpdf/plugin-print/react";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useDocumentReady } from "@editor/components/viewer/hooks/useDocumentReady";
+import { printPdfExternally, printsExternally } from "@editor/services/printExternal";
 
 export interface PrintAPIBridgeProps {
   file?: File | Blob;
@@ -15,7 +16,9 @@ export interface PrintAPIBridgeProps {
  */
 export function PrintAPIBridge({ canPrint = false }: PrintAPIBridgeProps) {
   const { provides: print } = usePrintCapability();
-  const { registerBridge } = useViewer();
+  const { registerBridge, exportActions } = useViewer();
+  const exportRef = useRef(exportActions);
+  exportRef.current = exportActions;
   const documentReady = useDocumentReady();
 
   const allowed = useRef(canPrint);
@@ -27,7 +30,15 @@ export function PrintAPIBridge({ canPrint = false }: PrintAPIBridgeProps) {
         state: {},
         api: {
           print: () => {
-            if (allowed.current) print.print();
+            if (!allowed.current) return;
+            if (printsExternally() && exportRef.current?.saveAsCopy) {
+              void exportRef.current
+                .saveAsCopy()
+                .then((bytes) => bytes && printPdfExternally(bytes))
+                .catch((error: unknown) => console.error("Print failed:", error));
+              return;
+            }
+            print.print();
           },
         },
       });
