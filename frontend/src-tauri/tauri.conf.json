@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "PDF Viewer",
   "mainBinaryName": "PDF-Viewer",
-  "version": "0.2.24",
+  "version": "0.2.25",
   "identifier": "app.pdfviewer.desktop",
   "build": {
     "frontendDist": "../dist",

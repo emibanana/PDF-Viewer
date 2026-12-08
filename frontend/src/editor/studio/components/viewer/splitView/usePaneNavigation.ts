@@ -9,6 +9,7 @@ import {
   attachPinchGesture,
   wheelPixels,
 } from "@editor/components/viewer/useViewerWheelZoom";
+import { stopMomentumOnModifier } from "@editor/components/viewer/stopMomentumOnModifier";
 
 /** Marks the page boxes of a pane; the pointer's page point is what Ctrl+wheel keeps pinned. */
 export const PAN_PAGE_ATTR = "data-pan-page";
@@ -158,6 +159,7 @@ export function usePaneNavigation(
     };
 
     body.addEventListener("wheel", onWheel, { passive: false });
+    const stopMomentum = stopMomentumOnModifier();
     body.addEventListener("mousedown", onMouseDown, true);
     body.addEventListener("auxclick", cancelMiddleClick, true);
     window.addEventListener("blur", stopPan);
@@ -169,6 +171,7 @@ export function usePaneNavigation(
     return () => {
       detachPinch();
       body.removeEventListener("wheel", onWheel);
+      stopMomentum();
       body.removeEventListener("mousedown", onMouseDown, true);
       body.removeEventListener("auxclick", cancelMiddleClick, true);
       window.removeEventListener("blur", stopPan);

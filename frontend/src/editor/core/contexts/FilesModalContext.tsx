@@ -14,6 +14,7 @@ import {
 } from "@editor/contexts/NavigationContext";
 import { hasNativeFileDialog } from "@editor/services/fileDialogService";
 import { openFilesFromDisk } from "@editor/services/openFilesFromDisk";
+import { withoutAlreadyOpen } from "@editor/services/alreadyOpen";
 
 type CustomFileHandler = (
   files: File[],
@@ -67,7 +68,14 @@ export const FilesModalProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const addToWorkbench = useCallback(
     async (files: File[]) => {
-      const added = await addFiles(files);
+      const fresh = staysOnAdd
+        ? files
+        : await withoutAlreadyOpen(
+            files,
+            fileCtx.selectors.getStirlingFileStubs(),
+          );
+      if (fresh.length === 0) return;
+      const added = await addFiles(fresh);
       // Adding an input must preserve a tool's existing selection.
       const currentSelected = fileCtx.selectors
         .getSelectedStirlingFileStubs()

@@ -4,6 +4,7 @@ import type { PageRect, RGBA } from "@editor/tools/pdfTextEditor/types";
 import { uniformTags } from "@editor/tools/pdfTextEditor/model/TextTags";
 import { BLACK, luma } from "@editor/tools/pdfTextEditor/model/Color";
 import { boxBlur } from "@editor/tools/pdfTextEditor/util/boxBlur";
+import { nthSmallest } from "@editor/tools/pdfTextEditor/util/median";
 import { median } from "@editor/tools/pdfTextEditor/util/median";
 import {
   INK_SCALE,
@@ -340,31 +341,6 @@ function strokeWidth(
     }
   }
   return runs ? inked / runs : 0;
-}
-
-function nthSmallest(values: Float32Array | Float64Array, n: number): number {
-  let lo = 0;
-  let hi = values.length - 1;
-  while (lo < hi) {
-    const pivot = values[(lo + hi) >> 1];
-    let i = lo;
-    let j = hi;
-    while (i <= j) {
-      while (values[i] < pivot) i++;
-      while (values[j] > pivot) j--;
-      if (i <= j) {
-        const t = values[i];
-        values[i] = values[j];
-        values[j] = t;
-        i++;
-        j--;
-      }
-    }
-    if (n <= j) hi = j;
-    else if (n >= i) lo = i;
-    else break;
-  }
-  return values[n];
 }
 
 function percentiles(values: Float32Array, ps: number[]): number[] {

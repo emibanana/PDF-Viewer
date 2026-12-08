@@ -24,6 +24,7 @@ import {
   subscribeScanFaces,
   type Script,
 } from "@editor/tools/pdfTextEditor/util/scanFontLibrary";
+import { inputBusyFor } from "@editor/tools/pdfTextEditor/util/userActivity";
 
 const UNSHOWN_RECHECK_MS = 500;
 
@@ -115,6 +116,12 @@ export function useScanPrefit(
       resume.current();
     };
     const step = () => {
+      // Fitting is the heaviest work here; a slice between two scroll frames is felt.
+      const busy = stopped ? 0 : inputBusyFor();
+      if (busy > 0) {
+        timer = window.setTimeout(step, busy);
+        return;
+      }
       const doc = store.document;
       const wanted = [...store.selection.value.runIds];
       if (hovered) wanted.push(hovered);

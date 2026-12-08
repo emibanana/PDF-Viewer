@@ -25,7 +25,7 @@ The two-tree layering is scheduled to go: see `docs/developer/MERGE-STUDIO-INTO-
 | Typecheck | `npx tsc --noEmit -p tsconfig.studio.vite.json` (or `task frontend:typecheck`) | The only typecheck that matters; it resolves `@editor/*` studio first, then core. |
 | Lint      | `npx oxlint --config oxlint.config.ts --max-warnings=0`                        | Must be clean. Relative imports are banned except in `studio/**/*.test.*` (see below).                                                                                              |
 | Tests     | `npx vitest run --project core --project studio`                               | `vitest run` with no `--project` also runs the `scripts` project.                                                                     |
-| Format    | `npx prettier --write <files>`                                                 |                                                                                                                                                                                     |
+| Format    | `npx oxfmt --write <files>`                                                    |                                                                                                                                                                                     |
 
 Studio tests import their subject relatively (`./merge`). The studio vitest project takes aliases from a tsconfig that excludes test files, so `@editor/*` does not resolve inside them; `oxlint.config.ts` has an override for that.
 
@@ -63,6 +63,11 @@ Everything the app remembers about the user lives in one file: `%APPDATA%\app.pd
 
 `studio/hooks/useDiskChangeWatch.ts` (mounted from `useAppInitialization`, which sits **above** the viewer, so it must not call `useViewer`) polls the Rust command `file_disk_state` every 2 s and on window focus for every open file with a `localFilePath`. `studio/services/diskWatch.ts` holds one change detector per path (a change must hold for two polls, so a half-written file is not read) and is reset by `writeBlobToPath`, so the app's own save is never reported. A changed clean file is reloaded in place through core's `reconcileOpenFiles` seam, which `studio/contexts/file/storedFileReconciler.ts` shadows (it re-exports core's no-ops and overrides `reconcileOpenFiles`); one with unsaved edits asks first (`DiskChangeDialog`, hosted by `UnsavedPromptHost`). Limit: a change made between opening a file and the first poll is not seen, and a change while the app was closed shows last session's stored copy.
 
+## Right-click and Shift
+
+- `core/utils/suppressWebviewMenu.ts` (installed in `bootstrap.tsx`) hides the webview's own right-click menu everywhere except text fields. A custom context menu needs only an `onContextMenu` handler. Dev tools still open with F12.
+- Shift while moving a markup or dragging one of its points keeps it horizontal or vertical: `core/components/viewer/orthogonalAnnotationEdit.ts` wraps the annotation plugin's `updateDrag` and `transformAnnotation`, whose gestures ignore Shift. Check it after a plugin upgrade. Resize handles keep the plugin's Shift (aspect lock).
+
 ## Updates (download and install)
 
 `studio/services/appUpdate.ts` asks `api.github.com/repos/emibanana/PDF-Viewer/releases/latest`; `UpdateDialog` (opened by the startup check or the Settings card) downloads and runs the installer through the Rust commands `download_update` and `install_update` (`src-tauri/src/commands/app_update.rs`). What a release must look like for that to work:
@@ -79,6 +84,7 @@ The installer is fetched with Windows' own `curl.exe` (no extra HTTP crate), sav
 
 `pdfTextEditor/util/ocrEngine.ts` is a core seam; the studio file calls the Rust `ocr_image` command (`Windows.Media.Ocr`, nothing bundled, none on macOS). `ocrImage.ts` cleans, turns and deskews the page picture, `ocrPage.ts` writes the words as invisible (Tr 3) text, and the scanned-text editing in `commands/scan*.ts` takes it from there. `commands/scanGrain.ts` matches paper and ink grain; its noise is seeded so undo and redo redraw the same pixels. Windows OCR reports no confidence, so attempts are ranked by `plausibility()`: upside-down pages read as plausible-looking junk, so test it with real recogniser output.
 
+- Font fitting and page painting share the thread with scrolling and typing: background work waits on `util/userActivity.ts`, and per-pixel helpers (`boxBlur`, `medianInPlace`) must not allocate or sort per pixel window.
 - The text layer is set in a loaded TrueType face, not a standard font name: PDFium writes one font object per text object for the latter.
 - Search reads content order and a redraw appends to it, so `scanTextEdit.ts` moves the block's text, and the invisible text after it, back into reading order. Only text nothing paints over may move.
 - PDFium's incremental save (signed files) writes again every object it loaded, page pictures included; `pdfdoc/passes/dropUnchangedObjects.ts` trims the new revision.

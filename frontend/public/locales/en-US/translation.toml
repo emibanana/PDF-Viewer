@@ -1762,6 +1762,14 @@ title = "Do you want to help make PDF Viewer better?"
 [annotate]
 tags = "annotate,highlight,draw,markup,comment,notes,review,redline,feedback,markup tools,sticky notes,shapes,arrows,text box,freehand"
 
+[alreadyOpen]
+body = "You already have {{name}} open. Would you like to open it in split view, or in a new window?"
+newWindow = "Open in new window"
+split = "Open in split view"
+stay = "Just show it"
+title = "Already open"
+unsaved = "A new window shows the saved file, without your unsaved changes."
+
 [annotation]
 alignCenter = "Align center"
 alignLeft = "Align left"

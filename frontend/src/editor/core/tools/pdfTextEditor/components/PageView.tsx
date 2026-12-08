@@ -42,6 +42,7 @@ import { AnnotationOutline } from "@editor/tools/pdfTextEditor/components/Annota
 import { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
 import { PageGuides } from "@editor/tools/pdfTextEditor/components/PageRulers";
 import { useDevicePixelRatio } from "@editor/tools/pdfTextEditor/hooks/useDevicePixelRatio";
+import { afterScrolling } from "@editor/tools/pdfTextEditor/util/userActivity";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import type { PdfRenderMode } from "@editor/services/preferencesService";
 import { PDF_RENDER_FILTERS } from "@editor/components/viewer/pdfRenderFilters";
@@ -275,6 +276,7 @@ export const PageView = memo(function PageView({
     }
     let cancelled = false;
     let settleTimer = 0;
+    let cancelFirstPaint = () => {};
     if (!canvas) return;
     const live = document.page(page.pageIndex);
     const revision = page.revision;
@@ -344,10 +346,15 @@ export const PageView = memo(function PageView({
         });
     } else {
       setRenderError(null);
-      paintFull();
+      // The viewer's own render shows under an unpainted, unedited page, so
+      // its first paint can wait: drawing a scan mid-scroll drops frames.
+      if (firstPaintedDocRef.current !== document && !page.dirty)
+        cancelFirstPaint = afterScrolling(paintFull);
+      else paintFull();
     }
     return () => {
       cancelled = true;
+      cancelFirstPaint();
       window.clearTimeout(settleTimer);
     };
   }, [

@@ -89,6 +89,16 @@ pub async fn open_in_new_window(app: AppHandle, paths: Vec<String>) -> Result<St
     .await?
 }
 
+// False when no such window exists.
+pub fn focus_window(app: &AppHandle, label: &str) -> bool {
+    let Some(window) = app.get_webview_window(label) else {
+        return false;
+    };
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+    true
+}
+
 // Best window to receive an opened file: the focused one, else main, else any.
 pub fn target_window_label(app: &AppHandle) -> Option<String> {
     let windows = app.webview_windows();

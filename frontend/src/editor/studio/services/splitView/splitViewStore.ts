@@ -59,6 +59,8 @@ export const openSplitView = () => update({ open: true });
 export const closeSplitView = () => update({ open: false, activePane: "main", ...PANE_DEFAULTS });
 export const toggleSplitView = () => (state.open ? closeSplitView() : openSplitView());
 export const setSplitFile = (fileId: string | null) => update({ fileId, page: 1, pageCount: 0 });
+/** The shown file's new version: same document, so the pane keeps its place. */
+export const followSplitFile = (fileId: string) => update({ fileId });
 export const setSplitSync = (sync: boolean) => update({ sync });
 export const setSplitDiff = (diff: boolean) => update({ diff });
 export const setSplitActivePane = (activePane: SplitPane) => {

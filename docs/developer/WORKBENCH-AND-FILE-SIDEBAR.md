@@ -18,6 +18,10 @@ It is the "PDF Library": every stored file, newest first, with a per-row menu (v
 - **`pageEditor`:** the list is replaced by `AddFromRecentPrompt`, whose button opens `components/shared/AddFromRecentModal.tsx`, a multi-select dialog that adds many library files to the workbench at once (files already open or with lost data are shown disabled). The page editor shows one file (the viewer's active file). Files dropped on it, or picked with Insert pages from a file, become hidden source tracks that `PageTracks` merges into that file at the insertion caret.
 - Row handlers are wrapped in `useStableCallback` so memoised rows do not re-render when the library reloads; `FileSidebar.test.tsx` asserts that, and mocks `FileSidebarFileItem` and `AddFromRecentModal`, so a new import from either module must be added to those mocks.
 
+## Opening a file that is already open
+
+`services/alreadyOpen.ts` `withoutAlreadyOpen(files, openStubs)` drops files that are already open (matched by disk path, else by name, size and date) and, when nothing new is left, asks with `studio/components/shared/AlreadyOpenDialog.tsx`: split view, new window, or just show it. Every entry point that opens files for viewing calls it (drop, the OS dialog, the sidebar, the landing page); a new one must too, and the page editor must not, since adding a file twice there inserts its pages. Across windows, and for files opened from Explorer or Finder, `src-tauri/src/commands/open_files.rs` holds which window has which path (`studio/hooks/useOpenFileRegistry.ts` reports it), focuses that window and sends it `file-already-open`. Saving gives a file a new id, so the split pane follows `parentFileId` (`useSplitChoices.ts`).
+
 ## Merge
 
 `tools/Merge.tsx` needs two or more open files and merges every open file, in the order the Sort Files step leaves them. Files are added through drag and drop, the sidebar's menu, or its Add from recent files.

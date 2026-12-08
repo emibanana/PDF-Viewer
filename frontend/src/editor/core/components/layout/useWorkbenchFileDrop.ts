@@ -5,6 +5,7 @@ import { beginDroppedPathLookup } from "@editor/services/droppedFilePaths";
 import { useFileHandler } from "@editor/hooks/useFileHandler";
 import { useDropzoneFiles } from "@editor/hooks/useDropzoneFiles";
 import { alert } from "@editor/components/toast";
+import { withoutAlreadyOpen } from "@editor/services/alreadyOpen";
 
 // One drag state shared by every surface given these handlers (the workbench
 // and the file sidebar), so the overlay the workbench draws stays up while the
@@ -111,9 +112,14 @@ export function useWorkbenchFileDrop(enabled: boolean) {
     const files = dropped.filter((item) => item instanceof File);
     if (files.length === 0) return;
     pathLookup.link(files);
+    const fresh = await withoutAlreadyOpen(
+      files,
+      fileSelectors.getStirlingFileStubs(),
+    );
+    if (fresh.length === 0) return;
     const openBefore = fileSelectors.getStirlingFileStubs().length;
     try {
-      await addFiles(files);
+      await addFiles(fresh);
     } catch (cause) {
       // addFiles dispatches in chunks, so a mid-batch failure leaves the
       // earlier files open.

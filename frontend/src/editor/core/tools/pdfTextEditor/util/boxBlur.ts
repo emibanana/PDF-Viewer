@@ -7,27 +7,39 @@ export function boxBlur<T extends Float32Array | Uint8Array>(
   channels = 1,
   stride = channels,
 ): T {
-  let data = src;
-  for (const [dx, dy] of [
-    [1, 0],
-    [0, 1],
-  ]) {
-    const out = data.slice() as T;
-    for (let y = 0; y < height; y++)
-      for (let x = 0; x < width; x++)
-        for (let c = 0; c < channels; c++) {
-          let sum = 0;
-          let n = 0;
-          for (let k = -radius; k <= radius; k++) {
-            const xx = x + k * dx;
-            const yy = y + k * dy;
-            if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
-            sum += data[(yy * width + xx) * stride + c];
-            n++;
-          }
-          out[(y * width + x) * stride + c] = sum / n;
-        }
-    data = out;
+  const rows = src.slice() as T;
+  for (let y = 0; y < height; y++)
+    for (let c = 0; c < channels; c++)
+      slide(src, rows, y * width * stride + c, stride, width, radius);
+  const out = rows.slice() as T;
+  for (let x = 0; x < width; x++)
+    for (let c = 0; c < channels; c++)
+      slide(rows, out, x * stride + c, width * stride, height, radius);
+  return out;
+}
+
+// A running sum, so the cost does not grow with the radius: font fitting blurs thousands of slices.
+function slide(
+  src: Float32Array | Uint8Array,
+  out: Float32Array | Uint8Array,
+  start: number,
+  step: number,
+  length: number,
+  radius: number,
+): void {
+  let sum = 0;
+  let n = 0;
+  for (let k = 0; k < Math.min(radius, length); k++, n++)
+    sum += src[start + k * step];
+  for (let i = 0; i < length; i++) {
+    if (i + radius < length) {
+      sum += src[start + (i + radius) * step];
+      n++;
+    }
+    if (i - radius - 1 >= 0) {
+      sum -= src[start + (i - radius - 1) * step];
+      n--;
+    }
+    out[start + i * step] = sum / n;
   }
-  return data;
 }

@@ -25,6 +25,8 @@ The hook does four things, and all four are needed:
 2. **Anchor on the DOM, not on the plugin.** Before zooming, find the `[data-page-index]` element under the pointer (`document.elementsFromPoint`) and record the pointer as a fraction of that page's rect.
 3. **Re-pin twice.** Right after the `flushSync`, and again in a `requestAnimationFrame` queued after the plugin's own, scroll the viewport by the difference between where that page fraction now is and where the pointer is. The second pin is what stops the plugin's stale scroll from winning.
 
+A flicked scroll keeps sending wheel events, which pick up Ctrl if it is pressed mid-coast. `stopMomentumOnModifier.ts` (installed by this hook and by the pane's) swallows the rest of that coast, so Ctrl stops the page rather than zooming with the momentum. It keys off the Ctrl key press, which a touchpad pinch does not send.
+
 If the pointer is over a gap between pages there is no anchor and the plugin's own centring applies.
 
 ## Invariants (do not break)

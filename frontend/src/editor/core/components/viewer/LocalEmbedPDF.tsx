@@ -76,6 +76,10 @@ import {
   installStoreStateCache,
   type CacheableStore,
 } from "@editor/components/viewer/storeStateCache";
+import {
+  installOrthogonalEditing,
+  type DragEditHost,
+} from "@editor/components/viewer/orthogonalAnnotationEdit";
 import { prepareViewerBytes } from "@editor/services/viewerBytes";
 import "@editor/components/viewer/AnnotationDrawArmed.css";
 import { MeasureLabelLayer } from "@editor/components/viewer/markups/MeasureLabelLayer";
@@ -1751,6 +1755,7 @@ export function LocalEmbedPDF({
       annotationPlugin as unknown as AppearanceHost,
       annotationApi,
     );
+    installOrthogonalEditing(annotationPlugin as unknown as DragEditHost);
 
     annotationApi.onAnnotationEvent((event: AnnotationEvent) => {
       if (event.type === "create" && event.committed) {

@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import type { Point } from "@embedpdf/plugin-zoom";
 import { VIEWER_VIEWPORT_ATTR } from "@editor/components/viewer/usePagesPastInset";
+import { stopMomentumOnModifier } from "@editor/components/viewer/stopMomentumOnModifier";
 
 /** One mouse-wheel notch (100px) zooms by the same 1.2x the zoom buttons step by. */
 export const ZOOM_PER_PIXEL = Math.log(1.2) / 100;
@@ -196,6 +197,7 @@ export function useViewerWheelZoom(
     };
 
     element.addEventListener("wheel", handleWheel, { passive: false });
+    const stopMomentum = stopMomentumOnModifier();
     const detachPinch = attachPinchGesture(element, (log, at) => {
       pointer = at;
       pendingLog = Math.max(-MAX_PENDING_LOG, Math.min(MAX_PENDING_LOG, pendingLog + log));
@@ -203,6 +205,7 @@ export function useViewerWheelZoom(
     });
     return () => {
       element.removeEventListener("wheel", handleWheel);
+      stopMomentum();
       detachPinch();
       if (frame) cancelAnimationFrame(frame);
     };

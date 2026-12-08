@@ -18,8 +18,10 @@ import App from "@editor/App";
 import "@editor/i18n"; // Initialize i18next
 import { BASE_PATH } from "@editor/constants/app";
 import { applyDevWorktreeLabel } from "@editor/utils/applyDevWorktreeLabel";
+import { suppressWebviewMenu } from "@editor/utils/suppressWebviewMenu";
 
 applyDevWorktreeLabel();
+suppressWebviewMenu();
 
 const container = document.getElementById("root");
 if (!container) {

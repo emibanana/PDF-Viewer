@@ -1,4 +1,6 @@
-use tauri::{AppHandle, Manager};
+#[cfg(target_os = "macos")]
+use tauri::AppHandle;
+use tauri::Manager;
 use tauri_plugin_window_state::StateFlags;
 
 pub mod commands;
@@ -9,6 +11,7 @@ use commands::{
     forward_files_to_window, get_desktop_os, get_opened_files, get_os_username, open_default_apps_settings, list_installed_fonts, list_sibling_pdfs, list_system_fonts, read_installed_font, InstalledFonts,
     open_in_new_window, pop_opened_files, serve_system_font, target_window_label, user_data_read, user_data_write, write_file_atomic,
     ocr_image, ocr_languages, MAIN_WINDOW_LABEL,
+    focus_window, forget_window, open_or_reveal, report_open_files, reveal_open_file,
 };
 use utils::{add_log, get_app_logs};
 
@@ -31,13 +34,6 @@ fn is_app_url(url: &tauri::Url) -> bool {
             Some("tauri.localhost") | Some("localhost") | Some("127.0.0.1")
         ),
         _ => false,
-    }
-}
-
-fn focus_window(app: &AppHandle, label: &str) {
-    if let Some(window) = app.get_webview_window(label) {
-        let _ = window.set_focus();
-        let _ = window.unminimize();
     }
 }
 
@@ -127,7 +123,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             // Runs in the running instance when a second launch is attempted
             // ("open with", double-click while the app is open).
-            // Each document opens in a window of its own.
+            // Each document opens in a window of its own, unless one already has it.
             let files = parse_launch_files(&args);
             if files.is_empty() {
                 let label =
@@ -135,12 +131,7 @@ pub fn run() {
                 focus_window(app, &label);
             } else {
                 for file in files {
-                    let handle = app.clone();
-                    tauri::async_runtime::spawn(async move {
-                        if let Err(err) = open_in_new_window(handle, vec![file]).await {
-                            add_log(format!("Could not open a window for a file: {}", err));
-                        }
-                    });
+                    open_or_reveal(app, file);
                 }
             }
         }))
@@ -174,6 +165,8 @@ pub fn run() {
             file_disk_state,
             write_file_atomic,
             open_in_new_window,
+            report_open_files,
+            reveal_open_file,
             get_desktop_os,
             get_os_username,
             open_default_apps_settings,
@@ -208,17 +201,20 @@ pub fn run() {
                     if commands::files::main_window_collected() {
                         // Like a second launch on Windows: each document in a window of its own.
                         for file in files {
-                            let handle = app_handle.clone();
-                            tauri::async_runtime::spawn(async move {
-                                if let Err(err) = open_in_new_window(handle, vec![file]).await {
-                                    add_log(format!("Could not open a window for a file: {}", err));
-                                }
-                            });
+                            open_or_reveal(app_handle, file);
                         }
                     } else {
                         forward_files_to_window(app_handle, MAIN_WINDOW_LABEL, files);
                     }
                 }
+            }
+            if let tauri::RunEvent::WindowEvent {
+                event: tauri::WindowEvent::Destroyed,
+                label,
+                ..
+            } = &event
+            {
+                forget_window(label);
             }
             if let tauri::RunEvent::WindowEvent {
                 event: tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }),

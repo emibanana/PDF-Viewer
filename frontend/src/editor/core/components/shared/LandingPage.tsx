@@ -2,6 +2,7 @@ import React from "react";
 import { Container } from "@mantine/core";
 import { useFileHandler } from "@editor/hooks/useFileHandler";
 import { openFilesFromDisk } from "@editor/services/openFilesFromDisk";
+import { withoutAlreadyOpen } from "@editor/services/alreadyOpen";
 import { Logo } from "@editor/ui/Logo";
 import { LandingActions } from "@editor/components/shared/LandingActions";
 import "@editor/components/shared/LandingPage.css";
@@ -15,8 +16,9 @@ const LandingPage = () => {
       multiple: true,
       onFallbackOpen: () => fileInputRef.current?.click(),
     });
-    if (files.length > 0) {
-      await addFiles(files);
+    const fresh = await withoutAlreadyOpen(files, []);
+    if (fresh.length > 0) {
+      await addFiles(fresh);
     }
   };
 

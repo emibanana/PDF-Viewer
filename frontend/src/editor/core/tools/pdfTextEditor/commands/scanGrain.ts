@@ -3,7 +3,7 @@
 // redo and replay draw the same pixels.
 
 import { luma } from "@editor/tools/pdfTextEditor/model/Color";
-import { median } from "@editor/tools/pdfTextEditor/util/median";
+import { medianInPlace } from "@editor/tools/pdfTextEditor/util/median";
 import type { RGBA } from "@editor/tools/pdfTextEditor/types";
 
 interface Pixels {
@@ -40,14 +40,17 @@ const darknessOf = (img: Pixels, paper: RGBA, lightInk: boolean) => {
 /** Spread of the paper's tone as a standard deviation, from the median deviation so the soft edges of letters do not count. */
 export function paperGrain(img: Pixels, paper: RGBA, lightInk = false): number {
   const darkness = darknessOf(img, paper, lightInk);
-  const levels: number[] = [];
+  const all = new Float64Array(img.rgba.length >> 2);
+  let count = 0;
   for (let i = 0; i < img.rgba.length; i += 4) {
     const d = darkness(i);
-    if (d <= INK_CONTRAST) levels.push(d);
+    if (d <= INK_CONTRAST) all[count++] = d;
   }
-  if (levels.length === 0) return 0;
-  const mid = median(levels);
-  return 1.4826 * median(levels.map((d) => Math.abs(d - mid)));
+  if (count === 0) return 0;
+  const levels = all.subarray(0, count);
+  const mid = medianInPlace(levels);
+  for (let i = 0; i < count; i++) levels[i] = Math.abs(levels[i] - mid);
+  return 1.4826 * medianInPlace(levels);
 }
 
 /** Replace the ink in a copied patch with pixels of the paper next to it. */

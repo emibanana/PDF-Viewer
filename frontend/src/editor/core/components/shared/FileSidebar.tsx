@@ -20,6 +20,7 @@ import { Button } from "@editor/ui/Button";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
 import { useFileState, useFileActions } from "@editor/contexts/file/fileHooks";
+import { withoutAlreadyOpen } from "@editor/services/alreadyOpen";
 import {
   useNavigationState,
   useNavigationActions,
@@ -883,7 +884,14 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
           await onUploadFiles(files);
           return;
         }
-        await addFiles(files);
+        const fresh = staysOnAdd
+          ? files
+          : await withoutAlreadyOpen(
+              files,
+              state.files.ids.map((id) => state.files.byId[id]),
+            );
+        if (fresh.length === 0) return;
+        await addFiles(fresh);
         // A tool that pinned its own workbench surface owns it - switching to
         // the viewer here strands the upload outside the tool being used.
         if (!staysOnAdd && !currentWorkbench.startsWith("custom:")) {

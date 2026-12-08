@@ -19,6 +19,10 @@ pub fn add_opened_file(label: &str, file_path: String) {
     }
 }
 
+pub fn queued_files() -> BTreeMap<String, Vec<String>> {
+    OPENED_FILES.lock().map(|queues| queues.clone()).unwrap_or_default()
+}
+
 #[tauri::command]
 pub fn get_opened_files(window: tauri::WebviewWindow) -> Vec<String> {
     OPENED_FILES

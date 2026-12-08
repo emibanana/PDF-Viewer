@@ -3,6 +3,7 @@ import { useAllFiles, useFileSelectors } from "@editor/contexts/FileContext";
 import { useWorkbenchSave } from "@editor/hooks/useWorkbenchSave";
 import { UnsavedChangesDialog } from "@editor/components/shared/UnsavedChangesDialog";
 import { DiskChangeDialog } from "@editor/components/shared/DiskChangeDialog";
+import { AlreadyOpenDialog } from "@editor/components/shared/AlreadyOpenDialog";
 import { answerUnsaved, useUnsavedPromptOpen } from "@editor/services/unsavedPrompt";
 
 /**
@@ -10,7 +11,7 @@ import { answerUnsaved, useUnsavedPromptOpen } from "@editor/services/unsavedPro
  * (it commits the open editor's edits and saves the file the view shows), then every other open
  * file that still has unsaved changes is saved to where it came from.
  * Mounted inside the workbench providers because Save needs the viewer and the file state.
- * Also hosts the "file changed on disk" dialog, the other question the app asks mid-session.
+ * Also hosts the app's other mid-session questions: "file changed on disk" and "already open".
  */
 export function UnsavedPromptHost() {
   const open = useUnsavedPromptOpen();
@@ -47,6 +48,7 @@ export function UnsavedPromptHost() {
         onKeepWorking={() => answerUnsaved("cancel")}
       />
       <DiskChangeDialog />
+      <AlreadyOpenDialog />
     </>
   );
 }
