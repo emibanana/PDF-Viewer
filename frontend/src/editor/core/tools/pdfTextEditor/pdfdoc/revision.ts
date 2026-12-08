@@ -100,7 +100,10 @@ export function appendRevision(
     sorted[sorted.length - 1].num + 1,
     xrefStreamNum >= 0 ? xrefStreamNum + 1 : 0,
   );
-  const idPart = pdf.trailerId ? ` /ID ${pdf.trailerId}` : "";
+  // An update's trailer repeats the previous one's entries, or readers lose the title and author.
+  const info = [...pdf.src.matchAll(/\/Info\s+\d+\s+\d+\s+R/g)].pop()?.[0];
+  const idPart =
+    (info ? ` ${info}` : "") + (pdf.trailerId ? ` /ID ${pdf.trailerId}` : "");
 
   if (xrefStreamNum < 0) {
     const xrefAt = at;

@@ -5,7 +5,10 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { downloadFile } from "@editor/services/downloadService";
+import { downloadFile, SAVES_TO_DISK } from "@editor/services/downloadService";
+import { trackSave } from "@editor/services/saveFeedback";
+import { useSaveStoredFile } from "@editor/hooks/useSaveStoredFile";
+import type { StirlingFileStub } from "@editor/types/fileContext";
 import { assertPdfSessionEditable } from "@editor/services/pdfSessionUnlock";
 import {
   getPdfAccess,
@@ -93,6 +96,9 @@ const INSERTED_IMAGE_RATIO = 0.4;
 /** Stands in for an editing action while a review is on, where the editor only tags. */
 const noop = () => {};
 
+/** Where a save ends up: the open file only, also the file on disk, or also a downloaded copy. */
+type SaveTarget = "workbench" | "disk" | "download";
+
 export default function PdfTextEditor(_props: BaseToolProps) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
@@ -141,6 +147,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [store],
   );
   const { addFiles, consumeFiles, selectors } = useFileContext();
+  const { saveStoredFile } = useSaveStoredFile();
   const { selectedTool, workbench } = useNavigationState();
   // Saving replaces the workbench file, so for a moment the selection points at
   // a file the editor has not adopted yet. Auto-load must sit that out.
@@ -219,7 +226,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       filename: string,
       toolId: OperationId = "pdfTextEditor",
       isCurrent: () => boolean = () => true,
-    ): Promise<File | null> => {
+    ): Promise<{ file: File; stub?: StirlingFileStub } | null> => {
       const edited = new File([blob], filename, { type: "application/pdf" });
       const sourceId = sourceFileIdRef.current;
       const parentStub = sourceId
@@ -253,7 +260,10 @@ export default function PdfTextEditor(_props: BaseToolProps) {
           // wrote, throwing away undo history.
           if (stirlingFiles[0]) adoptFile(stirlingFiles[0]);
           setSourceFile(stubs[0]?.id ?? null);
-          return stirlingFiles[0] ?? null;
+          // The stub goes back with the file: `selectors` only sees it after the next render.
+          return stirlingFiles[0]
+            ? { file: stirlingFiles[0], stub: stubs[0] }
+            : null;
         }
         if (!isCurrent()) return null;
         const added = await addFiles([edited], {
@@ -263,7 +273,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         if (!isCurrent()) return null;
         if (added[0]) adoptFile(added[0]);
         setSourceFile(added[0]?.fileId ?? null);
-        return added[0] ?? null;
+        return added[0] ? { file: added[0] } : null;
       } finally {
         setApplying(false);
       }
@@ -272,7 +282,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   );
 
   const doSave = useCallback(
-    async (download: boolean) => {
+    async (target: SaveTarget) => {
       const doc = store.document;
       if (!doc || savingRef.current || store.getState().loading) return;
       savingRef.current = true;
@@ -310,9 +320,13 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         // The write-back swaps the source file id, so only the document is compared.
         if (!saved || store.document !== doc) return;
         store.markSaved(exported);
-        if (download) {
+        const { file, stub } = saved;
+        const home = target === "disk" && SAVES_TO_DISK;
+        if (home && stub) {
+          await trackSave(stub.name, () => saveStoredFile(stub, file));
+        } else if (home || target === "download") {
           assertFilesNotBlocked([sourceId ?? undefined]);
-          await downloadFile({ data: saved, filename });
+          await downloadFile({ data: file, filename });
         }
       } catch (err) {
         // Surface the failure instead of silently dropping it - the user
@@ -323,23 +337,23 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         settle();
       }
     },
-    [store, openedFileName, applyToWorkbench],
+    [store, openedFileName, applyToWorkbench, saveStoredFile],
   );
 
   // Which action the risk modal is currently gating.
-  const pendingDownloadRef = useRef(false);
+  const pendingTargetRef = useRef<SaveTarget>("workbench");
 
   const runSave = useCallback(
-    async (download: boolean) => {
+    async (target: SaveTarget) => {
       const doc = store.document;
       if (!doc || savingRef.current || store.getState().loading) return;
       const risks = unackedRisks(doc);
       if (risks) {
-        pendingDownloadRef.current = download;
+        pendingTargetRef.current = target;
         setSaveRisks(risks);
         return;
       }
-      await doSave(download);
+      await doSave(target);
     },
     [store, doSave, unackedRisks],
   );
@@ -366,7 +380,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       });
       if (!save) throw new Error("Save cancelled at the risk warning");
     }
-    await doSave(false);
+    await doSave("workbench");
     // doSave reports its failures in the editor; the prompt must stay open.
     if (store.getState().dirty) throw new Error("Edits not saved");
   }, [store, doSave, unackedRisks]);
@@ -406,7 +420,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     ),
   );
 
-  const handleSave = useCallback(() => void runSave(false), [runSave]);
+  const handleSave = useCallback(() => void runSave("disk"), [runSave]);
   const autosaveQueued = useRef(false);
   const handleAutosave = useCallback(async () => {
     // One queued save covers every change made while the current one runs.
@@ -416,9 +430,9 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     // exported before this change, so wait it out and save again.
     while (savingRef.current) await saveSettledRef.current;
     autosaveQueued.current = false;
-    await runSave(false);
+    await runSave("workbench");
   }, [runSave]);
-  const handleDownload = useCallback(() => void runSave(true), [runSave]);
+  const handleDownload = useCallback(() => void runSave("download"), [runSave]);
 
   const handleConfirmSaveRisk = useCallback(() => {
     const doc = store.document;
@@ -432,7 +446,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     const answer = riskAnswerRef.current;
     riskAnswerRef.current = null;
     if (answer) answer(true);
-    else void doSave(pendingDownloadRef.current);
+    else void doSave(pendingTargetRef.current);
   }, [store, doSave]);
 
   const handleInsertImage = useCallback(

@@ -16,6 +16,7 @@ import {
   defineMissingGraphicsStates,
   type ObjectOpacity,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/defineMissingGraphicsStates";
+import { dropUnchangedObjects } from "@editor/tools/pdfTextEditor/pdfdoc/passes/dropUnchangedObjects";
 import { nameArtifactKinds } from "@editor/tools/pdfTextEditor/pdfdoc/passes/nameArtifactKinds";
 import { repairStructure } from "@editor/tools/pdfTextEditor/pdfdoc/passes/repairStructure";
 import { setDocumentLanguage } from "@editor/tools/pdfTextEditor/pdfdoc/passes/setDocumentLanguage";
@@ -151,8 +152,11 @@ async function serializeEdits(
   // so reading first always yielded an empty list and silently skipped the
   // shading repair on the first save after an edit.
   let bytes = PdfiumSave.serialize(doc, { incremental });
-  // First, on PDFium's exact bytes; skipped for incremental saves, whose bytes a signature covers.
-  if (!incremental) {
+  // First, on PDFium's exact bytes. An incremental save keeps what the signature covers,
+  // so only its new revision may be trimmed.
+  if (incremental) {
+    bytes = await dropUnchangedObjects(bytes, doc.openedBytes);
+  } else {
     bytes = await subsetEmbeddedFonts(
       bytes,
       doc.embeddedFontFiles(),

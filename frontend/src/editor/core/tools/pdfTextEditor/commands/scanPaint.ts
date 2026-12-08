@@ -29,6 +29,10 @@ import type {
   ComposedText,
   GlyphAtlas,
 } from "@editor/tools/pdfTextEditor/commands/scanGlyphs";
+import {
+  INK_GRAIN_MIN,
+  grainInk,
+} from "@editor/tools/pdfTextEditor/commands/scanGrain";
 import { transformObject } from "@editor/tools/pdfTextEditor/util/objectTransform";
 import {
   createBitmapImageObject,
@@ -45,6 +49,8 @@ export interface Canvas {
   created: number[];
   textPtrs: number[];
   searchableFontPtr: number;
+  /** The scan's paper grain around the block, see scanGrain. */
+  grain?: number;
 }
 
 export function pasteImage(
@@ -138,6 +144,7 @@ function scaleToSpan(
     transformObject(m, p, sx, 0, 0, 1, to.left - sx * drawn.left, 0);
 }
 
+/** `span` holds the letters; a trailing space in `text` is set past it. */
 export function emitSearchable(
   canvas: Canvas,
   text: string,
@@ -146,7 +153,18 @@ export function emitSearchable(
   fontSize: number,
   font: SearchableFont,
 ): void {
-  const ptrs = invisibleText(canvas, text, span, baseline, fontSize, font);
+  const letters = text.trimEnd().length;
+  const right =
+    span.left +
+    ((span.right - span.left) * text.length) / (letters || text.length || 1);
+  const ptrs = invisibleText(
+    canvas,
+    text,
+    { left: span.left, right },
+    baseline,
+    fontSize,
+    font,
+  );
   canvas.created.push(...ptrs);
   canvas.textPtrs.push(...ptrs);
 }
@@ -217,7 +235,9 @@ export function drawInFont(
     hollow: style.hollow,
   };
   const softened =
-    style.softness > 0 ? softenedCopy(canvas, placement, style, limit) : null;
+    style.softness > 0 || (canvas.grain ?? 0) >= INK_GRAIN_MIN
+      ? softenedCopy(canvas, placement, style, limit)
+      : null;
   if (softened) {
     emitSearchable(canvas, text, softened, baseline, style.fontSize, {
       originalFontPtr: canvas.searchableFontPtr,
@@ -249,7 +269,7 @@ function keepClear(
   });
 }
 
-// Crisp vector text stands out on a blurry scan, so blurry blocks get typed words as a picture softened to match.
+// Crisp vector text stands out on a blurry or grainy scan, so there typed words become a picture softened and grained to match.
 function softenedCopy(
   canvas: Canvas,
   placement: Placement,
@@ -277,6 +297,7 @@ function softenedCopy(
     toInkOnly(patch, WHITE);
     for (let i = 0; i < patch.rgba.length; i += 4)
       patch.rgba.set([placement.fill.r, placement.fill.g, placement.fill.b], i);
+    if (canvas.grain) grainInk(patch, canvas.grain);
     return pasteImage(canvas, patch, patch.rect)
       ? { left: box.left, right: box.right }
       : null;

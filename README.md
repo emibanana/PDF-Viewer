@@ -16,6 +16,8 @@ The goal is to fully replace **Adobe Acrobat Pro** and **Bluebeam Revu** with 1:
 
 ![PDF Viewer showing an architectural floor plan at 218% zoom, with recent files and the other drawings in the same folder in the left panel](docs/screenshots/viewer.png)
 
+**Scans become editable.** One click reads a scanned document, offline, and your changes are matched to the page's own lettering, ink and paper.
+
 ![Measuring a drawing: length, area, count and angle markups with value labels, the Measure panel with the page scale, and the Markups List with totals](docs/screenshots/measure-markups.png)
 
 ### This app is made purposely with no name
@@ -66,7 +68,8 @@ Fully open source, no brand, no login required
 | Fill XFA forms | ❌ | ✅ | ❌ | ✅ |
 | Prepare forms: create and edit text, checkbox, radio, dropdown and button fields | 🗺️ | 🟡 | ✅ | ✅ |
 | Field validation, calculations and JavaScript actions | ❌ | 🟡 | 🟡 | ✅ |
-| OCR scanned documents | 🗺️ | ✅ | ✅ | ✅ |
+| OCR scanned documents (offline, makes them searchable and editable) | ✅ | ✅ | ✅ | ✅ |
+| Edit scanned text matched to the scan's font, ink and paper grain | 🟡 | ❌ | ❌ | ✅ |
 | Compress and optimise | 🗺️ | ✅ | ✅ | ✅ |
 | Office to PDF and PDF to Word | 🗺️ | 🟡 | 🟡 | ✅ |
 | _Security_ | | | | |
@@ -86,7 +89,7 @@ Competitor columns reflect Bluebeam Revu 21 (Complete), Adobe Acrobat Pro and [O
 | **P2** | Revu-compatible review | Read and reply to Bluebeam markups, Markups List with status, custom columns and totals, Revu measurement values, CSV/XLSX summaries, XFDF review |
 | **P3** | Markup Studio | Tool Chest, properties panel, rich text and callouts, clouds and Cloud+, dimension lines, custom stamps, layers, overlay |
 | **P4** | Measurement and takeoff | Calibration, length, area, volume, count, cutouts, snapping, quantity export |
-| **P5** | Acrobat-class editing | Inline text editing, headers and Bates, forms, OCR, compress, Office conversion |
+| **P5** | Acrobat-class editing | Inline text editing, headers and Bates, forms, OCR (shipped), compress, Office conversion |
 | **P6** | Trust and scale | Certificate signing, PDF/A, accessibility, document sets, Visual Search |
 
 The full feature-by-feature map is in [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -101,7 +104,7 @@ Needs Windows 10 or 11 (64-bit) with the Microsoft Edge WebView2 runtime, which 
 
 The installer is not code-signed yet, so Windows SmartScreen may warn you the first time. Choose **More info**, then **Run anyway**.
 
-**macOS (13 or newer):** the `PDF-Viewer_<version>_macos_universal.dmg` from the release runs on Apple Silicon and Intel. It is not notarized: on macOS 15 open it once, then allow it under System Settings > Privacy & Security > Open Anyway (earlier versions: right-click the app, then Open). Some things differ from Windows: Print opens the pages in Preview (press Cmd+P there), updates are a download of the new .dmg, and there is no in-app default-app setting.
+**macOS (13 or newer):** the `PDF-Viewer_<version>_macos_universal.dmg` from the release runs on Apple Silicon and Intel. It is not notarized: on macOS 15 open it once, then allow it under System Settings > Privacy & Security > Open Anyway (earlier versions: right-click the app, then Open). Some things differ from Windows: Print opens the pages in Preview (press Cmd+P there), updates are a download of the new .dmg, there is no text recognition (OCR) for scans yet, and there is no in-app default-app setting.
 
 Your settings and saved signatures are kept in one file, `%APPDATA%\app.pdfviewer.desktop\user-data.json`.
 

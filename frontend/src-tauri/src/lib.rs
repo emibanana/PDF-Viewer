@@ -8,7 +8,7 @@ use commands::{
     add_opened_file, download_update, external_edit_cleanup, external_edit_open, print_pdf_external, install_update, build_main_window, clear_opened_files, file_disk_state,
     forward_files_to_window, get_desktop_os, get_opened_files, get_os_username, open_default_apps_settings, list_installed_fonts, list_sibling_pdfs, list_system_fonts, read_installed_font, InstalledFonts,
     open_in_new_window, pop_opened_files, serve_system_font, target_window_label, user_data_read, user_data_write, write_file_atomic,
-    MAIN_WINDOW_LABEL,
+    ocr_image, ocr_languages, MAIN_WINDOW_LABEL,
 };
 use utils::{add_log, get_app_logs};
 
@@ -189,6 +189,8 @@ pub fn run() {
             external_edit_open,
             external_edit_cleanup,
             print_pdf_external,
+            ocr_languages,
+            ocr_image,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

@@ -134,8 +134,9 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Create and edit form fields | Both | P5 | In progress: one Prepare mode on a pdf-lib field writer. No auto-detect of fields. Future work, deliberately unsupported for now: Submit-form buttons (the standard SubmitForm action sending values to a URL or email) and PDF-JavaScript calculations and formats; no PDF JavaScript runs at all, and a SubmitForm button in an existing PDF does nothing and makes no network call |
 | Attachments: add, remove, extract | Both | P5 | Viewing works today |
 | Compress and optimise | Both | P5 | Image recompression in a worker; no Ghostscript (AGPL) |
-| OCR scanned pages | Both | P5 | Windows built-in OCR from Rust |
-| OCR and font choice inside the PDF Text Editor | Acrobat | 🟡 | Font choice works from the installed Windows fonts (read by the Rust host, no prompt) plus the fonts in `public/fonts`; Japanese, Korean and Chinese need the Windows ones. The OCR action went with the server; rebuild it on Windows OCR (P5) |
+| OCR scanned pages | Both | 🟡 | In the PDF Text Editor, "Make text editable" reads scanned pages (and pages whose letters are outlines) with Windows' built-in OCR, offline, and keeps an invisible text layer, so a saved file is searchable. Page by page with progress and Cancel; shaded or yellowed paper is cleaned first, and sideways, upside-down and skewed pages are detected. Open: a one-click "make searchable" outside the editor, reading only a drawn box, macOS. Only languages whose Windows OCR pack is installed; handwriting and hand ticks read poorly. A 111-page signed 300 dpi scan grows from 5.5 MB to 7.1 MB |
+| Edit scanned text so it passes for the original | Acrobat | 🟡 | Only the words you change are redrawn, from the scan's own letters where it has them, otherwise in the closest font with matched weight, blur and grain; covers are rebuilt from the surrounding paper. Every other word keeps its scanned pixels. Phrase search keeps working across an edit and its undo. Open: sideways lettering on drawings is matched poorly; on a crisp scan an edited line can split into several text blocks once the file is reopened |
+| OCR and font choice inside the PDF Text Editor | Acrobat | ✅ | Font choice works from the installed Windows fonts (read by the Rust host, no prompt) plus the fonts in `public/fonts`; Japanese, Korean and Chinese need the Windows ones. OCR runs on Windows OCR; a page whose recognised words don't line up with the scan offers "Recognise this page again" |
 | Repair a damaged PDF | Acrobat | P5 | The Repair button went with the server; rebuild client-side (rebuild the cross-reference table, drop broken objects) |
 | PDF to images, images to PDF | Both | P5 | Fully client-side |
 | Office to PDF and PDF to Word | Both | P5 | Through the user's installed Office (COM); Word can open PDFs |
@@ -175,6 +176,25 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 
 ---
 
+## Scanned documents: open items
+
+| Item | Worth fixing? |
+| --- | --- |
+| A one-click "make searchable" outside the text editor | **Yes, next.** The recognition and the text layer exist; this is mostly a button and a progress bar |
+| On a crisp scan, an edited line reopens as several blocks: the typed words are saved as visible text, the rest invisible | **Yes, if lines get re-edited after saving.** Small: save typed words as a picture over invisible text, as blurry or grainy scans already do. Cost: they are a little softer at high zoom |
+| Saving a 111-page scan freezes the window for about 5 s (signed files a little longer) | **Later.** Needs the export moved off the UI thread, a large change that every save goes through |
+| Sideways lettering on drawings: one block per word, poor font match | **Only if drawings get edited.** Needs turned words grouped into lines before matching |
+| Typed words can look a little lighter than the scan's, with a slightly wider gap after them | **Later.** Tune the weight and spacing match against more real scans |
+| Reading only a drawn box (text the page pass missed) | **Later.** Useful on drawings, medium effort |
+| If Cancel lands between pages, the button may hide until an unread page is scrolled to (seen in the code, not reproduced) | **No** until someone hits it |
+| Recognition cannot be undone, only discarded | **No.** The layer is invisible, and Discard removes it |
+| Handwriting and hand ticks read as junk; likely misreads are not underlined | **No.** Windows OCR is the limit and reports no confidence; it would take another recogniser |
+| OCR on macOS | **Only if the Mac build gets users** |
+| A signed scan embeds its added fonts whole, a few hundred KB, since signed saves skip font subsetting | **No.** Small next to the scan itself |
+| Development builds log `useFileSelectors` errors (`useWorkbenchSave` reads the file store while rendering) | **Cheap, separate.** Not seen in release builds, which skip the check |
+
+Not checked yet: an installed build, "Save PDF" on a file with no location on disk, "Recognise this page again", picking a language by hand, handwriting by eye, and what Acrobat says about a signature after a scan is edited.
+
 ## Housekeeping
 
 | Item | Status | Notes |
@@ -193,7 +213,7 @@ Each phase ends with a usable release. Phases overlap where work is independent,
 | **P2** | Revu-compatible review | Markup model and Properties panel (M0); read and write Bluebeam's markup data (subject, status, layer, custom columns); Markups List grid with grouping, filters, status, replies, custom columns and totals; show the values of Revu measurements; CSV/XLSX/PDF summaries; XFDF import/export and shared-folder review | Open a Revu-marked drawing set without a Revu licence, see every markup with its status and columns, reply, change status and send it back |
 | **P3** | Markup Studio | Tool Chest; rich text and callouts (M1); line ends, dimensions, arcs (M2); clouds and Cloud+ (M3, shipped, Revu check open); image markups (M4, shipped); custom stamps; workspace profiles; layers; legends; overlay compare; split view; align/group/lock (M6) | Create markups the way you do in Revu |
 | **P4** | Measurement and takeoff | Calibration and viewports; length, area, perimeter, volume, count, angle, radius; cutouts; Spaces; sketch to scale; quantity export | Do quantity takeoffs without a Revu licence |
-| **P5** | Acrobat-class editing | Inline text editing; header/footer and Bates; page labels; hyperlinks and auto-linking; form field authoring; attachments; compress; OCR (Windows OCR); image and Office conversion | Replace Acrobat Pro for everyday document work |
+| **P5** | Acrobat-class editing | Inline text editing; header/footer and Bates; page labels; hyperlinks and auto-linking; form field authoring; attachments; compress; OCR (Windows OCR, shipped in the text editor); image and Office conversion | Replace Acrobat Pro for everyday document work |
 | **P6** | Trust and scale | Certificate signing, timestamps, validation; PDF/A; accessibility check; document sets and slip sheets; Visual Search; Dynamic Fill | Use it for regulated and large-project work |
 
 ### Why this order

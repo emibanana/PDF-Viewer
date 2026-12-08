@@ -606,10 +606,11 @@ export function capturePatch(
   m: WrappedPdfiumModule,
   page: Page,
   rect: PageRect,
+  pxPerPoint = INK_SCALE,
 ): PixelPatch | null {
   try {
     const o = rawView(page).apply(0, 0);
-    const slice = renderSlice(m, page, rect, 0, INK_SCALE);
+    const slice = renderSlice(m, page, rect, 0, pxPerPoint);
     if (!slice) return null;
     const { width, height, stride, scale } = slice;
     const rgba = new Uint8Array(width * height * 4);

@@ -75,6 +75,16 @@ Everything the app remembers about the user lives in one file: `%APPDATA%\app.pd
 
 The installer is fetched with Windows' own `curl.exe` (no extra HTTP crate), saved under `%TEMP%\PDF-Viewer-update`, then started with `msiexec /i`; the app closes every window through the normal close path, so the unsaved-changes prompt still applies. The "Do not remind me about updates" checkbox is the same flag as the Settings switch "Check for updates when the app starts" (`pdfviewer.updates.autoCheck` in localStorage); a manual "Check for Updates" still works when it is off.
 
+## Scanned pages and OCR
+
+`pdfTextEditor/util/ocrEngine.ts` is a core seam; the studio file calls the Rust `ocr_image` command (`Windows.Media.Ocr`, nothing bundled, none on macOS). `ocrImage.ts` cleans, turns and deskews the page picture, `ocrPage.ts` writes the words as invisible (Tr 3) text, and the scanned-text editing in `commands/scan*.ts` takes it from there. `commands/scanGrain.ts` matches paper and ink grain; its noise is seeded so undo and redo redraw the same pixels. Windows OCR reports no confidence, so attempts are ranked by `plausibility()`: upside-down pages read as plausible-looking junk, so test it with real recogniser output.
+
+- The text layer is set in a loaded TrueType face, not a standard font name: PDFium writes one font object per text object for the latter.
+- Search reads content order and a redraw appends to it, so `scanTextEdit.ts` moves the block's text, and the invisible text after it, back into reading order. Only text nothing paints over may move.
+- PDFium's incremental save (signed files) writes again every object it loaded, page pictures included; `pdfdoc/passes/dropUnchangedObjects.ts` trims the new revision.
+- `selectors.getStirlingFileStub` sees a new version only after the next render: pass the stub `createStirlingFilesAndStubs` returned instead.
+- To drive the desktop dev app over CDP, add `.additional_browser_args("... --remote-debugging-port=9444")` in `commands/window.rs` (the WebView2 env var is ignored), and revert it after. Start it with `-c` giving another `identifier`: otherwise it shares the installed app's single-instance lock and the user's file opens land in it.
+
 ## Windows gotchas
 
 - Files are CRLF on disk; git warns about it. Keep edits line-ending neutral (read and write with `newline=''` in scripts).

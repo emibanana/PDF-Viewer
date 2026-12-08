@@ -37,8 +37,7 @@ export const EditorPanelActions = memo(function EditorPanelActions({
       <Group gap="xs" wrap="nowrap">
         <Tooltip
           label={t("pdfTextEditor.saveTooltip", {
-            defaultValue:
-              "Apply changes to the file in your workspace ({{shortcut}})",
+            defaultValue: "Save changes to the file ({{shortcut}})",
             shortcut: modShortcut("S"),
           })}
         >

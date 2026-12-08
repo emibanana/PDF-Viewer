@@ -36,7 +36,7 @@ export function useSelectedFontNote(
         if (scanNote === "offInk")
           return t(
             "pdfTextEditor.inspector.scannedTextOffInk",
-            "Scanned text · its recognised words sit off the scanned words, so this block cannot be edited. Run OCR again.",
+            "Scanned text · its recognised words sit off the scanned words, so this block cannot be edited until the page is recognised again.",
           );
         return scanNote === "dropsTyping"
           ? t(

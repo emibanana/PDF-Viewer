@@ -13,6 +13,8 @@ import {
   type ScanNote,
 } from "@editor/tools/pdfTextEditor/hooks/useSelectedFontNote";
 import { ScanHint } from "@editor/tools/pdfTextEditor/components/ScanHint";
+import { OcrAction } from "@editor/tools/pdfTextEditor/components/OcrAction";
+import { useOcrJob } from "@editor/tools/pdfTextEditor/util/ocrJob";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import { useScanFontMatch } from "@editor/tools/pdfTextEditor/hooks/useScanFontMatch";
 import {
@@ -78,12 +80,18 @@ export const EditorSidebar = memo(function EditorSidebar({
     if (hasSelection) setTab("selected");
   }, [hasSelection]);
 
-  const fontNote = useSelectedFontNote(
-    state,
-    selection,
-    selectedScanNote(store, state, selection),
-  );
+  const scanNote = selectedScanNote(store, state, selection);
+  const fontNote = useSelectedFontNote(state, selection, scanNote);
+  // A text layer that does not fit the scan can only be fixed by reading the page again.
+  const badLayerPages =
+    scanNote === "misaligned" || scanNote === "offInk"
+      ? state.pages
+          .filter((p) => p.runs.some((r) => selection.runIds.includes(r.id)))
+          .map((p) => p.pageIndex)
+      : [];
   const scanFontMatch = useScanFontMatch(store, state, selection);
+  // With nothing selected the scan hint shows the run; a selection replaces that panel.
+  const readingBehindSelection = useOcrJob().running && hasSelection;
 
   if (!state.hasDocument) {
     return (
@@ -126,6 +134,18 @@ export const EditorSidebar = memo(function EditorSidebar({
       <LanguagesInUse.Provider value={state.languagesInUse}>
         <Box>
           <Tabs.Panel value="selected">
+            {(badLayerPages.length > 0 || readingBehindSelection) && (
+              <Box p="xs">
+                <OcrAction
+                  store={store}
+                  pages={badLayerPages}
+                  label={t(
+                    "pdfTextEditor.ocr.readAgain",
+                    "Recognise this page again",
+                  )}
+                />
+              </Box>
+            )}
             {hasSelection ? (
               <SelectionInspector
                 controller={controller}
@@ -139,7 +159,7 @@ export const EditorSidebar = memo(function EditorSidebar({
                 onUngroup={onUngroup}
               />
             ) : (
-              <NothingSelected pages={state.pages} />
+              <NothingSelected pages={state.pages} store={store} />
             )}
           </Tabs.Panel>
           <Tabs.Panel value="document">
@@ -163,7 +183,7 @@ export const EditorSidebar = memo(function EditorSidebar({
 });
 
 /** What the Selected tab shows before the user has picked anything. */
-function NothingSelected(props: { pages: PageSnapshot[] }) {
+function NothingSelected(props: { pages: PageSnapshot[]; store: EditorStore }) {
   const { t } = useTranslation();
   return (
     <Center p="xl" data-testid="pdf-editor-nothing-selected">

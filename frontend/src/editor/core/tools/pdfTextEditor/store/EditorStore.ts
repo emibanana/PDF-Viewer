@@ -331,6 +331,37 @@ export class EditorStore {
     this.patch({ groupingMode: mode, pages, dirty: this.isDirty() });
   }
 
+  /**
+   * Read a page's text again after a text layer was written to it outside a
+   * command. Images and shapes keep their models, so undo steps on them stay
+   * good; `textReplaced` drops history, whose run ids are gone.
+   */
+  rereadPageText(pageIndex: number, textReplaced: boolean): void {
+    const doc = this.doc;
+    if (!doc) return;
+    const page = doc.page(pageIndex);
+    page.markNeedsGenerate();
+    page.flushGenerate(doc.module);
+    const { images, shapes, tables } = page;
+    page.loaded = false;
+    page.setRuns([]);
+    page.setImages([]);
+    page.setShapes([]);
+    PdfiumTextReader.populate(doc, page, this.state.groupingMode);
+    page.setImages(images);
+    page.setShapes(shapes);
+    page.tables = tables;
+    page.markDirty();
+    if (textReplaced) {
+      this.history.clear();
+      this.savedTop = null;
+      this.selection.clear();
+    }
+    this.bakedDirty = true;
+    this.resnapshot();
+    this.patch({ dirty: true });
+  }
+
   /** Begin a load and return a token. */
   beginLoad(): number {
     return ++this.loadToken;

@@ -1872,8 +1872,8 @@ download = "Download"
 downloadAndInstall = "Download and install"
 downloading = "Downloading the installer..."
 failed = "The update failed: {{message}}"
-installNow = "Install now"
 installing = "Starting the installer..."
+installNow = "Install now"
 later = "Later"
 openReleasePage = "Open release page"
 progress = "{{received}} MB"
@@ -2579,6 +2579,13 @@ tags = "automation,folder,scanning,watch folder,hot folder,automatic processing,
 [devSsoGuide]
 tags = "SSO,single sign-on,authentication,SAML,OAuth,OIDC,login,enterprise,identity provider,IdP"
 
+[diskChange]
+body = "{{name}} was changed by another program, and you have unsaved changes to it here. Reloading discards your changes."
+keep = "Keep my changes"
+reload = "Reload from disk"
+reloaded = "Reloaded {{name}} from disk"
+title = "File changed on disk"
+
 [encryptedPdfUnlock]
 actionIgnored = "{{action}} restriction ignored"
 actionUnlocked = "{{action}} unlocked for this session"
@@ -2926,6 +2933,7 @@ filled = "filled"
 flattenAfterFilling = "Flatten after filling"
 goToPage = "Go to this page"
 noFields = "No fillable form fields found in this PDF."
+openLinkConfirm = "Open this link?\n\n{{url}}"
 page = "Page"
 placeholderEnter = "Enter"
 placeholderSelect = "Select"
@@ -2936,7 +2944,6 @@ rescanFormFields = "Re-scan form fields"
 save = "Save"
 saveShortcut = "{{shortcut}} to save"
 saving = "Saving..."
-openLinkConfirm = "Open this link?\n\n{{url}}"
 selectOptionPlaceholder = "— select —"
 skippedEdits_one = "1 change could not be applied:"
 skippedEdits_other = "{{count}} changes could not be applied:"
@@ -3037,19 +3044,19 @@ fill = "Fill"
 label = "Form editor mode"
 prepare = "Prepare"
 
-[formFill.prepare]
-hint = "Pick a field type and draw it on the page, or select a field to edit, move or delete it."
-tabColumn = "Column"
-tabOrder = "Tab order on pages with new fields"
-tabRow = "Row"
-tabStructure = "Structure"
-
 [formFill.modify]
 commit = "Save {{count}} change(s)"
 delete = "Delete"
 empty = "This PDF has no form fields yet."
 groupSizeHint = "Use Option size"
 restore = "Restore"
+
+[formFill.prepare]
+hint = "Pick a field type and draw it on the page, or select a field to edit, move or delete it."
+tabColumn = "Column"
+tabOrder = "Tab order on pages with new fields"
+tabRow = "Row"
+tabStructure = "Structure"
 
 [getPdfInfo]
 downloadJson = "Download JSON"
@@ -3530,6 +3537,7 @@ clear = "Remove cutouts"
 count = "Cutouts: {{count}}"
 done = "Done"
 drawing = "Draw the hole: click its corners, or drag a rectangle. Esc or Done stops."
+
 [markups.dock]
 noSelection = "Select a markup to see its properties."
 
@@ -3546,15 +3554,6 @@ cropTop = "Crop top"
 replace = "Replace image"
 resetCrop = "Reset crop"
 title = "Image"
-
-[markups.snap]
-centre = "Centre line"
-endpoint = "Endpoint"
-hint = "Pull points onto the drawing's lines. Hold Alt to place a point freely."
-intersection = "Intersection"
-midpoint = "Midpoint"
-nearest = "Nearest"
-title = "Snap"
 
 [markups.list]
 clearFilters = "Clear filters"
@@ -3607,6 +3606,16 @@ unit = "Unit"
 volume = "Volume"
 wallArea = "Wall Area"
 
+[markups.list.csv]
+fileSuffix = "Markups"
+group = "Group"
+markup = "Markup"
+mixedUnits = "mixed"
+rowType = "Row type"
+saved = "Markups List exported."
+subtotal = "Subtotal"
+total = "Total"
+
 [markups.list.custom]
 add = "Add column"
 choice = "Choice"
@@ -3617,15 +3626,6 @@ remove = "Remove column {{column}}"
 text = "Text"
 title = "Custom columns"
 type = "Column type"
-[markups.list.csv]
-fileSuffix = "Markups"
-group = "Group"
-markup = "Markup"
-mixedUnits = "mixed"
-rowType = "Row type"
-saved = "Markups List exported."
-subtotal = "Subtotal"
-total = "Total"
 
 [markups.list.filter]
 author = "Author"
@@ -3655,8 +3655,8 @@ length = "Length"
 note = "Note"
 other = "Other"
 polygon = "Polygon"
-polyline = "Polyline"
 polylength = "Polylength"
+polyline = "Polyline"
 rectangle = "Rectangle"
 redaction = "Redaction"
 squiggly = "Squiggly Underline"
@@ -3667,14 +3667,8 @@ underline = "Underline"
 volume = "Volume"
 wall = "Wall"
 
-[markups.rich]
-bold = "Bold"
-colour = "Colour"
-italic = "Italic"
-size = "Size"
-strike = "Strike through"
-title = "Text formatting"
-underline = "Underline"
+[markups.popout]
+waiting = "Waiting for the main window…"
 
 [markups.props]
 angle = "Angle"
@@ -3717,6 +3711,15 @@ toolDefaultsHint = "Applied to the markups you draw next. Select a markup to edi
 volume = "Volume"
 wallArea = "Wall area"
 
+[markups.rich]
+bold = "Bold"
+colour = "Colour"
+italic = "Italic"
+size = "Size"
+strike = "Strike through"
+title = "Text formatting"
+underline = "Underline"
+
 [markups.scale]
 applyAll = "Apply to all pages"
 calibrate = "Calibrate"
@@ -3750,6 +3753,20 @@ select = "Select"
 strikeout = "Strikeout"
 textBox = "Text box"
 underline = "Underline"
+
+[markups.snap]
+centre = "Centre line"
+endpoint = "Endpoint"
+hint = "Pull points onto the drawing's lines. Hold Alt to place a point freely."
+intersection = "Intersection"
+midpoint = "Midpoint"
+nearest = "Nearest"
+title = "Snap"
+
+[markups.toolLock]
+hint = "Tool lock: every markup tool stays armed until Esc ({{key}})"
+title = "Tool lock"
+
 [markups.tools]
 angle = "Angle"
 arc = "Arc"
@@ -3768,12 +3785,6 @@ measure = "Measure"
 polylength = "Polylength"
 volume = "Volume"
 wall = "Wall"
-
-[markups.toolLock]
-hint = "Tool lock: every markup tool stays armed until Esc ({{key}})"
-title = "Tool lock"
-[markups.popout]
-waiting = "Waiting for the main window…"
 
 [merge]
 submit = "Merge"
@@ -3858,6 +3869,36 @@ fileUpload = "Use the <strong>Files</strong> button to upload or pick a recent P
 leftPanel = "The left <strong>Tools</strong> panel lists everything you can do. Browse categories or search to find a tool quickly."
 quickAccess = "Start at the <strong>Quick Access</strong> rail to jump between Reader, Automate, your files, and all the tours."
 wrapUp = "That is what is new in V2. Open the <strong>Tours</strong> menu anytime to replay this, the Tools tour, or the Admin tour."
+
+[overlay]
+balance = "Fade between file 1 and file 2"
+chooseFile = "Choose document"
+close = "Close overlay"
+colours = "Colours"
+failed = "These pages could not be shown."
+fileN = "File {{n}}"
+legend = "Colour key"
+legendAdded = "Only in file 2: {{name}}"
+legendBoth = "Dark: in both files"
+legendFile1 = "File 1: {{name}}"
+legendFile2 = "File 2: {{name}}"
+legendRemoved = "Only in file 1: {{name}}"
+legendUnchanged = "Grey: in both files"
+link = "Page both files together"
+needSecond = "Open a second PDF to compare the two."
+noFile = "No file"
+nudge = "Align file 2"
+nudgeDown = "Move down"
+nudgeHint = "Shift: 5 mm steps"
+nudgeLeft = "Move left"
+nudgeReadout = "x {{x}} mm, y {{y}} mm"
+nudgeReset = "Reset alignment"
+nudgeRight = "Move right"
+nudgeUp = "Move up"
+rendering = "Rendering..."
+showDifference = "Show difference"
+swap = "Swap file 1 and file 2"
+title = "Overlay pages"
 
 [overlay-pdfs]
 tags = "Overlay"
@@ -3990,7 +4031,7 @@ SIDE_STITCH_BOOKLET_SORT = "Arrange pages for side‑stitch booklet printing (op
 download = "Download"
 downloadTooltip = "Save and download the edited PDF"
 save = "Save PDF"
-saveTooltip = "Apply changes to the file in your workspace ({{shortcut}})"
+saveTooltip = "Save changes to the file ({{shortcut}})"
 tags = "edit text,modify text,change text,edit content,update text,rewrite,correct,amend,redline,revise,text editor,content editor"
 title = "PDF Text Editor"
 unsaved = "(unsaved)"
@@ -4030,7 +4071,7 @@ formLiftChangesDrawing = "Can't edit this: it is drawn as part of a group whose 
 insertImage = "Could not insert the selected image."
 needsShaping = "The editor can't yet draw this script's joined letters and vowel signs correctly, so this change was not made."
 replaceClippedImage = "Can't replace this image: it is cropped, and the replacement would show the parts the crop hides."
-scanOffInk = "Can't edit this text: its recognised words don't line up with the scan. Run OCR again."
+scanOffInk = "Can't edit this text: its recognised words don't line up with the scan. Recognise the page again."
 unsafeRtlEdit = "Can't make this edit: the editor can't redraw this line's right-to-left text without changing it."
 
 [pdfTextEditor.externalEdit]
@@ -4186,19 +4227,20 @@ nothingSelectedHint = "Click any text, image or shape on the page to edit it her
 oneImage = "Image"
 oneShape = "Shape"
 oneText = "Text"
-outlinedTextHint_one = "This page's text is drawn as shapes, so there is no text to edit. Run OCR first to make it editable."
-outlinedTextHint_other = "{{count}} pages have their text drawn as shapes, so there is no text to edit. Run OCR first to make it editable."
+outlinedTextHint_one = "This page's text is drawn as shapes, so there is no text to edit."
+outlinedTextHint_other = "{{count}} pages have their text drawn as shapes, so there is no text to edit."
 pages = "Pages"
-scanHint_one = "This page is a scanned image with no text to edit. Run OCR first to make its text editable."
-scanHint_other = "{{count}} pages are scanned images with no text to edit. Run OCR first to make their text editable."
+scanHint_one = "This page is a scanned image with no text to edit."
+scanHint_other = "{{count}} pages are scanned images with no text to edit."
 scannedText = "Scanned text · changed words are covered and redrawn in a matching font."
 scannedTextMisaligned = "Scanned text · its recognised words do not line up with the scan, so this block cannot be edited or deleted."
 scannedTextNoFont = "Scanned text · typed words in this script cannot be drawn yet, so they are not kept. Deleting words still works."
-scannedTextOffInk = "Scanned text · its recognised words sit off the scanned words, so this block cannot be edited. Run OCR again."
+scannedTextOffInk = "Scanned text · its recognised words sit off the scanned words, so this block cannot be edited until the page is recognised again."
+someUnreadHint = "This document has pages with no text to edit, such as scans."
 tabDocument = "Document"
 tabSelected = "Selected"
 textBoxes = "Text boxes"
-unreadPagesHint = "{{count}} pages have no text to edit: some are scanned images and some draw their text as shapes. Run OCR first to make them editable."
+unreadPagesHint = "{{count}} pages have no text to edit: some are scanned images and some draw their text as shapes."
 width = "Width"
 widthHint = "Text re-wraps to fit the width."
 x = "X"
@@ -4349,6 +4391,16 @@ save = "Save"
 style = "Style"
 tapToPlace = "Tap the page where the text should go"
 unlock = "Unlock"
+
+[pdfTextEditor.ocr]
+automatic = "Auto"
+failed = "Text recognition failed: {{reason}}"
+language = "Language"
+makeEditable = "Make text editable"
+nothingFound_one = "No text was found on {{count}} page."
+nothingFound_other = "No text was found on {{count}} pages."
+progress = "Recognising page {{current}} of {{total}}…"
+readAgain = "Recognise this page again"
 
 [pdfTextEditor.pageView]
 renderFailed = "Failed to render page"
@@ -4668,9 +4720,9 @@ attachments = "Attachments"
 bookmarks = "Bookmarks"
 comments = "Comments"
 files = "Files"
+nearby = "In this folder"
 noFolder = "Open a file from disk to see its folder."
 noNearby = "No other PDFs in this folder."
-nearby = "In this folder"
 pages = "Pages"
 recent = "Recent"
 retract = "Hide panel"
@@ -4908,6 +4960,61 @@ title = "Sanitize PDF"
 [sanitizePdf]
 tags = "clean,secure,safe,remove-threats"
 
+[saveError]
+heading = "Couldn't save {{name}}"
+location = "Location"
+osCode = "Error {{code}}"
+retry = "Try again"
+saveCopy = "Save a copy..."
+type = "Error type"
+unchanged = "Your changes are still open here and nothing on disk was altered."
+
+[saveError.diskFull]
+name = "Disk full"
+reason = "There is not enough free space to write {{name}}. Free some space, or save a copy on another drive."
+title = "The disk is full"
+
+[saveError.folderMissing]
+name = "Folder not found"
+reason = "{{folder}} cannot be found. It may have been moved, renamed or deleted, or its drive disconnected. Save a copy somewhere else."
+title = "The folder no longer exists"
+
+[saveError.inUse]
+name = "File in use"
+reason = "{{name}} can't be replaced while another program has it open, such as another PDF viewer, Word or a sync app. Close it there, then try again."
+title = "The file is open in another program"
+
+[saveError.networkUnavailable]
+name = "Network location unavailable"
+reason = "{{folder}} is on a network drive or server that did not respond. Check the connection, then try again."
+title = "The network location is not available"
+
+[saveError.other]
+name = "Write failed"
+reason = "{{name}} could not be written. Your changes are still open here: try again, or save a copy somewhere else."
+title = "The file could not be saved"
+
+[saveError.pathTooLong]
+name = "Path too long"
+reason = "The full path of {{name}} is longer than the system allows. Save a copy in a folder with a shorter path."
+title = "The file path is too long"
+
+[saveError.permissionDenied]
+name = "Permission denied"
+reason = "This account is not allowed to create files in {{folder}}. The folder's permissions may be blocking it. Save a copy somewhere else, or ask for write access."
+title = "No permission to save in this folder"
+
+[saveError.readOnly]
+name = "Read-only file"
+reason = "{{name}} is marked read-only, or its location is write-protected. Make the file writable in its properties, or save a copy under another name."
+title = "The file is read-only"
+
+[saveProgress]
+files_one = "{{count}} file"
+files_other = "{{count}} files"
+saved = "Saved"
+saving = "Saving..."
+
 [scalePages]
 tags = "resize,adjust,scale,page size,resize page,scale page,change size,adjust size,enlarge,shrink page,fit to page,A4,letter size"
 title = "Adjust page-scale"
@@ -4922,6 +5029,63 @@ title = "Extracted Images"
 [search]
 noResults = "No results found"
 placeholder = "Enter search term..."
+
+[searchPanel]
+applyRedactions = "Apply {{count}} redactions"
+bulk = "Mark selected hits"
+checkFile = "Select every hit in {{name}}"
+checkHit = "Select this hit"
+clear = "Clear"
+collapse = "Collapse"
+deselect = "Deselect"
+expand = "Expand"
+invalid = "That search is not valid for this match type."
+marked = "Marked {{added}} hits."
+markedSkipped = "Marked {{added}} hits. {{skipped}} are in other files: open a file to mark its hits."
+matchCase = "Match case"
+mode = "Match"
+none = "No results."
+noText = "{{count}} pages have no text and cannot be searched."
+page = "Page {{page}}"
+patterns = "Find sensitive data"
+placeholder = "Search"
+redactionsApplied = "Redactions applied. Save the file to keep them."
+redactionsFailed = "The redactions could not be applied."
+run = "Search"
+scope = "In"
+searching = "Searching…"
+selected = "{{count}} selected"
+stop = "Stop"
+summary = "{{hits}} hits in {{files}} files"
+title = "Search"
+wholeWord = "Whole word"
+
+[searchPanel.bulkKinds]
+highlight = "Highlight"
+redact = "Redact"
+strikeout = "Strike out"
+underline = "Underline"
+
+[searchPanel.modes]
+boolean = "AND, OR, NOT"
+regex = "Regex"
+text = "Text"
+wildcard = "Wildcards (* ?)"
+
+[searchPanel.patternNames]
+creditCard = "Card numbers"
+date = "Dates"
+email = "Email addresses"
+iban = "IBAN"
+ipAddress = "IP addresses"
+phone = "Phone numbers"
+ssn = "US Social Security numbers"
+url = "Web addresses"
+
+[searchPanel.scopes]
+file = "This file"
+folder = "This file's folder"
+open = "All open files"
 
 [settings]
 backToSections = "All settings"
@@ -5834,6 +5998,15 @@ title = "Split PDF by Chapters"
 [splitPdfByChapters]
 tags = "split,chapters,bookmarks,organize"
 
+[splitView]
+close = "Close split view"
+dropHere = "Drop a PDF to open it in this window"
+failed = "This file could not be shown."
+file = "Document in the second pane"
+needSecond = "Open a second PDF to compare it here."
+sync = "Scroll both together"
+title = "Split view"
+
 [storageShare]
 title = "Share File"
 
@@ -6376,161 +6549,3 @@ confirm = "Extract"
 message_one = "This ZIP contains {{count}} file. Extract anyway?"
 message_other = "This ZIP contains {{count}} files. Extract anyway?"
 title = "Large ZIP File"
-
-[diskChange]
-body = "{{name}} was changed by another program, and you have unsaved changes to it here. Reloading discards your changes."
-keep = "Keep my changes"
-reload = "Reload from disk"
-reloaded = "Reloaded {{name}} from disk"
-title = "File changed on disk"
-
-[searchPanel]
-applyRedactions = "Apply {{count}} redactions"
-bulk = "Mark selected hits"
-checkFile = "Select every hit in {{name}}"
-checkHit = "Select this hit"
-clear = "Clear"
-collapse = "Collapse"
-deselect = "Deselect"
-expand = "Expand"
-invalid = "That search is not valid for this match type."
-marked = "Marked {{added}} hits."
-markedSkipped = "Marked {{added}} hits. {{skipped}} are in other files: open a file to mark its hits."
-matchCase = "Match case"
-mode = "Match"
-none = "No results."
-noText = "{{count}} pages have no text and cannot be searched."
-page = "Page {{page}}"
-patterns = "Find sensitive data"
-placeholder = "Search"
-redactionsApplied = "Redactions applied. Save the file to keep them."
-redactionsFailed = "The redactions could not be applied."
-run = "Search"
-scope = "In"
-searching = "Searching…"
-selected = "{{count}} selected"
-stop = "Stop"
-summary = "{{hits}} hits in {{files}} files"
-title = "Search"
-wholeWord = "Whole word"
-
-[searchPanel.bulkKinds]
-highlight = "Highlight"
-redact = "Redact"
-strikeout = "Strike out"
-underline = "Underline"
-
-[searchPanel.modes]
-boolean = "AND, OR, NOT"
-regex = "Regex"
-text = "Text"
-wildcard = "Wildcards (* ?)"
-
-[searchPanel.patternNames]
-creditCard = "Card numbers"
-date = "Dates"
-email = "Email addresses"
-iban = "IBAN"
-ipAddress = "IP addresses"
-phone = "Phone numbers"
-ssn = "US Social Security numbers"
-url = "Web addresses"
-
-[searchPanel.scopes]
-file = "This file"
-folder = "This file's folder"
-open = "All open files"
-
-[splitView]
-close = "Close split view"
-dropHere = "Drop a PDF to open it in this window"
-failed = "This file could not be shown."
-file = "Document in the second pane"
-needSecond = "Open a second PDF to compare it here."
-sync = "Scroll both together"
-title = "Split view"
-
-[overlay]
-balance = "Fade between file 1 and file 2"
-chooseFile = "Choose document"
-close = "Close overlay"
-colours = "Colours"
-failed = "These pages could not be shown."
-fileN = "File {{n}}"
-legend = "Colour key"
-legendAdded = "Only in file 2: {{name}}"
-legendBoth = "Dark: in both files"
-legendFile1 = "File 1: {{name}}"
-legendFile2 = "File 2: {{name}}"
-legendRemoved = "Only in file 1: {{name}}"
-legendUnchanged = "Grey: in both files"
-link = "Page both files together"
-needSecond = "Open a second PDF to compare the two."
-noFile = "No file"
-nudge = "Align file 2"
-nudgeDown = "Move down"
-nudgeHint = "Shift: 5 mm steps"
-nudgeLeft = "Move left"
-nudgeReadout = "x {{x}} mm, y {{y}} mm"
-nudgeReset = "Reset alignment"
-nudgeRight = "Move right"
-nudgeUp = "Move up"
-rendering = "Rendering..."
-showDifference = "Show difference"
-swap = "Swap file 1 and file 2"
-title = "Overlay pages"
-
-[saveProgress]
-files_one = "{{count}} file"
-files_other = "{{count}} files"
-saved = "Saved"
-saving = "Saving..."
-
-[saveError]
-heading = "Couldn't save {{name}}"
-location = "Location"
-osCode = "Error {{code}}"
-retry = "Try again"
-saveCopy = "Save a copy..."
-type = "Error type"
-unchanged = "Your changes are still open here and nothing on disk was altered."
-
-[saveError.diskFull]
-name = "Disk full"
-reason = "There is not enough free space to write {{name}}. Free some space, or save a copy on another drive."
-title = "The disk is full"
-
-[saveError.folderMissing]
-name = "Folder not found"
-reason = "{{folder}} cannot be found. It may have been moved, renamed or deleted, or its drive disconnected. Save a copy somewhere else."
-title = "The folder no longer exists"
-
-[saveError.inUse]
-name = "File in use"
-reason = "{{name}} can't be replaced while another program has it open, such as another PDF viewer, Word or a sync app. Close it there, then try again."
-title = "The file is open in another program"
-
-[saveError.networkUnavailable]
-name = "Network location unavailable"
-reason = "{{folder}} is on a network drive or server that did not respond. Check the connection, then try again."
-title = "The network location is not available"
-
-[saveError.other]
-name = "Write failed"
-reason = "{{name}} could not be written. Your changes are still open here: try again, or save a copy somewhere else."
-title = "The file could not be saved"
-
-[saveError.pathTooLong]
-name = "Path too long"
-reason = "The full path of {{name}} is longer than the system allows. Save a copy in a folder with a shorter path."
-title = "The file path is too long"
-
-[saveError.permissionDenied]
-name = "Permission denied"
-reason = "This account is not allowed to create files in {{folder}}. The folder's permissions may be blocking it. Save a copy somewhere else, or ask for write access."
-title = "No permission to save in this folder"
-
-[saveError.readOnly]
-name = "Read-only file"
-reason = "{{name}} is marked read-only, or its location is write-protected. Make the file writable in its properties, or save a copy under another name."
-title = "The file is read-only"

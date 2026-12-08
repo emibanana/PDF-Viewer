@@ -1,14 +1,16 @@
 import { MantineProvider } from "@mantine/core";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ScanHint } from "@editor/tools/pdfTextEditor/components/ScanHint";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
+import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
+import { isUnreadScan } from "@editor/tools/pdfTextEditor/util/ocrPage";
 
 function scanPage(hasText = false): PageSnapshot {
   return {
     width: 600,
     height: 800,
-    runs: hasText ? [{ id: "ocr-text" }] : [],
+    runs: hasText ? [{ id: "ocr-text", renderMode: 3 }] : [],
     images: [{ bounds: { x: 0, y: 0, width: 600, height: 800 } }],
   } as PageSnapshot;
 }
@@ -30,10 +32,18 @@ function outlinedPage(letters: number, height = 3): PageSnapshot {
   } as unknown as PageSnapshot;
 }
 
-const renderHint = (pages: PageSnapshot[]) =>
+// Real text on a scan: `height` points of it across the whole width.
+function typedScanPage(height: number): PageSnapshot {
+  return {
+    ...scanPage(),
+    runs: [{ renderMode: 0, bounds: { x: 0, y: 0, width: 600, height } }],
+  } as unknown as PageSnapshot;
+}
+
+const renderHint = (pages: PageSnapshot[], store?: EditorStore) =>
   render(
     <MantineProvider env="test">
-      <ScanHint pages={pages} />
+      <ScanHint pages={pages} store={store} />
     </MantineProvider>,
   );
 
@@ -64,6 +74,22 @@ describe("ScanHint", () => {
     expect(
       screen.queryByTestId("pdf-editor-scan-hint"),
     ).not.toBeInTheDocument();
+  });
+
+  it("still calls a stamped scan unread, but not a page full of typed text", () => {
+    expect(isUnreadScan(typedScanPage(16))).toBe(true);
+    expect(isUnreadScan(typedScanPage(200))).toBe(false);
+  });
+
+  it("gives no count while some pages are still unread", async () => {
+    const store = {
+      document: { page: () => ({ loaded: false }) },
+    } as unknown as EditorStore;
+    renderHint([scanPage()], store);
+    await act(async () => {}); // the language list arrives
+    expect(screen.getByTestId("pdf-editor-scan-hint")).toHaveTextContent(
+      "someUnreadHint",
+    );
   });
 
   it("stays silent for a page with a few drawn shapes", () => {

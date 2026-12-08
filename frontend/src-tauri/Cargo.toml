@@ -1,6 +1,6 @@
 [package]
 name = "pdf-viewer"
-version = "0.2.23"
+version = "0.2.24"
 description = "PDF Viewer: a Windows desktop PDF viewer and markup tool"
 authors = ["PDF Viewer contributors"]
 license = "MIT"
@@ -39,3 +39,11 @@ sha2 = "0.10"
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.38"
 windows-core = "0.61"
+windows = { version = "0.61", features = [
+  "Foundation",
+  "Foundation_Collections",
+  "Globalization",
+  "Graphics_Imaging",
+  "Media_Ocr",
+  "Storage_Streams",
+] }

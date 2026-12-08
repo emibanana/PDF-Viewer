@@ -21,13 +21,15 @@ vi.mock("@editor/tools/pdfTextEditor/commands/editTextHelpers", () => ({
 }));
 vi.mock("@editor/tools/pdfTextEditor/pdfium/BackgroundSampler", () => ({
   INK_SCALE: 1,
+  capturePatch: () => null,
   measureScanInk: () => null,
   sampleBackground: () => ({ fill: { r: 255, g: 255, b: 255, a: 255 } }),
 }));
 
 function fixture() {
   const page = new Page({ index: 0, pagePtr: 1, width: 600, height: 800 });
-  const doc = { module: {}, page: () => page } as unknown as EditorDocument;
+  const module = { FPDFPage_CountObjects: () => 0 };
+  const doc = { module, page: () => page } as unknown as EditorDocument;
   const run = new TextRun({
     id: "ocr",
     pageIndex: 0,

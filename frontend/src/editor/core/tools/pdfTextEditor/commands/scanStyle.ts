@@ -226,6 +226,8 @@ export function placeText(
     // The invisible OCR layer carries the run's tags; tagging this visible
     // copy as well would have assistive technology read the words twice.
     tags: uniformTags([]),
+    // A word keeps its trailing space, or a tight gap reads back as none.
+    oneObject: !/\s/.test(p.text.trimEnd()),
     ...strokeOf(p),
   });
   if (!p.weight && !p.hollow) opaqueStroke(m, ptrs);

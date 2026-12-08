@@ -71,6 +71,11 @@ import {
   type SpanInk,
 } from "@editor/tools/pdfTextEditor/commands/scanFit";
 import {
+  TEXTURE_MIN,
+  paperGrain,
+  repaper,
+} from "@editor/tools/pdfTextEditor/commands/scanGrain";
+import {
   drawFromAtlas,
   drawInFont,
   emitSearchable,
@@ -142,6 +147,8 @@ export interface ScanEditState {
   created: number[];
   /** Visible text only, a subset of `created`. */
   textPtrs: number[];
+  /** Text that follows the block in the page's content order. */
+  after?: number[];
   /** "line:word" keys of original words currently lifted off the page. */
   lifted: Set<string>;
   inks: Map<string, SpanInk | null>;
@@ -168,6 +175,7 @@ export interface ScanEditState {
   neighbours?: PlacedWord[];
   atlas?: GlyphAtlas | null;
   atlasChars?: Set<string>;
+  atlasLine?: number;
   frame?: ScanFrame;
   upright?: boolean;
   offScan?: boolean;
@@ -871,9 +879,14 @@ function atlasOf(
   page: Page,
   state: ScanEditState,
   needed: Set<string>,
+  typedLine: number,
 ): GlyphAtlas | null {
   const known = state.atlasChars ?? new Set<string>();
-  if (state.atlas !== undefined && [...needed].every((ch) => known.has(ch)))
+  if (
+    state.atlas !== undefined &&
+    state.atlasLine === typedLine &&
+    [...needed].every((ch) => known.has(ch))
+  )
     return state.atlas;
   const chars = new Set([...known, ...needed]);
   const top = state.block?.top ?? state.lines[0].height;
@@ -882,8 +895,10 @@ function atlasOf(
   const descent = top * 0.35;
   const frame = Math.min(top * 1.45, pitch * 0.95);
   const words: ScannedWord[] = [];
+  const alike = linesSetLike(doc, page, state, typedLine);
   state.lines.forEach((line, li) =>
     line.words.forEach((word, wi) => {
+      if (!alike(li)) return;
       if (![...word.text].some((ch) => chars.has(ch))) return;
       const span = spanInk(doc, page, state, li, wi, wi);
       if (!span || inkTop(span) > top * 1.3) return;
@@ -908,7 +923,33 @@ function atlasOf(
   );
   state.atlas = buildGlyphAtlas(words, descent);
   state.atlasChars = chars;
+  state.atlasLine = typedLine;
   return state.atlas;
+}
+
+// Letters are copied only from lines of the edited line's weight and colour: an OCR paragraph can
+// hold a bold line, which would otherwise lend bold letters to a regular word.
+function linesSetLike(
+  doc: EditorDocument,
+  page: Page,
+  state: ScanEditState,
+  line: number,
+): (li: number) => boolean {
+  const block = state.block;
+  const blockStyle = drawnBlockStyle(doc, state);
+  if (!block || !blockStyle) return () => true;
+  const refRatio = strokeRatioOn(doc, page, block.ref, blockStyle);
+  const looks = new Map(
+    inkedLines(doc, page, state).map((l) => [
+      l.li,
+      lookOf(doc, page, l.ink, blockStyle, refRatio),
+    ]),
+  );
+  const own = looks.get(Math.min(line, state.lines.length - 1));
+  return (li) => {
+    const look = looks.get(li);
+    return !own || !look || sameLook(own, look);
+  };
 }
 
 function styleCovers(style: ScanStyle, text: string): boolean {
@@ -1054,8 +1095,8 @@ function editStyles(
 interface ScanGlyphSource {
   atlas: () => GlyphAtlas | null;
   composed: (text: string) => ComposedText | null;
-  /** The letters the edit types, read when the atlas is first built. */
-  setTyped: (chars: Iterable<string>) => void;
+  /** The letters the edit types and the line they go on, read when the atlas is first built. */
+  setTyped: (chars: Iterable<string>, line: number) => void;
 }
 
 function scanGlyphSource(
@@ -1068,11 +1109,12 @@ function scanGlyphSource(
 ): ScanGlyphSource {
   let atlasMemo: GlyphAtlas | null | undefined;
   let typed = new Set<string>();
+  let typedLine = 0;
   const atlas = () => {
     if (atlasMemo !== undefined) return atlasMemo;
     if (!enabled) return (atlasMemo = null);
     fitBlock();
-    return (atlasMemo = atlasOf(doc, page, state, typed));
+    return (atlasMemo = atlasOf(doc, page, state, typed, typedLine));
   };
   const cache = new Map<string, ComposedText | null>();
   const composed = (t: string) => {
@@ -1084,8 +1126,9 @@ function scanGlyphSource(
   return {
     atlas,
     composed,
-    setTyped: (chars) => {
+    setTyped: (chars, line) => {
       typed = new Set(chars);
+      typedLine = line;
     },
   };
 }
@@ -1121,6 +1164,16 @@ function drawnTextOnLines(
     }
   }
   return out;
+}
+
+function blockGrain(
+  m: WrappedPdfiumModule,
+  page: Page,
+  state: ScanEditState,
+): number {
+  const ref = state.block?.ref;
+  const patch = ref && capturePatch(m, page, ref.ink.rect);
+  return ref && patch ? paperGrain(patch, ref.paper, ref.ink.reversed) : 0;
 }
 
 function renderUprightScanEdit(
@@ -1193,16 +1246,18 @@ function renderUprightScanEdit(
       })),
     }));
     const pitch = linePitch(state, spacing);
+    const toType = layoutScanEdit({
+      lines,
+      text,
+      pitch,
+      space,
+      wordWidth: (w) => scanWord(w).right - w.x,
+      textWidth: () => 0,
+      redraw: restyle,
+    }).typed;
     glyphSource.setTyped(
-      layoutScanEdit({
-        lines,
-        text,
-        pitch,
-        space,
-        wordWidth: (w) => scanWord(w).right - w.x,
-        textWidth: () => 0,
-        redraw: restyle,
-      }).typed.flatMap((t) => [...t.text.replace(/\s+/g, "")]),
+      toType.flatMap((t) => [...t.text.replace(/\s+/g, "")]),
+      toType[0]?.line ?? 0,
     );
     const layout = layoutScanEdit({
       lines,
@@ -1267,6 +1322,7 @@ function renderUprightScanEdit(
   const { layout, kept, moving, unshown } = plan;
   const keptScan = new Set([...unshown].flatMap((t) => t.replaced));
 
+  noteTextAfter(m, page, state);
   for (const p of state.created) removeAndDestroyObject(m, page.pagePtr, p);
   state.created = [];
   state.textPtrs = [];
@@ -1277,6 +1333,8 @@ function renderUprightScanEdit(
     created: state.created,
     textPtrs: state.textPtrs,
     searchableFontPtr: state.fontPtr,
+    // Read now, while the page still shows the untouched scan.
+    grain: layout.typed.length > 0 ? blockGrain(m, page, state) : 0,
   };
 
   // Cover what was removed or moved away.
@@ -1291,6 +1349,12 @@ function renderUprightScanEdit(
       height: line.height * 1.7,
     };
     const paper = ink?.paper ?? sampleBackground(m, page, rect).fill;
+    const patch = capturePatch(m, page, rect);
+    const reversed = ink?.ink.reversed;
+    if (patch && paperGrain(patch, paper, reversed) >= TEXTURE_MIN) {
+      repaper(patch, paper, reversed);
+      if (pasteImage(canvas, patch, patch.rect)) return;
+    }
     const ptr = emitFillRect(m, page, rect, paper, 0);
     if (ptr) state.created.push(ptr);
   };
@@ -1331,6 +1395,14 @@ function renderUprightScanEdit(
     return baselineAt(li, x - o.dx) + shift;
   };
 
+  // A word with another after it carries its space: a redrawn gap can be too narrow to read as one.
+  const spaced = (text: string, line: number, x: number) =>
+    [...kept, ...moving, ...layout.typed].some(
+      (w) => w.line === line && w.x > x + 0.5,
+    )
+      ? `${text.trimEnd()} `
+      : text.trimEnd();
+
   let fromAtlas = 0;
   let inFont = 0;
   const drawTyped = (
@@ -1348,10 +1420,11 @@ function renderUprightScanEdit(
     if (ink?.dropLead) s = s.replace(/^[[|(]/, "");
     if (ink?.dropTrail) s = s.replace(/[\]|)]$/, "");
     if (!s) return;
+    s = spaced(s, line, x - o.dx);
     const st = styleOf(anchor);
     const start = atAnchor && ink ? ink.ink.body.x + o.dx : x;
     const limit = nextWordLimit(start, layoutBaseline, st.fontSize);
-    const glyphs = composed(s);
+    const glyphs = composed(s.trimEnd());
     const a = atlas();
     if (
       a &&
@@ -1380,10 +1453,12 @@ function renderUprightScanEdit(
       x: r.x + k.x - sw.x,
       y: r.y + k.baseline - lineBase(k.word.line),
     });
+    const boxed = boxedText(state.lines[k.word.line], k.word.index);
+    const letters = lettersRight({ text: boxed, x: sw.x, right: sw.right });
     emitSearchable(
       canvas,
-      boxedText(state.lines[k.word.line], k.word.index),
-      { left: k.x, right: k.x + sw.right - sw.x },
+      spaced(boxed, k.line, k.x),
+      { left: k.x, right: k.x + letters - sw.x },
       sw.baseline + k.baseline - lineBase(k.word.line),
       sw.fontSize,
       { originalFontPtr: state.fontPtr, family: "Helvetica" },
@@ -1411,6 +1486,23 @@ function renderUprightScanEdit(
     ),
   );
   attachToRun(run, state);
+  restoreReadingOrder(m, page, state, (x, y) => {
+    let nearest = 0;
+    let gap = Infinity;
+    state.lines.forEach((_, li) => {
+      const off = Math.abs(y - o.dy - baselineAt(li, x - o.dx));
+      if (off < gap) {
+        gap = off;
+        nearest = li;
+      }
+    });
+    const last = state.lines.length - 1;
+    const below = baselineAt(last, x - o.dx) + o.dy - y;
+    const height = state.lines[last].height;
+    return below > height * 0.75
+      ? last + Math.max(1, Math.round(below / height))
+      : nearest;
+  });
   state.edited = true;
   state.typedFromScan = fromAtlas > 0 && inFont === 0;
   // Show what is drawn, not OCR's guesses, so the size and colour controls start from it.
@@ -1422,6 +1514,101 @@ function renderUprightScanEdit(
   page.markDirty();
   page.markNeedsGenerate();
   return true;
+}
+
+const pageObjects = (m: WrappedPdfiumModule, page: Page): number[] =>
+  Array.from({ length: m.FPDFPage_CountObjects(page.pagePtr) }, (_, i) =>
+    m.FPDFPage_GetObject(page.pagePtr, i),
+  );
+
+const liveWords = (state: ScanEditState) =>
+  state.lines.flatMap((line, li) =>
+    line.words
+      .filter((_, wi) => !state.lifted.has(`${li}:${wi}`))
+      .map((word) => ({ li, word })),
+  );
+
+// Search reads a page in content order and a redraw appends at the end, so the text behind the
+// block has to follow it there. Only text that nothing paints over may move: invisible words,
+// and what other scan edits drew.
+function noteTextAfter(
+  m: WrappedPdfiumModule,
+  page: Page,
+  state: ScanEditState,
+): void {
+  const own = new Set([
+    ...state.created,
+    ...liveWords(state).flatMap(({ word }) => [
+      word.ptr,
+      ...(word.extraPtrs ?? []),
+    ]),
+  ]);
+  const objects = pageObjects(m, page);
+  const isText = (p: number) => m.FPDFPageObj_GetType(p) === 1;
+  const first = objects.findIndex((p) => own.has(p) && isText(p));
+  if (first < 0) return;
+  const drawn = new Set(page.runs.flatMap((r) => r.scanEdit?.textPtrs ?? []));
+  state.after = objects
+    .slice(first)
+    .filter(
+      (p) =>
+        !own.has(p) &&
+        isText(p) &&
+        (drawn.has(p) ||
+          m.FPDFTextObj_GetTextRenderMode(p) === RENDER_MODE_INVISIBLE),
+    );
+}
+
+function restoreReadingOrder(
+  m: WrappedPdfiumModule,
+  page: Page,
+  state: ScanEditState,
+  lineAt: (x: number, y: number) => number,
+): void {
+  const items = [
+    ...liveWords(state)
+      .filter(({ word }) => word.container === 0)
+      .map(({ li, word }) => ({
+        li,
+        x: word.x,
+        ptrs: [word.ptr, ...(word.extraPtrs ?? [])],
+      })),
+    ...state.textPtrs.map((p) => {
+      const at = readMatrix(m, p);
+      const x = at?.[4] ?? 0;
+      return { li: lineAt(x, at?.[5] ?? 0), x, ptrs: [p] };
+    }),
+  ].sort((a, b) => a.li - b.li || a.x - b.x);
+  const onPage = new Set(pageObjects(m, page));
+  const order = [...items.flatMap((i) => i.ptrs), ...(state.after ?? [])];
+  for (const p of order.filter((p) => onPage.has(p))) {
+    m.FPDFPage_RemoveObject(page.pagePtr, p);
+    m.FPDFPage_InsertObject(page.pagePtr, p);
+  }
+}
+
+// An original word written again where it stood, with its space when a word follows.
+function putBack(
+  canvas: Canvas,
+  state: ScanEditState,
+  line: ScanLine,
+  w: number,
+): number[] {
+  const word = line.words[w];
+  let text = boxedText(line, w);
+  let right = word.right;
+  if (w < line.words.length - 1 && !/\s$/.test(text)) {
+    right = word.x + ((right - word.x) * (text.length + 1)) / text.length;
+    text += " ";
+  }
+  return invisibleText(
+    canvas,
+    text,
+    { left: word.x, right },
+    word.baseline,
+    word.fontSize,
+    { originalFontPtr: state.fontPtr, family: "Helvetica" },
+  );
 }
 
 // Original OCR words leave the page when removed or moved, and return when an undo puts them back.
@@ -1444,14 +1631,7 @@ function syncOriginalWords(
         );
         state.lifted.add(key);
       } else if (!gone.has(key) && state.lifted.has(key)) {
-        const back = invisibleText(
-          canvas,
-          boxedText(line, wi),
-          { left: word.x, right: word.right },
-          word.baseline,
-          word.fontSize,
-          { originalFontPtr: state.fontPtr, family: "Helvetica" },
-        );
+        const back = putBack(canvas, state, line, wi);
         word.ptr = back[0] ?? 0;
         word.extraPtrs = back.slice(1);
         word.container = 0;
@@ -1477,14 +1657,7 @@ function bringWordsToPage(canvas: Canvas, state: ScanEditState): void {
         new Map([[word.ptr, word.container]]),
         0,
       );
-      const drawn = invisibleText(
-        canvas,
-        boxedText(line, wi),
-        { left: word.x, right: word.right },
-        word.baseline,
-        word.fontSize,
-        { originalFontPtr: state.fontPtr, family: "Helvetica" },
-      );
+      const drawn = putBack(canvas, state, line, wi);
       word.ptr = drawn[0] ?? 0;
       word.extraPtrs = drawn.slice(1);
       word.container = 0;

@@ -26,7 +26,10 @@ import {
   _setBundledScanFacesForTests,
   type Face,
 } from "@editor/tools/pdfTextEditor/util/scanFontLibrary";
-import { readBundledFaces } from "@editor/tools/pdfTextEditor/__tests__/scanFixtures";
+import {
+  buildScan,
+  readBundledFaces,
+} from "@editor/tools/pdfTextEditor/__tests__/scanFixtures";
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@editor/services/apiClient", () => ({ default: { get } }));
@@ -175,5 +178,41 @@ test(
       expect(r.fill.b).toBeGreaterThan(150);
       expect(r.fill.r).toBeLessThan(80);
     }
+  },
+);
+
+test(
+  "letters found only on a bold line are not copied into a word on a regular line",
+  { timeout: 180_000 },
+  async () => {
+    const [{ family, bold }] = bundled;
+    const { doc } = await buildScan(
+      [
+        { text: "Paying the usual fees", family, size: 14 },
+        {
+          text: "Required quality permits for this site",
+          family: bold,
+          size: 14,
+        },
+      ],
+      { dpi: 300, blur: 0.4, noise: 4 },
+      18,
+    );
+    const store = new EditorStore();
+    stores.push(store);
+    await store.setDocument(doc);
+    PdfiumTextReader.populate(doc, doc.page(0));
+    const run = doc.page(0).runs.find(isScanRun)!;
+    expect(run.text).toContain("quality");
+
+    // "q" is only on the bold line.
+    store.dispatch(
+      new EditTextCommand({
+        pageIndex: 0,
+        runId: run.id,
+        nextText: run.text.replace("fees", "quit"),
+      }),
+    );
+    expect(run.scanEdit?.typedFromScan).toBe(false);
   },
 );

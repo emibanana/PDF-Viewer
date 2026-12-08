@@ -528,7 +528,7 @@ async function addCssFace(
   }
 }
 
-async function loadBundledFile(
+export async function loadBundledFile(
   file: string,
   family: string,
   cssFamily: string,

@@ -70,7 +70,7 @@ function createHandlers(store: EditorStore) {
           alertType: "warning",
           title: i18n.t(
             "pdfTextEditor.error.scanOffInk",
-            "Can't edit this text: its recognised words don't line up with the scan. Run OCR again.",
+            "Can't edit this text: its recognised words don't line up with the scan. Recognise the page again.",
           ),
           expandable: false,
         });
