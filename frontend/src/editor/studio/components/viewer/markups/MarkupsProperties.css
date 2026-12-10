@@ -112,6 +112,13 @@
   stroke-width: 1.5;
 }
 
+/* While a node drag snaps, the snap marker is the cursor, as when drawing a measurement.
+   :root outranks the crosshair rule selectionHandleUI.css sets for every node drag. */
+:root.markup-node-snapping,
+:root.markup-node-snapping * {
+  cursor: none !important;
+}
+
 .snap-crosshair {
   position: absolute;
   inset: 0;

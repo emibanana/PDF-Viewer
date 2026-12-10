@@ -5,13 +5,15 @@ import type {
   PdfFreeTextAnnoObject,
   Position,
 } from "@embedpdf/models";
+import { snapVertexEdit } from "@editor/services/markups/nodeEditSnap";
 
 /**
  * Shift keeps edits of existing markup orthogonal: a move runs along one axis, and a dragged
  * point lines up horizontally or vertically with its neighbours. Resize handles are left to the
- * plugin, where Shift already locks the aspect ratio.
+ * plugin, where Shift already locks the aspect ratio. Without Shift or Alt a dragged point
+ * snaps to the page's drawing, as when drawing (`snapVertexEdit`).
  *
- * The plugin's gestures ignore Shift for both, so this wraps the two plugin methods they go
+ * The plugin's gestures ignore modifiers, so this wraps the two plugin methods they go
  * through: `updateDrag` (moves, single or group) and `transformAnnotation` (point edits).
  */
 
@@ -34,13 +36,15 @@ export interface DragEditHost {
 }
 
 let shiftHeld = false;
+let altHeld = false;
 let tracking = false;
 
-function trackShift() {
+function trackModifiers() {
   if (tracking) return;
   tracking = true;
   const read = (event: KeyboardEvent | PointerEvent) => {
     shiftHeld = event.shiftKey;
+    altHeld = event.altKey;
   };
   for (const type of [
     "keydown",
@@ -53,6 +57,7 @@ function trackShift() {
   }
   window.addEventListener("blur", () => {
     shiftHeld = false;
+    altHeld = false;
   });
 }
 
@@ -103,7 +108,7 @@ export function orthogonalPoint(
 }
 
 /** The index of the point the gesture moved furthest, or -1 when none moved. */
-function draggedIndex(before: Position[], after: Position[]): number {
+export function draggedIndex(before: Position[], after: Position[]): number {
   let index = -1;
   let furthest = 0;
   after.forEach((point, i) => {
@@ -207,19 +212,19 @@ export function orthogonalVertexEdit(
 
 /** Patches the plugin for its lifetime; it is dropped with its viewer, so there is no undo. */
 export function installOrthogonalEditing(host: DragEditHost) {
-  trackShift();
+  trackModifiers();
   const updateDrag = host.updateDrag.bind(host);
   const transform = host.transformAnnotation.bind(host);
   host.updateDrag = (documentId, delta) =>
     updateDrag(documentId, shiftHeld ? alongOneAxis(delta) : delta);
-  host.transformAnnotation = (annotation, options) =>
-    transform(
-      annotation,
-      shiftHeld && options.type === "vertex-edit"
-        ? {
-            ...options,
-            changes: orthogonalVertexEdit(annotation, options.changes),
-          }
-        : options,
-    );
+  host.transformAnnotation = (annotation, options) => {
+    if (options.type !== "vertex-edit") return transform(annotation, options);
+    const squared = shiftHeld
+      ? orthogonalVertexEdit(annotation, options.changes)
+      : options.changes;
+    return transform(annotation, {
+      ...options,
+      changes: snapVertexEdit(annotation, squared, shiftHeld || altHeld),
+    });
+  };
 }

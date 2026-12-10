@@ -58,6 +58,41 @@ function sharp(
   );
 }
 
+/**
+ * Defines the `#markup-selection-glow` filter that selectionHandleUI.css puts on the selected
+ * markup. Render once inside the viewer. The halo is drawn only outside the markup's painted
+ * footprint, so a translucent fill keeps its colour; a CSS drop-shadow would show through it.
+ * The region is 200% of the markup's box, which never clips the markup and leaves even a
+ * horizontal line's 20px box room for the halo.
+ */
+export function SelectionGlowFilter() {
+  return (
+    <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+      <filter
+        id="markup-selection-glow"
+        x="-50%"
+        y="-50%"
+        width="200%"
+        height="200%"
+        colorInterpolationFilters="sRGB"
+      >
+        <feComponentTransfer in="SourceAlpha" result="footprint">
+          <feFuncA type="linear" slope="50" />
+        </feComponentTransfer>
+        <feMorphology in="footprint" operator="dilate" radius="3" result="grown" />
+        <feGaussianBlur in="grown" stdDeviation="1.5" result="soft" />
+        <feComposite in="soft" in2="footprint" operator="out" result="ring" />
+        <feFlood floodColor={FILL_BLUE} />
+        <feComposite in2="ring" operator="in" result="halo" />
+        <feMerge>
+          <feMergeNode in="halo" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </svg>
+  );
+}
+
 /** Small, crisp handles and a thin dashed outline, the way Bluebeam draws a selected markup; selectionHandleUI.css adds the halo and node hover/drag feedback. */
 export const selectionHandleUI = {
   selectionOutline: {

@@ -4,6 +4,7 @@ import { useCalibration } from "@editor/services/markups/calibrateStore";
 import { isMeasureToolArmed } from "@editor/services/markups/markupController";
 import { useMarkupsUi } from "@editor/services/markups/markupsUiStore";
 import type { SnapKind } from "@editor/services/markups/snapGeometry";
+import { useNodeEditSnapping } from "@editor/services/markups/nodeEditSnap";
 import { setSnapZoom, useSnapMarker, warmSnapPage } from "@editor/services/markups/snapStore";
 
 const SHAPES: Record<SnapKind, string> = {
@@ -18,7 +19,7 @@ const SHAPES: Record<SnapKind, string> = {
 const FREE_SHAPE = "M4.5 4.5H11.5V11.5H4.5ZM8 6V10M6 8H10";
 
 /**
- * The drawing cursor on one page while a measurement tool or a calibration is in use: hairlines
+ * The drawing cursor on one page while a measurement tool, a calibration or a node drag is in use: hairlines
  * across the whole page through the point the next click will place, and a small glyph on it.
  * The glyph is a shape per kind of snap (square corner, triangle middle, cross intersection,
  * line centre, hourglass nearest) when the point was pulled onto the drawing, else a square with a cross.
@@ -29,7 +30,8 @@ export function SnapMarkerLayer({ documentId, pageIndex }: { documentId: string;
   const marker = useSnapMarker();
   const toolArmed = useMarkupsUi((state) => isMeasureToolArmed(state.armedToolId));
   const calibrating = useCalibration().active;
-  const active = toolArmed || calibrating;
+  const nodeEditing = useNodeEditSnapping();
+  const active = toolArmed || calibrating || nodeEditing;
 
   useEffect(() => setSnapZoom(zoom), [zoom]);
   useEffect(() => {

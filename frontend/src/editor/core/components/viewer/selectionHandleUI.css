@@ -2,8 +2,7 @@
    that traces its actual shape, so it stands out among neighbouring markups.
    Only a selected markup renders .markup-node handles. */
 [data-annotation-layer] [data-no-interaction]:has(.markup-node) > div:first-child {
-  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #2d7fc6)
-    drop-shadow(0 0 2px #2d7fc6);
+  filter: url(#markup-selection-glow);
 }
 
 .markup-node {
