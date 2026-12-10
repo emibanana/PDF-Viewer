@@ -1,0 +1,25 @@
+/* The selected markup's visual layer (first child of its container) gets a halo
+   that traces its actual shape, so it stands out among neighbouring markups.
+   Only a selected markup renders .markup-node handles. */
+[data-annotation-layer] [data-no-interaction]:has(.markup-node) > div:first-child {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #2d7fc6)
+    drop-shadow(0 0 2px #2d7fc6);
+}
+
+.markup-node {
+  transition: box-shadow 80ms ease-out;
+}
+
+.markup-node:hover,
+.markup-node[data-dragging] {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #2d7fc6,
+    0 0 8px 4px rgba(45, 127, 198, 0.55);
+}
+
+/* Inline handle cursors would otherwise win; a node drag places a point, like drawing. */
+html.markup-node-dragging,
+html.markup-node-dragging * {
+  cursor: crosshair !important;
+}

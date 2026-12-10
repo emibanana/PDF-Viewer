@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, PointerEvent } from "react";
+import "@editor/components/viewer/selectionHandleUI.css";
 
 const HANDLE_SIZE = 7;
 const OUTLINE_BLUE = "#4aa3e8";
@@ -7,11 +8,30 @@ const FILL_VERTEX = "#c9a52a";
 const EDGE = "#2b2b2b";
 
 type HandleRenderProps = { style: CSSProperties } & Record<string, unknown>;
+type PointerHandler = (e: PointerEvent<HTMLDivElement>) => void;
+
+const DRAGGING_CLASS = "markup-node-dragging";
+const DRAG_END_EVENTS = ["pointerup", "pointercancel", "blur"] as const;
+
+/** Marks the node and the page as dragging until the pointer is released, for the CSS ring and crosshair. */
+function markNodeDrag(e: PointerEvent<HTMLDivElement>) {
+  if (e.button !== 0) return;
+  const node = e.currentTarget;
+  node.setAttribute("data-dragging", "");
+  document.documentElement.classList.add(DRAGGING_CLASS);
+  const end = () => {
+    node.removeAttribute("data-dragging");
+    document.documentElement.classList.remove(DRAGGING_CLASS);
+    for (const type of DRAG_END_EVENTS) window.removeEventListener(type, end, true);
+  };
+  for (const type of DRAG_END_EVENTS) window.addEventListener(type, end, true);
+}
 
 function sharp(
   {
     backgroundColor: _bg,
     style,
+    onPointerDown,
     ...rest
   }: HandleRenderProps & { backgroundColor?: string },
   fill: string,
@@ -20,6 +40,11 @@ function sharp(
   return (
     <div
       {...rest}
+      className="markup-node"
+      onPointerDown={(e) => {
+        (onPointerDown as PointerHandler | undefined)?.(e);
+        markNodeDrag(e);
+      }}
       style={{
         ...style,
         width: HANDLE_SIZE,
@@ -33,7 +58,7 @@ function sharp(
   );
 }
 
-/** Small, crisp handles and a thin dashed outline, the way Bluebeam draws a selected markup. */
+/** Small, crisp handles and a thin dashed outline, the way Bluebeam draws a selected markup; selectionHandleUI.css adds the halo and node hover/drag feedback. */
 export const selectionHandleUI = {
   selectionOutline: {
     color: OUTLINE_BLUE,
