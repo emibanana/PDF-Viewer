@@ -12,6 +12,7 @@ import {
   type PdfSquareAnnoObject,
 } from "@embedpdf/models";
 import { addAnnotation, disarmTool, updateMarkups } from "@editor/services/markups/markupController";
+import { pageTurnsOf } from "@editor/services/markups/pageTurns";
 import {
   CLOUD_PLUS_COLOR,
   CLOUD_PLUS_SUBJECT,
@@ -95,7 +96,8 @@ function cloudPlusHandler(base: Handler): Handler {
         },
       });
 
-      const calloutFor = (pos: CloudPoint) => (pending ? calloutGeometry(pending.inner, clamp(pos)) : null);
+      const turns = pageTurnsOf(context.pageIndex);
+      const calloutFor = (pos: CloudPoint) => (pending ? calloutGeometry(pending.inner, clamp(pos), turns) : null);
 
       const finish = (pos: CloudPoint) => {
         const layout = calloutFor(pos);
@@ -110,6 +112,14 @@ function cloudPlusHandler(base: Handler): Handler {
           pageIndex: context.pageIndex,
           created: new Date(),
           subject: CLOUD_PLUS_SUBJECT,
+          custom: {
+            textBox: {
+              turn: turns * 90,
+              colour: CLOUD_PLUS_COLOR,
+              size: 12,
+              margin: 1,
+            },
+          },
           contents: "",
           rect: layout.rect,
           rectangleDifferences: layout.rectangleDifferences,
@@ -126,7 +136,11 @@ function cloudPlusHandler(base: Handler): Handler {
           verticalAlign: PdfVerticalAlignment.Top,
         });
         updateMarkups([
-          { pageIndex: context.pageIndex, id: polygonId, patch: { inReplyToId: textId, replyType: PdfAnnotationReplyType.Group } },
+          {
+            pageIndex: context.pageIndex,
+            id: polygonId,
+            patch: { inReplyToId: textId, replyType: PdfAnnotationReplyType.Group },
+          },
         ]);
         disarmTool();
         cancel();
@@ -191,7 +205,8 @@ function buildTool(spec: CloudToolSpec, base: AnnotationTool): AnnotationTool {
     // Cloud+ matches nothing: an existing cloud belongs to the plain rectangle tool, so the two never tie.
     matchScore: (annotation: PdfAnnotationObject) =>
       !spec.callout &&
-      isCloudAnnotation(annotation as Parameters<typeof isCloudAnnotation>[0]) && annotation.type === spec.subtype
+      isCloudAnnotation(annotation as Parameters<typeof isCloudAnnotation>[0]) &&
+      annotation.type === spec.subtype
         ? MATCH_CLOUD
         : 0,
     defaults: {

@@ -24,6 +24,7 @@ import { SuggestedToolsSection } from "@editor/components/tools/shared/Suggested
 import { DrawingControls } from "@editor/components/annotation/shared/DrawingControls";
 import { finishPendingPageShape } from "@editor/components/viewer/ViewerPointerProviders";
 import { MultiClickShapeHint } from "@editor/components/annotation/shared/MultiClickShapeHint";
+import { AnnotateMarkupTools } from "@editor/components/viewer/markups/AnnotateMarkupTools";
 import type {
   AnnotationToolId,
   AnnotationAPI,
@@ -1340,6 +1341,12 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
           active={isMultiClickShape}
           annotationApiRef={annotationApiRef}
         />
+        <Box mt="xs">
+          <AnnotateMarkupTools
+            disabled={!annotationsVisible}
+            onBeforeArm={() => activateAnnotationTool("select")}
+          />
+        </Box>
       </Box>
 
       <Box>

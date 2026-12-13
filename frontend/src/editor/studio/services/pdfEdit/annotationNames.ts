@@ -1,8 +1,7 @@
 import { PDFBool, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFString } from "@cantoo/pdf-lib";
-import type { CalloutShape } from "@editor/services/markups/calloutShapes";
 import type { DimensionExtras } from "@editor/services/markups/dimensionExtras";
-import { readFlatCallouts } from "@editor/services/pdfEdit/calloutShapes";
-import { readUnfilledTextBoxes } from "@editor/services/pdfEdit/unfilledTextBoxes";
+import type { FileMarkupExtras } from "@editor/services/markups/fileMarkupExtras";
+import { normalizeMarkups } from "@editor/services/pdfEdit/markupNormalize";
 
 const NM = PDFName.of("NM");
 const SUBTYPE = PDFName.of("Subtype");
@@ -61,9 +60,7 @@ function nameOf(annotation: PDFDict): string | null {
 /** What the viewer needs from the file beyond what the annotation plugin reads, keyed by `/NM`. */
 export interface AnnotationExtras {
   dimensions: Map<string, DimensionExtras>;
-  callouts: Map<string, CalloutShape>;
-  /** Text boxes drawn without a background despite `/C`, to that colour. */
-  unfilledTextBoxes: Map<string, string>;
+  markups: Map<string, FileMarkupExtras>;
   /** Each page's `/Rotate` in degrees. */
   rotations: number[];
 }
@@ -75,10 +72,9 @@ export interface AnnotationExtras {
  * draws other pages' annotations, in their places and at their sizes.
  *
  * Renames the repeats (`fitz-A3` on page 2 becomes `fitz-A3-p2`) and returns the rewritten bytes.
- * Also names the text boxes that need it (see `readUnfilledTextBoxes`).
- * Returns `bytes` itself when every name is already unique and none needed one, or when the file cannot be parsed
- * (encrypted, damaged), so a normal file is parsed once and never rewritten. `onRead` is given
- * the dimensions and callouts found in the same parse.
+ * Also rewrites what `normalizeMarkups` changes. Returns `bytes` itself when nothing needed
+ * changing, or when the file cannot be parsed (encrypted, damaged). `onRead` is given what was
+ * found in the same parse.
  */
 export async function ensureUniqueAnnotationNames(
   bytes: ArrayBuffer,
@@ -106,16 +102,14 @@ export async function ensureUniqueAnnotationNames(
       taken.add(candidate);
       annotation.set(NM, PDFString.of(candidate));
     }
-    const unfilled = readUnfilledTextBoxes(doc, taken);
-    if (onRead) {
-      onRead({
-        dimensions: readDimensionExtras(doc),
-        callouts: readFlatCallouts(doc),
-        unfilledTextBoxes: unfilled.boxes,
-        rotations: doc.getPages().map((page) => page.getRotation().angle),
-      });
-    }
-    if (repeats.length === 0 && !unfilled.named) return bytes;
+    const dimensions = readDimensionExtras(doc);
+    const markups = normalizeMarkups(doc, taken);
+    onRead?.({
+      dimensions,
+      markups: markups.extras,
+      rotations: doc.getPages().map((page) => page.getRotation().angle),
+    });
+    if (repeats.length === 0 && !markups.changed) return bytes;
     const saved = await doc.save();
     return saved.buffer.slice(saved.byteOffset, saved.byteOffset + saved.byteLength) as ArrayBuffer;
   } catch (error) {

@@ -1,4 +1,5 @@
 import { save } from "@tauri-apps/plugin-dialog";
+import { ensureFillOpacityAppearances } from "@editor/services/pdfEdit/fillOpacityAppearance";
 import { ensureFreeTextAppearances } from "@editor/services/pdfEdit/freeTextAppearance";
 import { ensureMeasureDictionaries } from "@editor/services/pdfEdit/measureDictionaries";
 import { resolveFileKey } from "@editor/services/markups/pageScaleStore";
@@ -35,7 +36,8 @@ async function withViewerCompatibility(data: Blob | File, filePath: string, file
   if (!/\.pdf$/i.test(filePath)) return data;
   const original = new Uint8Array(await data.arrayBuffer());
   const withText = await ensureFreeTextAppearances(original);
-  const fixed = await ensureMeasureDictionaries(withText, userScalesFor(data, fileId));
+  const withFills = await ensureFillOpacityAppearances(withText);
+  const fixed = await ensureMeasureDictionaries(withFills, userScalesFor(data, fileId));
   return fixed === original ? data : new Blob([fixed as BlobPart], { type: "application/pdf" });
 }
 

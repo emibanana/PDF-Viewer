@@ -6,8 +6,8 @@ import { FormField } from "@editor/ui/FormField";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { Tooltip } from "@editor/ui/Tooltip";
 import { richTextPatch } from "@editor/services/markups/propertyPatches";
+import { displayRuns } from "@editor/services/markups/textBoxModel";
 import {
-  currentRichText,
   escapeXml,
   isStyled,
   normaliseColour,
@@ -106,7 +106,7 @@ export function RichTextField({
     if (html === null) return;
     const { annotation: current, onPatch: patch, base: defaults } = latest.current;
     const paragraphs = parseRichHtml(html, defaults);
-    const stored = currentRichText(current.custom, current.contents);
+    const stored = displayRuns(current);
     if (sameRichText(stored ?? plainParagraphs(current.contents ?? ""), paragraphs)) return;
     if (isStyled(paragraphs) || stored) patch(richTextPatch(current, paragraphs));
     else patch({ contents: plainOf(paragraphs) });
@@ -125,7 +125,7 @@ export function RichTextField({
   };
 
   // The editor shows the committed text; an undo or another panel's edit replaces it, but never while the user is typing.
-  const shown = currentRichText(annotation.custom, annotation.contents) ?? plainParagraphs(annotation.contents ?? "");
+  const shown = displayRuns(annotation) ?? plainParagraphs(annotation.contents ?? "");
   const html = toHtml(shown, base);
   useEffect(() => {
     const body = bodyRef.current;
@@ -220,7 +220,7 @@ export function RichTextField({
   );
 }
 
-/** Whether the Properties panel should offer styled text: plain text boxes, not callouts, whose leader line has its own appearance. */
+/** Whether the Properties panel should offer styled text: text boxes and callouts. */
 export function supportsRichText(annotation: PdfAnnotationObject): annotation is PdfFreeTextAnnoObject {
-  return annotation.type === PdfAnnotationSubtype.FREETEXT && !annotation.calloutLine?.length;
+  return annotation.type === PdfAnnotationSubtype.FREETEXT;
 }

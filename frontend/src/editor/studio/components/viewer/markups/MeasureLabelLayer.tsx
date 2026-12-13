@@ -1,6 +1,9 @@
 import { useMemo } from "react";
 import { useDocumentState } from "@embedpdf/core/react";
 import { useAnnotation } from "@embedpdf/plugin-annotation/react";
+import type { PdfAnnotationObject } from "@embedpdf/models";
+import { markupExtrasFor, type CaptionExtras } from "@editor/services/markups/fileMarkupExtras";
+import type { VectorText } from "@editor/services/pdfEdit/appearanceVectors";
 import { CalibrateOverlay } from "@editor/components/viewer/markups/CalibrateOverlay";
 import { ImageCropOverlay } from "@editor/components/viewer/markups/ImageCropOverlay";
 import { SnapMarkerLayer } from "@editor/components/viewer/markups/SnapMarkerLayer";
@@ -8,7 +11,13 @@ import { useMeasureToolInteraction } from "@editor/components/viewer/markups/use
 import { curveHandleCss, curveHandleIndices } from "@editor/services/markups/curveEditing";
 import { dimensionStyleOf } from "@editor/services/markups/dimensionLayout";
 import { labelAnchor, measuredFigure, readableTextColor } from "@editor/services/markups/labelPlacement";
-import { cutoutPolygons, markupKindOf, readMarkupCustom, type MarkupPoint } from "@editor/services/markups/markupModel";
+import {
+  cutoutPolygons,
+  isOwnMarkup,
+  markupKindOf,
+  readMarkupCustom,
+  type MarkupPoint,
+} from "@editor/services/markups/markupModel";
 import { draftShape, useMeasureDraft } from "@editor/services/markups/measureDraft";
 import { DEFAULT_PRECISION } from "@editor/services/markups/measureMath";
 import { normalizeTurns } from "@editor/services/markups/pageGeometry";
@@ -16,6 +25,9 @@ import { useActiveFileKey, usePageScale } from "@editor/services/markups/pageSca
 import { useMarkupsUi } from "@editor/services/markups/markupsUiStore";
 import { isHiddenAnnotation } from "@editor/services/markups/propertyPatches";
 import "@editor/components/viewer/markups/MarkupsDocks.css";
+
+/** Helvetica's average glyph width per point of size, to centre a moved value. */
+const GLYPH_WIDTH = 0.5;
 
 interface PlacedCutouts {
   id: string;
@@ -50,6 +62,92 @@ function CutoutLayer({ cutouts, zoom }: { cutouts: PlacedCutouts[]; zoom: number
       )}
     </svg>
   );
+}
+
+interface PlacedCaption {
+  id: string;
+  rect: { x: number; y: number; width: number; height: number };
+  runs: VectorText[];
+}
+
+/**
+ * The value another program drew on its dimension, as it drew it: plain text in the markup's
+ * colour, where its appearance put it. Once the measured points move, it is set on the middle of
+ * the new shape instead.
+ */
+function foreignCaption(
+  annotation: PdfAnnotationObject,
+  caption: CaptionExtras,
+  anchor: MarkupPoint,
+  turns: number,
+): PlacedCaption {
+  const { origin, size } = annotation.rect;
+  const rect = {
+    x: origin.x,
+    y: origin.y,
+    width: size.width,
+    height: size.height,
+  };
+  const vertices = (annotation as { vertices?: MarkupPoint[] }).vertices ?? [];
+  const before = caption.geometry.split(" ").map(Number);
+  const unmoved =
+    before.length === vertices.length * 2 &&
+    vertices.every(
+      (p, i) => Math.abs(p.x - origin.x - before[i * 2]) <= 1 && Math.abs(p.y - origin.y - before[i * 2 + 1]) <= 1,
+    );
+  const contents = annotation.contents ?? "";
+  const [first] = caption.runs;
+  if (unmoved) {
+    const runs = caption.runs.length === 1 && contents ? [{ ...first, text: contents }] : caption.runs;
+    return { id: annotation.id, rect, runs };
+  }
+  const angle = (-turns * Math.PI) / 2;
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const half = (contents.length * first.size * GLYPH_WIDTH) / 2;
+  const x = anchor.x - origin.x - cos * half;
+  const y = anchor.y - origin.y - sin * half;
+  return {
+    id: annotation.id,
+    rect,
+    runs: [{ ...first, text: contents, matrix: [cos, sin, sin, -cos, x, y] }],
+  };
+}
+
+function CaptionLayer({ captions, zoom }: { captions: PlacedCaption[]; zoom: number }) {
+  return captions.map(({ id, rect, runs }) => (
+    <svg
+      key={id}
+      data-testid="measure-caption"
+      aria-hidden
+      width={rect.width * zoom}
+      height={rect.height * zoom}
+      viewBox={`0 0 ${rect.width} ${rect.height}`}
+      style={{
+        position: "absolute",
+        left: rect.x * zoom,
+        top: rect.y * zoom,
+        overflow: "visible",
+        pointerEvents: "none",
+        zIndex: 3,
+      }}
+    >
+      {runs.map((run, i) => {
+        const [a, b, c, d, e, f] = run.matrix;
+        return (
+          // Text space runs y up, SVG text y down.
+          <text
+            key={i}
+            transform={`matrix(${a} ${b} ${-c} ${-d} ${e} ${f})`}
+            fontFamily="Helvetica, Arial, sans-serif"
+            fontSize={run.size}
+            fill={run.fill}
+          >
+            {run.text}
+          </text>
+        );
+      })}
+    </svg>
+  ));
 }
 
 interface PlacedLabel {
@@ -129,6 +227,22 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
   // them alone, and every mounted page would otherwise re-measure all of its markups.
   const byUid = state?.byUid;
   const pageUids = state?.pages[pageIndex];
+  const captions = useMemo<PlacedCaption[]>(() => {
+    if (!byUid) return [];
+    const placed: PlacedCaption[] = [];
+    for (const uid of pageUids ?? []) {
+      const tracked = byUid[uid];
+      if (!tracked || tracked.commitState === "deleted" || isHiddenAnnotation(tracked.object)) continue;
+      const annotation = tracked.object;
+      const caption = markupExtrasFor(annotation.id)?.caption;
+      const kind = caption && !isOwnMarkup(annotation) ? markupKindOf(annotation) : null;
+      if (!caption || !kind || kind === "length") continue;
+      const anchor = labelAnchor(annotation, kind);
+      if (anchor) placed.push(foreignCaption(annotation, caption, anchor, turns));
+    }
+    return placed;
+  }, [byUid, pageUids, turns]);
+
   const labels = useMemo<PlacedLabel[]>(() => {
     if (!byUid) return [];
     const placed: PlacedLabel[] = [];
@@ -139,6 +253,7 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
       if (isHiddenAnnotation(annotation)) continue;
       const kind = markupKindOf(annotation);
       if (kind === "length" && dimensionStyleOf(annotation).caption !== "none") continue;
+      if (kind !== "length" && !isOwnMarkup(annotation) && markupExtrasFor(annotation.id)?.caption) continue;
       const text = kind ? measuredFigure(annotation, pageScale) : null;
       const anchor = kind ? labelAnchor(annotation, kind) : null;
       if (!text || !anchor) continue;
@@ -179,6 +294,7 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
     <>
       {handleCss && <style>{handleCss}</style>}
       <CutoutLayer cutouts={cutouts} zoom={zoom} />
+      <CaptionLayer captions={captions} zoom={zoom} />
       {showLabels && labels.length > 0 && (
         <div className="measure-label-layer" aria-hidden>
           {labels.map((label) => (

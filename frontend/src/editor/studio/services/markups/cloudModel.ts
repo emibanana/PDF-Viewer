@@ -85,8 +85,15 @@ export function nearestEdgePoint(rect: CalloutRect, point: CloudPoint): CloudPoi
  * As in Revu the leader starts on the cloud's outline, bends once and runs level into the middle
  * of the box's near side, with the box beside the pointer.
  */
-export function calloutGeometry(cloud: CalloutRect, cursor: CloudPoint) {
-  const { width, height } = CALLOUT_SIZE;
+export function calloutGeometry(
+  cloud: CalloutRect,
+  cursor: CloudPoint,
+  turns = 0,
+) {
+  // The box holds its text upright as the page is shown, so on a page turned sideways it is stood on end.
+  const sideways = turns % 2 !== 0;
+  const width = sideways ? CALLOUT_SIZE.height : CALLOUT_SIZE.width;
+  const height = sideways ? CALLOUT_SIZE.width : CALLOUT_SIZE.height;
   const tip = nearestEdgePoint(cloud, cursor);
   const toRight = cursor.x >= tip.x;
   const box = { x: toRight ? cursor.x : cursor.x - width, y: cursor.y - height / 2 };

@@ -111,6 +111,7 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
     registerCloudTools(annotation);
     registerUprightStampTools(annotation);
     registerCalloutTool(annotation);
+    (window as any).__annot = annotation;
     bindAnnotationBridge(annotation);
     applyStoredToolDefaults();
     const stopSync = attachMarkupSync(annotation);

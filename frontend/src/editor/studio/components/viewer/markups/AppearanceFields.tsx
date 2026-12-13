@@ -4,7 +4,12 @@ import { FormField } from "@editor/ui/FormField";
 import { NumberInput } from "@editor/ui/NumberInput";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { Slider } from "@editor/ui/Slider";
-import { MIN_OPACITY, type AppearanceValues, type CloudIntensity, type LineStyle } from "@editor/services/markups/propertyPatches";
+import {
+  MIN_OPACITY,
+  type AppearanceValues,
+  type CloudIntensity,
+  type LineStyle,
+} from "@editor/services/markups/propertyPatches";
 import { useBufferedValue } from "@editor/components/viewer/markups/useBufferedValue";
 
 // The picker reports every keystroke, including half-typed colours such as "#12".
@@ -18,7 +23,15 @@ interface AppearanceFieldsProps {
   onChange: (change: AppearanceValues) => void;
 }
 
-export function BufferedColor({ label, value, onCommit }: { label: string; value: string; onCommit: (value: string) => void }) {
+export function BufferedColor({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string;
+  value: string;
+  onCommit: (value: string) => void;
+}) {
   const [shown, change, flush] = useBufferedValue(value, (next) => {
     if (COMPLETE_HEX.test(next)) onCommit(next);
   });
@@ -62,19 +75,30 @@ function BufferedWidth({ value, onCommit }: { value: number; onCommit: (value: n
   );
 }
 
-export function BufferedOpacity({ value, onCommit }: { value: number; onCommit: (value: number) => void }) {
+export function BufferedOpacity({
+  value,
+  onCommit,
+  label,
+  min = MIN_OPACITY,
+}: {
+  value: number;
+  onCommit: (value: number) => void;
+  label?: string;
+  min?: number;
+}) {
   const { t } = useTranslation();
   const [shown, change] = useBufferedValue<number>(value, onCommit);
+  const name = label ?? t("markups.props.opacity", "Opacity");
   return (
-    <FormField label={t("markups.props.opacity", "Opacity")}>
+    <FormField label={name}>
       <Slider
         inputSize="sm"
         value={shown}
-        min={MIN_OPACITY}
+        min={min}
         max={1}
         step={0.05}
         formatValue={(v) => `${Math.round(v * 100)}%`}
-        aria-label={t("markups.props.opacity", "Opacity")}
+        aria-label={name}
         onChange={change}
       />
     </FormField>
@@ -105,6 +129,14 @@ export function AppearanceFields({ values, onChange }: AppearanceFieldsProps) {
       )}
       {values.opacity !== undefined && (
         <BufferedOpacity value={values.opacity} onCommit={(opacity) => onChange({ opacity })} />
+      )}
+      {values.fillOpacity !== undefined && (
+        <BufferedOpacity
+          label={t("markups.props.fillOpacity", "Fill opacity")}
+          min={0}
+          value={values.fillOpacity}
+          onCommit={(fillOpacity) => onChange({ fillOpacity })}
+        />
       )}
       {values.strokeWidth !== undefined && (
         <BufferedWidth value={values.strokeWidth} onCommit={(strokeWidth) => onChange({ strokeWidth })} />

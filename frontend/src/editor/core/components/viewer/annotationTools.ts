@@ -363,8 +363,12 @@ export function registerAnnotationTools(
       cursor: "text",
       isRotatable: false,
     },
+    // Callouts belong to the callout tool, which moves their leader with the box.
     matchScore: (annotation: PdfAnnotationObject) =>
-      annotation.type === PdfAnnotationSubtype.FREETEXT ? 10 : 0,
+      annotation.type === PdfAnnotationSubtype.FREETEXT &&
+      annotation.intent !== "FreeTextCallout"
+        ? 10
+        : 0,
     defaults: {
       type: PdfAnnotationSubtype.FREETEXT,
       textColor: "#111111",
@@ -396,7 +400,10 @@ export function registerAnnotationTools(
       isRotatable: false,
     },
     matchScore: (annotation: PdfAnnotationObject) =>
-      annotation.type === PdfAnnotationSubtype.FREETEXT ? 8 : 0,
+      annotation.type === PdfAnnotationSubtype.FREETEXT &&
+      annotation.intent !== "FreeTextCallout"
+        ? 8
+        : 0,
     defaults: {
       type: PdfAnnotationSubtype.FREETEXT,
       textColor: "#1b1b1b",

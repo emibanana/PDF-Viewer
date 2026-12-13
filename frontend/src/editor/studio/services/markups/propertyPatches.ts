@@ -7,8 +7,14 @@ import {
 } from "@embedpdf/models";
 import type { DimensionStyle } from "@editor/services/markups/dimensionGeometry";
 import { dimensionStyleOf } from "@editor/services/markups/dimensionLayout";
+import { fillOpacityOf } from "@editor/services/markups/fillOpacity";
 import { DEFAULT_PRECISION, computeMeasurement, formatPrimary } from "@editor/services/markups/measureMath";
-import { markupKindOf, mergeMarkupCustom, readMarkupCustom, type MarkupAnnotation } from "@editor/services/markups/markupModel";
+import {
+  markupKindOf,
+  mergeMarkupCustom,
+  readMarkupCustom,
+  type MarkupAnnotation,
+} from "@editor/services/markups/markupModel";
 import type { PageScale } from "@editor/services/markups/pageScaleStore";
 import { mergeRichText, plainOf, readRichText, type RichParagraph } from "@editor/services/markups/richText";
 
@@ -19,6 +25,8 @@ export interface AppearanceValues {
   strokeColor?: string;
   fillColor?: string;
   opacity?: number;
+  /** The fill's own alpha, for a filled rectangle, ellipse or polygon with a plain border. */
+  fillOpacity?: number;
   strokeWidth?: number;
   lineStyle?: LineStyle;
   /** Scallop size of a rectangle, ellipse or polygon border: 0 is a plain border. Absent on measurements, whose outline stays plain. */
@@ -78,6 +86,15 @@ export function readAppearance(annotation: PropertyAnnotation): AppearanceValues
   if (typeof annotation.strokeColor === "string") values.strokeColor = annotation.strokeColor;
   if (hasFill(annotation)) values.fillColor = annotation.color;
   if (typeof annotation.opacity === "number") values.opacity = annotation.opacity;
+  if (
+    annotation.id &&
+    FILLABLE.has(annotation.type) &&
+    hasFill(annotation) &&
+    annotation.color !== "transparent" &&
+    !annotation.cloudyBorderIntensity
+  ) {
+    values.fillOpacity = fillOpacityOf({ id: annotation.id, custom: annotation.custom }) ?? 1;
+  }
   if (typeof annotation.strokeWidth === "number") values.strokeWidth = annotation.strokeWidth;
   if (annotation.strokeStyle !== undefined) {
     values.lineStyle = annotation.strokeStyle === PdfAnnotationBorderStyle.DASHED ? "dashed" : "solid";
@@ -99,6 +116,12 @@ export function appearancePatch(annotation: PropertyAnnotation, change: Appearan
   if (change.strokeColor !== undefined && "strokeColor" in annotation) patch.strokeColor = change.strokeColor;
   if (change.fillColor !== undefined && hasFill(annotation)) patch.color = change.fillColor;
   if (change.opacity !== undefined && "opacity" in annotation) patch.opacity = clamp(change.opacity, MIN_OPACITY, 1);
+  if (change.fillOpacity !== undefined && FILLABLE.has(annotation.type)) {
+    patch.custom = {
+      ...(annotation.custom as object | undefined),
+      fillOpacity: clamp(change.fillOpacity, 0, 1),
+    };
+  }
   const current = readAppearance(annotation);
   const widthChanged = change.strokeWidth !== undefined && "strokeWidth" in annotation;
   if (widthChanged) patch.strokeWidth = Math.max(MIN_WIDTH, change.strokeWidth as number);
@@ -107,7 +130,8 @@ export function appearancePatch(annotation: PropertyAnnotation, change: Appearan
     const width = (patch.strokeWidth as number | undefined) ?? current.strokeWidth ?? 1;
     Object.assign(patch, lineStylePatch(change.lineStyle ?? current.lineStyle ?? "solid", width));
   }
-  if (change.cloudIntensity !== undefined && FILLABLE.has(annotation.type)) patch.cloudyBorderIntensity = change.cloudIntensity;
+  if (change.cloudIntensity !== undefined && FILLABLE.has(annotation.type))
+    patch.cloudyBorderIntensity = change.cloudIntensity;
   if (Object.keys(patch).length > 0 && annotation.type === PdfAnnotationSubtype.LINE && !annotation.lineEndings) {
     patch.lineEndings = { start: PdfAnnotationLineEnding.None, end: PdfAnnotationLineEnding.None };
   }

@@ -1,8 +1,9 @@
 import type { AnnotationCapability } from "@embedpdf/plugin-annotation";
-import type { PdfAnnotationObject } from "@embedpdf/models";
+import { PdfAnnotationSubtype, type PdfAnnotationObject } from "@embedpdf/models";
 import { suppressMenuSelection } from "@editor/components/viewer/annotationMenuSuppression";
-import { flatCalloutLine } from "@editor/components/viewer/markups/calloutTool";
 import { computeMarkupPatch } from "@editor/services/markups/markupContents";
+import { fillOpacityOf } from "@editor/services/markups/fillOpacity";
+import { textBoxCustomOf, textMarginOf, textTurnOf } from "@editor/services/markups/textBoxModel";
 import { applyCurveVertexEdit, polylineBounds } from "@editor/services/markups/curveEditing";
 import {
   isOwnMarkup,
@@ -29,6 +30,31 @@ const GEOMETRY_KEYS = ["vertices", "linePoints"] as const;
 
 function touchesGeometry(patch: object): boolean {
   return GEOMETRY_KEYS.some((key) => key in patch);
+}
+
+/**
+ * What a saved appearance needs that the engine does not keep: how a text box's text is turned,
+ * sized and coloured, and a shape's separate fill opacity. Kept in `custom`, which the file
+ * stores, so only markups edited here are redrawn on save. Null when `custom` already says so.
+ */
+function appearanceWrite(annotation: PdfAnnotationObject): Partial<PdfAnnotationObject> | null {
+  const custom = (annotation.custom ?? {}) as Record<string, unknown>;
+  if (annotation.type === PdfAnnotationSubtype.FREETEXT) {
+    // A box the engine rotated itself (drawn on a turned page) keeps the engine's appearance.
+    if (annotation.rotation) return null;
+    const next = {
+      turn: textTurnOf(annotation),
+      colour: annotation.fontColor,
+      size: annotation.fontSize,
+      margin: textMarginOf(annotation),
+    };
+    const current = textBoxCustomOf(annotation.custom);
+    if (current && (Object.keys(next) as (keyof typeof next)[]).every((key) => current[key] === next[key])) return null;
+    return { custom: { ...custom, textBox: next } };
+  }
+  const fillOpacity = fillOpacityOf(annotation);
+  if (fillOpacity === null || custom.fillOpacity === fillOpacity) return null;
+  return { custom: { ...custom, fillOpacity } };
 }
 
 function measuredText(annotation: PdfAnnotationObject, pageScale: PageScale | null): string | null {
@@ -107,8 +133,11 @@ export function attachMarkupSync(api: AnnotationCapability): () => void {
       turns: pageTurnsOf(event.pageIndex),
     });
     let write: Partial<PdfAnnotationObject> | null = curveWrite ? { ...curveWrite, ...patch } : patch;
-    const calloutLine = flatCalloutLine(annotation);
-    if (calloutLine) write = { ...write, calloutLine } as Partial<PdfAnnotationObject>;
+    const saved = appearanceWrite({
+      ...annotation,
+      ...write,
+    } as PdfAnnotationObject);
+    if (saved) write = { ...write, ...saved };
     // The plugin stamps the local user as author on every update; the author is whoever made the
     // markup, as in Revu, so an edit must not rewrite a reviewer's name.
     const originalAuthor = event.type === "update" ? event.annotation.author : undefined;

@@ -8,7 +8,10 @@ import {
   uuidV4,
   type PdfAnnotationObject,
 } from "@embedpdf/models";
+import { patching } from "@embedpdf/plugin-annotation";
 import { calloutGeometry, type CloudPoint } from "@editor/services/markups/cloudModel";
+import { pageTurnsOf } from "@editor/services/markups/pageTurns";
+import { isCallout } from "@editor/services/markups/textBoxModel";
 
 type ToolRegistry = Pick<AnnotationCapability, "getTool" | "addTool">;
 type Handler = HandlerFactory<PdfAnnotationObject, string>;
@@ -18,8 +21,8 @@ const CALLOUT_SUBJECT = "Callout";
 const CALLOUT_COLOR = "#e53935";
 
 /** The text box's leader drawn from a point: a zero-size box at the tip makes the shared geometry start the leader there. */
-export function calloutFromTip(tip: CloudPoint, cursor: CloudPoint) {
-  return calloutGeometry({ origin: tip, size: { width: 0, height: 0 } }, cursor);
+export function calloutFromTip(tip: CloudPoint, cursor: CloudPoint, turns = 0) {
+  return calloutGeometry({ origin: tip, size: { width: 0, height: 0 } }, cursor, turns);
 }
 
 /**
@@ -43,7 +46,8 @@ function calloutHandler(): Handler {
         context.onPreview(null);
       };
 
-      const layoutFor = (pos: CloudPoint) => (tip ? calloutFromTip(tip, clamp(pos)) : null);
+      const turns = pageTurnsOf(context.pageIndex);
+      const layoutFor = (pos: CloudPoint) => (tip ? calloutFromTip(tip, clamp(pos), turns) : null);
 
       return {
         onClick: (pos, evt) => {
@@ -65,6 +69,14 @@ function calloutHandler(): Handler {
             color: "transparent",
             opacity: 1,
             ...defaults,
+            custom: {
+              textBox: {
+                turn: turns * 90,
+                colour: defaults.fontColor ?? CALLOUT_COLOR,
+                size: defaults.fontSize ?? 12,
+                margin: 1,
+              },
+            },
             type: PdfAnnotationSubtype.FREETEXT,
             intent: "FreeTextCallout",
             id: uuidV4(),
@@ -115,9 +127,15 @@ function buildTool(base: AnnotationTool): AnnotationTool {
     id: CALLOUT_TOOL_ID,
     name: CALLOUT_SUBJECT,
     labelKey: undefined,
-    // Existing callouts stay with the text box tool and the flat-callout renderer.
-    matchScore: () => 0,
-    defaults: { ...(base.defaults as Record<string, unknown>), subject: CALLOUT_SUBJECT, fontColor: CALLOUT_COLOR, strokeColor: CALLOUT_COLOR },
+    matchScore: (annotation) => (isCallout(annotation) ? 10 : 0),
+    // Moves and leader edits keep the box, leader and `/RD` together.
+    transform: patching.patchCalloutFreeText as AnnotationTool["transform"],
+    defaults: {
+      ...(base.defaults as Record<string, unknown>),
+      subject: CALLOUT_SUBJECT,
+      fontColor: CALLOUT_COLOR,
+      strokeColor: CALLOUT_COLOR,
+    },
     interaction: { ...base.interaction, cursor: "crosshair" },
     behavior: { deactivateToolAfterCreate: true, selectAfterCreate: true, editAfterCreate: true },
     clickBehavior: undefined,
