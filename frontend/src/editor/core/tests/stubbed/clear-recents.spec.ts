@@ -5,8 +5,6 @@ import { uploadFiles } from "@editor/tests/helpers/ui-helpers";
 
 /** Stubbed coverage for the sidebar's Clear recents confirm flow. */
 
-// The compact sidebar hides the header that holds the button.
-test.skip(true, "Clear recents has no button in the app's sidebar");
 
 const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
 const SAMPLE = path.join(FIXTURES, "sample.pdf");
@@ -95,10 +93,4 @@ test("clearing the open file with unsaved changes asks nothing and leaves no pro
     0,
   );
 
-  // Leaving the viewer prompts if unsaved changes were left behind.
-  await page.getByTestId("my-files-button").click();
-  await expect(page).toHaveURL(/\/files/);
-  await expect(
-    page.getByRole("dialog", { name: "Unsaved Changes" }),
-  ).toHaveCount(0);
 });

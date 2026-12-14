@@ -208,7 +208,6 @@ export function ReaderLeftPanel({ recent }: { recent: ReactNode }) {
 
       <div className="reader-panel__files" hidden={showDock || showMeasure || showSearch}>
         <section className="reader-panel__recent">
-          <h3 className="reader-panel__heading">{t("readerPanel.recent", "Recent")}</h3>
           <div className="reader-panel__recent-list">{recent}</div>
         </section>
         <hr className="reader-panel__separator" />

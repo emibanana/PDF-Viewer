@@ -192,6 +192,8 @@ interface LibraryHeaderProps {
   onAddFiles: () => void;
   /** Set only for a flat list; a grouped list carries it on its Recent group. */
   onClearRecents?: () => void;
+  /** Titles the list "Recent" and keeps only the clear button. */
+  compact?: boolean;
 }
 
 function LibraryHeader({
@@ -199,9 +201,19 @@ function LibraryHeader({
   scrolled,
   onAddFiles,
   onClearRecents,
+  compact,
 }: LibraryHeaderProps) {
   const { t } = useTranslation();
   const createPdf = useCreatePdfMenu();
+  if (compact)
+    return (
+      <div className="file-sidebar-recent-header">
+        <h3 className="reader-panel__heading">
+          {t("readerPanel.recent", "Recent")}
+        </h3>
+        {onClearRecents && <ClearRecentsButton onClick={onClearRecents} />}
+      </div>
+    );
   return (
     <div
       className="file-sidebar-section-header"
@@ -457,6 +469,7 @@ interface FileLibrarySectionProps extends Omit<
   LibraryFileListProps,
   "scrollRef"
 > {
+  compact: boolean;
   onAddFiles: () => void;
   /** Swaps the recent list for an "Add from recent files" button. */
   listHidden: boolean;
@@ -467,6 +480,7 @@ function FileLibrarySection({
   onAddFiles,
   listHidden,
   onAddFromRecent,
+  compact,
   ...list
 }: FileLibrarySectionProps) {
   const { scrolled, scrollRef } = useIsScrolled();
@@ -479,6 +493,7 @@ function FileLibrarySection({
         onClearRecents={
           list.groups || listHidden ? undefined : list.onClearRecents
         }
+        compact={compact}
       />
       <BulkAddProgressRow />
       {listHidden ? (
@@ -1041,6 +1056,7 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
               aria-busy={ingestsInFlight > 0}
             >
               <FileLibrarySection
+                compact={compact}
                 loaded={stubsLoaded}
                 stubs={
                   compact && maxFiles

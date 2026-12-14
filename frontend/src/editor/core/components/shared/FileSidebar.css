@@ -694,3 +694,9 @@
   min-height: 0;
   overflow: visible;
 }
+
+.file-sidebar-recent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
