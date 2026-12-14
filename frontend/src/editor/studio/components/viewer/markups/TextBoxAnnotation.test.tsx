@@ -6,7 +6,7 @@ import type { AnnotationCapability } from "@embedpdf/plugin-annotation";
 import type { AnnotationRendererProps } from "@embedpdf/plugin-annotation/react";
 import { updateMarkup } from "../../../services/markups/markupController";
 import { editNewTextBoxes, endTextEdit, startTextEdit } from "../../../services/markups/textEditStore";
-import { calloutVertices, TextBoxAnnotation } from "./TextBoxAnnotation";
+import { CALLOUT_RENDERER, calloutVertices, TextBoxAnnotation } from "./TextBoxAnnotation";
 
 vi.mock("../../../services/markups/markupController", () => ({ updateMarkup: vi.fn() }));
 
@@ -31,6 +31,10 @@ afterEach(() => {
   cleanup();
   endTextEdit("box");
   vi.clearAllMocks();
+});
+
+it("stacks a callout in file order, under the markups drawn on it later", () => {
+  expect(CALLOUT_RENDERER.zIndex).toBeUndefined();
 });
 
 describe("typing in a text box", () => {

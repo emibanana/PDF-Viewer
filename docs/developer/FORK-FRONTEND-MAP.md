@@ -70,6 +70,7 @@ Everything the app remembers about the user lives in one file: `%APPDATA%\app.pd
 - The engine writes bold and italic fonts into `/DA` as short names (`/HeBo`); `markupNormalize.ts` and `freeTextParts.ts` read them back.
 - Revu sizes a cloud's scallops by the room `/Rect` leaves around the shape, not by `/BE /I`. `cloudSizeWrite` (`cloudModel.ts`) gives a loaded cloud the intensity that draws that size, and the save pass puts the file's `/I` back.
 - An unedited markup shows the file's own appearance. `useAppearanceStream: false` on a tool or renderer throws it away for every markup it matches, including other programs'.
+- Markups stack in the file's `/Annots` order. A `zIndex` on a renderer lifts every markup it matches above later ones, so Revu's filled callout boxes hid the photos and sketches drawn on them.
 
 ## Right-click and Shift
 

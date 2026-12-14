@@ -15,8 +15,10 @@ import { defineConfig, devices } from "@playwright/test";
 /** Shared by every stubbed project so a spec sees one layout on all engines. */
 const STUBBED_VIEWPORT = { width: 1920, height: 1080 };
 
+// The installed Chrome: Playwright's bundled browsers are not downloaded here.
 const chromiumViewport = {
   ...devices["Desktop Chrome"],
+  channel: "chrome",
   viewport: STUBBED_VIEWPORT,
 };
 
