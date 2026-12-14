@@ -1,34 +1,72 @@
-# Handoff: cleanup run of 2026-12-04
+# Handoff, 14 December 2026
 
-Nothing from this run is committed. About 130 files are changed in the working tree; review before committing. The user deleted `docs/KNOWN-GAPS.md` on purpose; do not recreate it.
+Read `AGENTS.md` first. This file is the state of the Bluebeam markup work and what is left. Delete it once the open items are done.
 
-## State of the tree
-`tsc`, oxlint and vitest (core+studio, 549 files, 5823 tests) are green. Nothing is committed.
+## Before you start
 
-## Done this run
-- Pruned 153 extraneous `node_modules` packages.
-- Removed the OG/SEO pipeline (scripts, `og_images`, data files, prerender plugin, taskfile and formatter entries).
-- Removed dead login, onboarding, OneDrive/Google Drive, accounts and analytics code, 157 en-US locale keys, and the `@azure/msal-browser`, `posthog-js` and Google typings dependencies. Tours stay, run by `core/components/onboarding/TourHost.tsx`.
-- Deleted 26 Playwright specs for removed features, plus `desktop-processor.spec.ts`. Stripped login, cookie-consent and JWT stubs from the remaining specs and `tests/helpers`; deleted `helpers/login.ts`, `live-api.ts`, `test-base.ts`.
-- Leftovers: removed `posthog-js` entries from `3rdPartyLicenses.json`, dead CSS, `useBaseUrl`, and the `ogTitle`/`ogImage`/`ogUrl` fields of `useDocumentMeta`.
-- `build-msi.ps1 -Scope user` built 0.2.21 (the script bumps the version). Sizes: MSI 19.9 MB (was 36.4 MB at 0.2.15), exe 27.7 MB (was 44.5 MB), `frontend/dist` 52.7 MB, of which about 29 MB is `.toml` locale files. Installed size of 0.2.21 was not measured; the installed 0.2.20 is 42.2 MB.
+- **The repository is public, and the main PC pushes its whole working tree to `main` automatically** (`sync <time>` commits). Never put client documents, probe files or anything private in the repo folder, even briefly.
+- `main`'s history was rewritten on 14 December 2026. Clone fresh. Do not push from an older clone.
+- `main` is the only branch.
 
-## Form Editor: phases 0-2 (done), 3-6 open
-Fill works with no network: `PdfiumFormProvider` reads and fills (PDFium), flatten is PDFium plus removing `/AcroForm` (`pruneAcroForm`). Form-data export (CSV, JSON, XLSX) was dropped on purpose. Server pieces (`PdfBoxFormProvider`, `formApi`, `fieldBundle`, `formFieldMerge`, `useFormCommit`, `useFormAutoMode`, the provider switch) are deleted. Value encodings (`formFill/formValues.ts`): multi-select values are a JSON array string, radio values are widget export values (index string when missing or duplicated).
+## Where it stands
 
-Owner decisions: `@pdf-lib/fontkit` approved (phase 3); one "Prepare" mode replaces Create and Modify; Prepare can place an empty signature field that does nothing when clicked; no PDF JavaScript runs at all; no auto-detect of fields; no Submit button in Prepare, and an existing SubmitForm button does nothing and makes no network call (Reset buttons work). Button actions map only Named, ResetForm and URI (URI behind `window.confirm`); anything else is `unsupported`.
+- Version 0.2.26. The work below is on `main` but **not released**: the `v0.2.26` tag predates it, so a release needs a version bump.
+- On 14 December: type check and oxlint clean, comment lint clean on the recent work, 531 test files passed (5401 tests, 1 skipped).
 
-Phase 2: the writer is `core/services/pdfForms/` (`fieldEdits.ts` `applyFieldEdits`, `buttonAction.ts`); `FormFillContext.commitDesign` calls it; `FormFieldPreparePanel` is the merged panel. Field text is Helvetica only: non-Latin text is reported as skipped until phase 3 (fontkit with a bundled font from `public/fonts`). A signature field is a hand-built `/FT /Sig` widget. Known limits: `/MaxLen` is read from the widget's own dictionary only; combo/list option export values need pdf-lib, PDFium only gives labels.
+## What the recent work did
 
-## Still to do
-1. **axios and the `apiClient` stack** (the last piece of server plumbing). Removed so far: the server font list (device fonts now come from the Rust `installed_fonts` commands through the studio `localFontSource`, bundled script fonts from `public/fonts`), notifications, failure reporting, tool recommendations and the usage tracker, cloud-storage upload and delete, Show JavaScript, Edit Table of Contents, Add Attachments, auto-redact (Redact is manual only), damaged-file Repair, the text editor's server OCR, create-PDF from a file and the whole convert subsystem. "Create unprotected copy" and "Remove opening password" now run client-side through `decryptPdf` (core throws, studio overrides with pdf-lib). Still calling `/api/v1/...`: `useToolOperation` / `useToolApiCalls` and the remaining server-backed tool operations (the studio overrides replace most), `pdfSessionUnlock`, `signatureStorageService`, `tableOfContentsService`, `FileSelectorPicker`'s sibling helpers `shareBundleUtils` / `serverStorageBundle`. Do it caller by caller with `tsc` after each, then drop `axios` from `package.json`, run `npm install --package-lock-only`, and remove its licence entry. Keep client-side tools (PDFium, pdf-lib). Core files cannot import studio-only modules (the `core` vitest project resolves without studio): use a core seam file that studio overrides.
-2. **Run the Playwright specs** (177 left, ~48k lines). No download is needed: Chrome is installed, so run with the system Chrome (for example `channel: "chrome"` on the `stubbed` project, or `--project=stubbed` with that channel set in `playwright.config.ts`). Use `--workers=2`; the PC was very slow under parallel load. Fix or delete failing specs. Specs the cleanup agent flagged as possibly testing gone features: `super-search`, `workbench-session-restore`, the `settings-*` and admin-settings specs, the admin cases in the auto-form-detection specs, and the cert-sign "server deployment" case. `cert-sign-wizard`, `pdf-permission-lifecycle` and `signed-pdf-edit-policy` still stub `/config/app-config` inline; the fetch is gone, so remove those stubs.
-3. **Snap gap**: `CENTRE_MAX_GAP = 12` in `studio/services/markups/snapGeometry.ts` is a guess; tune on real drawings.
-4. **Single-page sliver**: zoomed past fit-page, a sliver of the neighbouring page can show. Not addressed.
-5. **Minor leftovers**: `scripts/find-unused-css.mjs` flags all 185 classes as unused, so it is untrustworthy; unused classes remain in compare, `FilesPage.css`, `BulkSelectionPanel` and `IconRegistry` CSS, unverified. The `onedrive` icon entry in `core/icons/icons.ts` remains. `3rdPartyLicenses.json` still lists axios until it is removed. `api-stubs.ts` and `stub-test-base.ts` fail `prettier --check` (the repo uses oxfmt).
-6. **Size**: the 42 shipped locales dominate `dist`. Trimming or lazy-loading languages is a product decision, not made.
-7. Rebuild the MSI after the above and re-measure installed size. Then commit.
+The request: every markup in two real drawing sets should display as it does in Chrome, and be created and edited like the other tools.
 
-## Notes
-- Subagent reports were not independently reviewed beyond the check results they quoted.
-- Playwright's browsers are not installed and must not be downloaded. Test the UI in the built-in browser pane, or with the Playwright CLI against the installed Chrome.
+- Callout (arrow leader and text box) tool.
+- Translucent area markups display correctly.
+- Text boxes: clicking outside ends editing, resize handles show, bold and italic come from the file, alignment changes apply, and missing-glyph squares are fixed.
+- Saving: measurement captions written by Revu survive an edit, arrowheads no longer vanish, bold stays bold.
+- A link in a PDF opens in the default browser in the desktop app.
+
+Saving after touching every markup, then rendering with MuDF against the original, was done on both drawing sets: text, values, arrowheads and bold held.
+
+## Things that cost time to find
+
+- The engine (EmbedPDF 2.15.1, PDFium) redraws a markup's appearance on **every** update. It writes numbers in exponent form (`-8.7e-08`), which PDF does not allow, drops other programs' captions, and draws cloud scallops smaller than Revu does.
+- `studio/services/pdfEdit/engineAppearance.ts` repairs the first two on save. Its number rewrite must skip literal `(...)` and hex `<...>` strings: hex digits look like exponents, and rewriting them garbles text.
+- Save order in `studio/services/localFileSaveService.ts`: free text, fill opacity, engine repair, measure dictionaries.
+- The engine writes bold and italic fonts into `/DA` as short names (`/HeBo`). `markupNormalize.ts` and `freeTextParts.ts` read them back.
+- `.oxfmtrc.json` says 80 columns but studio files are formatted at about 127. Do not run `oxfmt` over studio files with the default config.
+- In the browser build, Save also triggers a download.
+
+## Not checked
+
+- The desktop app (`npx tauri dev`): nothing in this round was tried there, including opening a link.
+- Saved files have not been opened in Bluebeam.
+- On screen: the fill-opacity slider, dragging individual vertices, bold text boxes after reload, and the later pages of the second drawing set.
+
+## Open items
+
+1. Run through the "Not checked" list above.
+2. Cloud markups get smaller scallops than Revu's once edited. Not fixed.
+3. While markup mode is on, clicking a link selects it; the button in its hover pop-up opens it. Make the click open it if that is not wanted.
+4. Docs: add the engine notes above to `docs/developer/FORK-FRONTEND-MAP.md`, and check the callout and text box rows in `docs/ROADMAP.md` and the README table.
+
+## Older open items
+
+Carried from the 4 December handoff (full text: `git show dc6d479:docs/HANDOFF.md`). Check each before starting.
+
+- Remove `axios` and the `apiClient` stack, caller by caller. It is still a dependency, and 26 source files still mention `/api/v1/`.
+- Form Editor: later phases are open. Owner decisions: one Prepare mode; no PDF JavaScript runs; no auto-detect of fields; no Submit button, and an existing one does nothing; a signature field can be placed empty and does nothing when clicked.
+- Run the Playwright specs (172) with the installed system Chrome, `--workers=2`. Do not download Playwright's browsers.
+- `CENTRE_MAX_GAP = 12` in `studio/services/markups/snapGeometry.ts` is a guess; tune it on real drawings.
+- Zoomed past fit-page, a sliver of the neighbouring page can show.
+- The shipped locales dominate the size of `dist`; trimming them is an owner decision.
+- `docs/KNOWN-GAPS.md` was deleted on purpose; do not recreate it.
+
+## Running it
+
+From `frontend/`: `npm install`, then `npx tauri dev` for the desktop app, or `task frontend:dev` for the browser. On Windows, build tools are installed per user by the scripts in `scripts/windows/` (see `docs/developer/FORK-FRONTEND-MAP.md`).
+
+```bash
+npx tsc --noEmit -p tsconfig.studio.vite.json
+npx oxlint --config oxlint.config.ts --max-warnings=0
+npx vitest run --project core --project studio
+```
+
+The two drawing sets are client documents and are not in the repo. Copy them across yourself and keep them outside the repo folder.
