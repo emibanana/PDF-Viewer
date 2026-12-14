@@ -26,7 +26,7 @@ Carried from the 4 December handoff (full text: `git show dc6d479:docs/HANDOFF.m
 
 - Remove `axios` and the `apiClient` stack, caller by caller. It is still a dependency, and 26 source files still mention `/api/v1/`.
 - Form Editor: later phases are open. Owner decisions: one Prepare mode; no PDF JavaScript runs; no auto-detect of fields; no Submit button, and an existing one does nothing; a signature field can be placed empty and does nothing when clicked.
-- Run the Playwright specs (172) with the installed system Chrome, `--workers=2`. Do not download Playwright's browsers.
+- Rework the Playwright specs to fit the app (see Housekeeping in `docs/ROADMAP.md`). Run them with the installed system Chrome, `--workers=2`. Do not download Playwright's browsers.
 - `CENTRE_MAX_GAP = 12` in `studio/services/markups/snapGeometry.ts` is a guess; tune it on real drawings.
 - Zoomed past fit-page, a sliver of the neighbouring page can show.
 - The shipped locales dominate the size of `dist`; trimming them is an owner decision.

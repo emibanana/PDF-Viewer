@@ -200,6 +200,7 @@ Not checked yet: an installed build, "Save PDF" on a file with no location on di
 | Item | Status | Notes |
 | --- | --- | --- |
 | Merge `editor/studio/` into `editor/core/` (one source tree) | **Open, next up** | 72 files exist in both trees; the app runs the studio copy and the `core` tests run the other. Merge them, move the rest of studio into core, then drop the studio-first aliasing and the two vitest projects. File-by-file plan: [developer/MERGE-STUDIO-INTO-CORE.md](developer/MERGE-STUDIO-INTO-CORE.md). Do this before the form-field and font work so neither adds new shadows |
+| Rework the browser tests (`frontend/src/editor/core/tests/stubbed/`) to fit the app as it is now | Open | 1,042 Playwright tests, most likely carried over from Stirling-PDF. On 14 December 2026 most of those run so far failed; samples wait for buttons or screens that never appear, and the cause is not confirmed. Keep and update what covers a current feature, delete the rest. Playwright's own browsers are not installed on the main PC, so the config should use the installed Chrome (`channel: "chrome"`) |
 
 ---
 
