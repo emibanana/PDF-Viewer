@@ -86,6 +86,10 @@ function TextEditor({ text, style, onCommit, onDone }: EditorProps) {
     if (!node) return undefined;
     node.textContent = initial.current;
     placeCaret(node);
+    // The plugin stacks a selected annotation's drag layer over its content, which would take the presses meant for the text.
+    const layer = node.closest<HTMLElement>("[data-no-interaction] > div");
+    const stacking = layer?.style.zIndex ?? "";
+    if (layer) layer.style.zIndex = String(Number(stacking) + 1);
     let typed = false;
     const onInput = () => {
       typed = true;
@@ -98,6 +102,9 @@ function TextEditor({ text, style, onCommit, onDone }: EditorProps) {
     return () => {
       window.removeEventListener("pointerdown", onPointerDown, true);
       node.removeEventListener("input", onInput);
+      if (layer) layer.style.zIndex = stacking;
+      // Still connected means React is only re-running the effect, not removing the box.
+      if (!node.isConnected) latest.current.onDone();
       if (!typed) return;
       // `innerText` is layout-dependent and missing outside a browser; a detached node only has its text.
       const value = (node.isConnected ? node.innerText : undefined) ?? node.textContent ?? "";
@@ -203,7 +210,6 @@ function Leader({
 export function TextBoxAnnotation({
   currentObject,
   isSelected,
-  isEditing,
   scale,
   pageIndex,
   onClick,
@@ -211,11 +217,6 @@ export function TextBoxAnnotation({
   const box = currentObject as PdfFreeTextAnnoObject;
   const extras = markupExtrasFor(box.id)?.text;
   const editing = useIsTextEditing(box.id);
-
-  useEffect(() => {
-    if (isEditing) startTextEdit(box.id);
-  }, [isEditing, box.id]);
-  useEffect(() => () => endTextEdit(box.id), [box.id]);
 
   const callout = isCallout(box);
   const rect: Rect = box.rect;
@@ -380,10 +381,8 @@ export const calloutVertices = {
 
 const shared = {
   render: (props: AnnotationRendererProps) => <TextBoxAnnotation {...props} />,
-  onDoubleClick: (id: string, setEditingId: (id: string) => void) => {
-    setEditingId(id);
-    startTextEdit(id);
-  },
+  // The plugin's own editing state is never set: it outlives the edit and blocks dragging and double-clicks.
+  onDoubleClick: (id: string) => startTextEdit(id),
   useAppearanceStream: false,
 };
 

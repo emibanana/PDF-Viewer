@@ -35,6 +35,7 @@ import { getMarkupsUiState, subscribeMarkupsUi, toggleToolLock } from "@editor/s
 import { cancelMeasureDraft } from "@editor/services/markups/measureDraft";
 import { getCutoutTarget, stopCutouts } from "@editor/services/markups/cutoutStore";
 import { setSnapSource } from "@editor/services/markups/snapStore";
+import { editNewTextBoxes } from "@editor/services/markups/textEditStore";
 import { applyStoredToolDefaults } from "@editor/services/markups/toolDefaults";
 import {
   aliasFileKey,
@@ -112,6 +113,7 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
     registerUprightStampTools(annotation);
     registerCalloutTool(annotation);
     (window as any).__annot = annotation;
+    const stopTextEditing = editNewTextBoxes(annotation);
     bindAnnotationBridge(annotation);
     applyStoredToolDefaults();
     const stopSync = attachMarkupSync(annotation);
@@ -175,6 +177,7 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
       bindAnnotationBridge(null);
       stopUiSync();
       stopSync();
+      stopTextEditing();
     };
   }, [enabled, annotation, scroll, redaction, fileKey]);
 }

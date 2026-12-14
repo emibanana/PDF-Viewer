@@ -7,6 +7,7 @@ import {
   PDFName,
   PDFNumber,
   PDFRawStream,
+  PDFRef,
   PDFString,
 } from "@cantoo/pdf-lib";
 import type { CaptionExtras, FileMarkupExtras, TextBoxExtras } from "@editor/services/markups/fileMarkupExtras";
@@ -26,7 +27,7 @@ const KEY = (name: string) => PDFName.of(name);
 const MAX_STREAM_BYTES = 64 * 1024;
 const DEFAULT_SIZE = 12;
 const DEFAULT_LINE_HEIGHT = 1.15;
-/** A box with no `/DS` margin was laid out to its edges by the program that made it. */
+// Revu insets a box's text by its border alone, whatever margin its `/DS` declares.
 const FILE_MARGIN = 0;
 
 const TEXT_OBJECT = /\bBT\b[\s\S]*?\bET\b/g;
@@ -179,7 +180,6 @@ function addRectangleDifferences(doc: PDFDocument, annot: PDFDict, rect: number[
 interface DefaultStyle {
   size: number | null;
   align: number | null;
-  margin: number | null;
   lineHeight: number | null;
   /** Text colour, `#rrggbb`. */
   colour: string | null;
@@ -199,7 +199,6 @@ export function parseDefaultStyle(css: string): DefaultStyle {
     colour: colour ? colour.toLowerCase() : null,
     size: points(css, "font-size") ?? (shorthand ? Number(shorthand[1]) : null),
     align: align === "center" ? 1 : align === "right" ? 2 : align === "left" ? 0 : null,
-    margin: points(css, "margin"),
     lineHeight: points(css, "line-height"),
   };
 }
@@ -290,7 +289,7 @@ function readTextStyle(annot: PDFDict): {
   const turn = (((numberOf(annot, "Rotate") ?? 0) % 360) + 360) % 360;
   const text: TextBoxExtras = {
     turn,
-    margin: ds.margin ?? FILE_MARGIN,
+    margin: FILE_MARGIN,
     lineHeight: ds.lineHeight ? ds.lineHeight / fontSize : DEFAULT_LINE_HEIGHT,
     runs,
     plain,
@@ -327,6 +326,37 @@ function captionOf(annot: PDFDict, rect: number[]): CaptionExtras | null {
   return runs.length > 0 ? { runs, geometry: geometryKey(annot, rect) } : null;
 }
 
+/**
+ * A picture Revu holds in a shape (`/IT /SquareImage`) exists only in its appearance, which a
+ * shape loses when it is drawn from its geometry or resized. A stamp keeps it, provided the
+ * drawing is one form placed with `cm`: the engine rescales a stamp by the bounds of its objects,
+ * and does not see the offset a form's own `/Matrix` gives Revu's page coordinates.
+ */
+function imageShapeToStamp(doc: PDFDocument, annot: PDFDict, subtype: string): boolean {
+  if (!SHAPES.has(subtype) || !nameValue(annot, "IT").endsWith("Image")) return false;
+  const ref = annot.lookupMaybe(KEY("AP"), PDFDict)?.get(KEY("N"));
+  if (!(ref instanceof PDFRef)) return false;
+  const form = doc.context.lookup(ref);
+  if (!(form instanceof PDFRawStream)) return false;
+  const [left, bottom, right, top] = numbers(form.dict, "BBox");
+  if (top === undefined) return false;
+  const matrix = numbers(form.dict, "Matrix");
+  const [a, b, c, d, e, f] = matrix.length === 6 ? matrix : [1, 0, 0, 1, 0, 0];
+  const xs = [a * left + c * bottom, a * right + c * bottom, a * left + c * top, a * right + c * top].map((v) => v + e);
+  const ys = [b * left + d * bottom, b * right + d * bottom, b * left + d * top, b * right + d * top].map((v) => v + f);
+  form.dict.delete(KEY("Matrix"));
+  const wrapper = doc.context.stream(`q ${[a, b, c, d, e, f].join(" ")} cm /F Do Q`, {
+    Type: "XObject",
+    Subtype: "Form",
+    BBox: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+    Resources: { XObject: { F: ref } },
+  });
+  annot.set(KEY("AP"), doc.context.obj({ N: doc.context.register(wrapper) }));
+  annot.set(KEY("Subtype"), PDFName.of("Stamp"));
+  for (const key of ["IT", "RD", "IC", "C", "BS", "BE"]) annot.delete(KEY(key));
+  return true;
+}
+
 export interface NormalizedMarkups {
   /** Keyed by `/NM`. */
   extras: Map<string, FileMarkupExtras>;
@@ -350,6 +380,10 @@ export function normalizeMarkups(doc: PDFDocument, taken: Set<string>): Normaliz
       const subtype = nameValue(annot, "Subtype");
       const rect = numbers(annot, "Rect");
       if (rect.length < 4) continue;
+      if (imageShapeToStamp(doc, annot, subtype)) {
+        changed = true;
+        continue;
+      }
       const found: FileMarkupExtras = {};
 
       if (subtype === "FreeText") {

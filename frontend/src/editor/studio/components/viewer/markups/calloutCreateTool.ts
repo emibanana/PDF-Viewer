@@ -137,7 +137,7 @@ function buildTool(base: AnnotationTool): AnnotationTool {
       strokeColor: CALLOUT_COLOR,
     },
     interaction: { ...base.interaction, cursor: "crosshair" },
-    behavior: { deactivateToolAfterCreate: true, selectAfterCreate: true, editAfterCreate: true },
+    behavior: { deactivateToolAfterCreate: true, selectAfterCreate: true, editAfterCreate: false },
     clickBehavior: undefined,
     pointerHandler: calloutHandler(),
   };

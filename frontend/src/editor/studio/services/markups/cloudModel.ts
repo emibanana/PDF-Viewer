@@ -15,6 +15,7 @@ export interface CloudToolSpec {
 
 /** Revu's `/Subj` for both halves of a Cloud+, the cloud and its text box. */
 export const CLOUD_PLUS_SUBJECT = "Cloud+";
+export const CLOUD_PLUS_TOOL_ID: CloudToolId = "cloudPlus";
 
 /** The red Revu draws a Cloud+ and its text in. */
 export const CLOUD_PLUS_COLOR = "#FF0000";

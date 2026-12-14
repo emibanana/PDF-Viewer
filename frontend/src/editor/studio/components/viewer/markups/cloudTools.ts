@@ -223,7 +223,7 @@ function buildTool(spec: CloudToolSpec, base: AnnotationTool): AnnotationTool {
     behavior: {
       deactivateToolAfterCreate: false,
       selectAfterCreate: true,
-      editAfterCreate: !!spec.callout,
+      editAfterCreate: false,
       useAppearanceStream: false,
     },
     clickBehavior: undefined,

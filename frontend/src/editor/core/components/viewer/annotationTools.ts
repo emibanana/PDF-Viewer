@@ -386,7 +386,8 @@ export function registerAnnotationTools(
     behavior: {
       deactivateToolAfterCreate: true,
       selectAfterCreate: true,
-      editAfterCreate: true,
+      // Typing starts from the studio's text edit store instead.
+      editAfterCreate: false,
       insertUpright: true,
     },
   });
@@ -421,7 +422,8 @@ export function registerAnnotationTools(
     behavior: {
       deactivateToolAfterCreate: true,
       selectAfterCreate: true,
-      editAfterCreate: true,
+      // Typing starts from the studio's text edit store instead.
+      editAfterCreate: false,
       insertUpright: true,
     },
   });
