@@ -1,6 +1,7 @@
 import type { AnnotationCapability } from "@embedpdf/plugin-annotation";
 import { PdfAnnotationSubtype, type PdfAnnotationObject } from "@embedpdf/models";
 import { suppressMenuSelection } from "@editor/components/viewer/annotationMenuSuppression";
+import { cloudSizeWrite } from "@editor/services/markups/cloudModel";
 import { computeMarkupPatch } from "@editor/services/markups/markupContents";
 import { markupExtrasFor } from "@editor/services/markups/fileMarkupExtras";
 import { fillOpacityOf } from "@editor/services/markups/fillOpacity";
@@ -119,6 +120,12 @@ function curveEditWrite(
  */
 export function attachMarkupSync(api: AnnotationCapability): () => void {
   const stopEvents = api.onAnnotationEvent((event) => {
+    if (event.type === "loaded") {
+      for (const { object } of api.forDocument(event.documentId).getAnnotations()) {
+        const size = cloudSizeWrite(object as Parameters<typeof cloudSizeWrite>[0]);
+        if (size) api.syncAnnotationObject(object.id, size, event.documentId);
+      }
+    }
     if (event.type !== "create" && event.type !== "update") return;
     if (event.committed) return;
     const merged =

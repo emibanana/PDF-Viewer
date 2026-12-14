@@ -124,6 +124,46 @@ export function calloutGeometry(
 /** Scallop size written to `/BE /I`; 1 is gentle, 2 is the pronounced cloud Revu draws by default. */
 export const DEFAULT_CLOUD_INTENSITY = 2;
 
+/** `custom.cloud` of a cloud sized from its file: the file's own `/BE /I`, and the one it is drawn with. */
+export interface CloudSize {
+  file: number;
+  drawn: number;
+}
+
+interface SizedCloud {
+  type: PdfAnnotationSubtype;
+  cloudyBorderIntensity?: number;
+  strokeWidth?: number;
+  rotation?: number;
+  vertices?: CloudPoint[];
+  rect: CalloutRect;
+  custom?: unknown;
+}
+
+/**
+ * The fields that make a redrawn cloud keep the scallop size the file drew it with, or null when it
+ * already would. Revu sizes a cloud by the room `/Rect` leaves around the shape, not by `/BE /I`;
+ * the engine leaves `4 * I + width` of room.
+ */
+export function cloudSizeWrite(cloud: SizedCloud): { cloudyBorderIntensity: number; custom: Record<string, unknown> } | null {
+  const { type, cloudyBorderIntensity: file = 0, strokeWidth = 1, rotation, vertices, rect } = cloud;
+  if (type !== PdfAnnotationSubtype.POLYGON || file <= 0 || rotation || !vertices?.length) return null;
+  const xs = vertices.map((p) => p.x);
+  const ys = vertices.map((p) => p.y);
+  const gaps = [
+    Math.min(...xs) - rect.origin.x,
+    Math.min(...ys) - rect.origin.y,
+    rect.origin.x + rect.size.width - Math.max(...xs),
+    rect.origin.y + rect.size.height - Math.max(...ys),
+  ].sort((a, b) => a - b);
+  // The median: a corner curl can reach further than the sides do.
+  const room = (gaps[1] + gaps[2]) / 2;
+  const drawn = (room - strokeWidth) / 4;
+  if (drawn <= 0 || Math.abs(room - (4 * file + strokeWidth)) <= 1) return null;
+  const custom = typeof cloud.custom === "object" && cloud.custom ? cloud.custom : {};
+  return { cloudyBorderIntensity: drawn, custom: { ...custom, cloud: { file, drawn } satisfies CloudSize } };
+}
+
 export function isCloudToolId(id: string | null | undefined): id is CloudToolId {
   return !!id && CLOUD_TOOL_SPECS.some((spec) => spec.id === id);
 }

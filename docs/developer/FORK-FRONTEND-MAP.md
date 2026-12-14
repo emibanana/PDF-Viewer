@@ -63,6 +63,14 @@ Everything the app remembers about the user lives in one file: `%APPDATA%\app.pd
 
 `studio/hooks/useDiskChangeWatch.ts` (mounted from `useAppInitialization`, which sits **above** the viewer, so it must not call `useViewer`) polls the Rust command `file_disk_state` every 2 s and on window focus for every open file with a `localFilePath`. `studio/services/diskWatch.ts` holds one change detector per path (a change must hold for two polls, so a half-written file is not read) and is reset by `writeBlobToPath`, so the app's own save is never reported. A changed clean file is reloaded in place through core's `reconcileOpenFiles` seam, which `studio/contexts/file/storedFileReconciler.ts` shadows (it re-exports core's no-ops and overrides `reconcileOpenFiles`); one with unsaved edits asks first (`DiskChangeDialog`, hosted by `UnsavedPromptHost`). Limit: a change made between opening a file and the first poll is not seen, and a change while the app was closed shows last session's stored copy.
 
+## Markups and the PDF engine
+
+- EmbedPDF's engine (PDFium) redraws a markup's appearance on **every** update. It writes numbers in exponent form, which PDF does not allow, and drops other programs' captions; `studio/services/pdfEdit/engineAppearance.ts` repairs both. Its number rewrite must skip literal `(...)` and hex `<...>` strings: hex digits look like exponents.
+- Save order (`studio/services/localFileSaveService.ts`): free text, fill opacity, engine repair, measure dictionaries. Only the desktop save runs these; the browser build's download is the engine's raw output.
+- The engine writes bold and italic fonts into `/DA` as short names (`/HeBo`); `markupNormalize.ts` and `freeTextParts.ts` read them back.
+- Revu sizes a cloud's scallops by the room `/Rect` leaves around the shape, not by `/BE /I`. `cloudSizeWrite` (`cloudModel.ts`) gives a loaded cloud the intensity that draws that size, and the save pass puts the file's `/I` back.
+- An unedited markup shows the file's own appearance. `useAppearanceStream: false` on a tool or renderer throws it away for every markup it matches, including other programs'.
+
 ## Right-click and Shift
 
 - `core/utils/suppressWebviewMenu.ts` (installed in `bootstrap.tsx`) hides the webview's own right-click menu everywhere except text fields. A custom context menu needs only an `onContextMenu` handler. Dev tools still open with F12.

@@ -224,7 +224,6 @@ function buildTool(spec: CloudToolSpec, base: AnnotationTool): AnnotationTool {
       deactivateToolAfterCreate: false,
       selectAfterCreate: true,
       editAfterCreate: false,
-      useAppearanceStream: false,
     },
     clickBehavior: undefined,
     pointerHandler: spec.callout ? cloudPlusHandler(base.pointerHandler as Handler) : base.pointerHandler,

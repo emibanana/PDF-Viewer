@@ -1,6 +1,6 @@
 # Handoff, 14 December 2026
 
-Read `AGENTS.md` first. This file is the state of the Bluebeam markup work and what is left. Delete it once the open items are done.
+Read `AGENTS.md` first. This file is what is left after the Bluebeam markup work. Delete it once the open items are done.
 
 ## Before you start
 
@@ -10,42 +10,15 @@ Read `AGENTS.md` first. This file is the state of the Bluebeam markup work and w
 
 ## Where it stands
 
-- Version 0.2.26. The work below is on `main` but **not released**: the `v0.2.26` tag predates it, so a release needs a version bump.
-- On 14 December: type check and oxlint clean, comment lint clean on the recent work, 531 test files passed (5401 tests, 1 skipped).
-
-## What the recent work did
-
-The request: every markup in two real drawing sets should display as it does in Chrome, and be created and edited like the other tools.
-
-- Callout (arrow leader and text box) tool.
-- Translucent area markups display correctly.
-- Text boxes: clicking outside ends editing, resize handles show, bold and italic come from the file, alignment changes apply, and missing-glyph squares are fixed.
-- Saving: measurement captions written by Revu survive an edit, arrowheads no longer vanish, bold stays bold.
-- A link in a PDF opens in the default browser in the desktop app.
-
-Saving after touching every markup, then rendering with MuDF against the original, was done on both drawing sets: text, values, arrowheads and bold held.
-
-## Things that cost time to find
-
-- The engine (EmbedPDF 2.15.1, PDFium) redraws a markup's appearance on **every** update. It writes numbers in exponent form (`-8.7e-08`), which PDF does not allow, drops other programs' captions, and draws cloud scallops smaller than Revu does.
-- `studio/services/pdfEdit/engineAppearance.ts` repairs the first two on save. Its number rewrite must skip literal `(...)` and hex `<...>` strings: hex digits look like exponents, and rewriting them garbles text.
-- Save order in `studio/services/localFileSaveService.ts`: free text, fill opacity, engine repair, measure dictionaries.
-- The engine writes bold and italic fonts into `/DA` as short names (`/HeBo`). `markupNormalize.ts` and `freeTextParts.ts` read them back.
-- `.oxfmtrc.json` says 80 columns but studio files are formatted at about 127. Do not run `oxfmt` over studio files with the default config.
-- In the browser build, Save also triggers a download.
-
-## Not checked
-
-- The desktop app (`npx tauri dev`): nothing in this round was tried there, including opening a link.
-- Saved files have not been opened in Bluebeam.
-- On screen: the fill-opacity slider, dragging individual vertices, bold text boxes after reload, and the later pages of the second drawing set.
+- Version 0.2.26. The Bluebeam markup work is on `main` but **not released**: the `v0.2.26` tag predates it, so a release needs a version bump.
+- Checked on screen and in the desktop app on 14 December: cloud size, fill opacity, vertex dragging, bold after reload, the later pages of the second drawing set, save in place, and opening a link.
 
 ## Open items
 
-1. Run through the "Not checked" list above.
-2. Cloud markups get smaller scallops than Revu's once edited. Not fixed.
-3. While markup mode is on, clicking a link selects it; the button in its hover pop-up opens it. Make the click open it if that is not wanted.
-4. Docs: add the engine notes above to `docs/developer/FORK-FRONTEND-MAP.md`, and check the callout and text box rows in `docs/ROADMAP.md` and the README table.
+1. Open a file saved by this app in Bluebeam Revu (edited cloud, text box, area, Cloud+). Never done.
+2. While markup mode is on, clicking a link selects it; the button in its hover pop-up opens it. Owner has not said whether a click should open it.
+3. New clouds use the engine's small scallops; Revu clouds keep their own size.
+4. The browser build's download skips the save repairs (see "Markups and the PDF engine" in `docs/developer/FORK-FRONTEND-MAP.md`).
 
 ## Older open items
 

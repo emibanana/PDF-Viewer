@@ -6,11 +6,13 @@ import {
   PDFFont,
   PDFHexString,
   PDFName,
+  PDFNumber,
   PDFRawStream,
   PDFRef,
   PDFString,
   StandardFonts,
 } from "@cantoo/pdf-lib";
+import type { CloudSize } from "@editor/services/markups/cloudModel";
 import type { Matrix, VectorText } from "@editor/services/pdfEdit/appearanceVectors";
 import { hexToRgb, n, readNumbers, readText, toWinAnsi } from "@editor/services/pdfEdit/freeTextParts";
 import { toBoxMatrix } from "@editor/services/pdfEdit/markupNormalize";
@@ -36,16 +38,35 @@ function bounds(points: number[][]): number[] {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
-/** The value `markupSync` noted on another program's measurement edited here. */
-function captionOf(annot: PDFDict): VectorText[] {
+/** What `markupSync` noted on a markup for this pass. */
+function customOf(annot: PDFDict): { caption?: unknown; cloud?: Partial<CloudSize> } {
   const value = annot.lookup(KEY("EPDFCustom"));
-  if (!(value instanceof PDFString || value instanceof PDFHexString)) return [];
+  if (!(value instanceof PDFString || value instanceof PDFHexString)) return {};
   try {
-    const runs = (JSON.parse(readText(annot, "EPDFCustom")) as { caption?: unknown } | null)?.caption;
-    return Array.isArray(runs) ? (runs as VectorText[]) : [];
+    return (JSON.parse(readText(annot, "EPDFCustom")) as object | null) ?? {};
   } catch {
-    return [];
+    return {};
   }
+}
+
+/** The value noted on another program's measurement edited here. */
+function captionOf(annot: PDFDict): VectorText[] {
+  const runs = customOf(annot).caption;
+  return Array.isArray(runs) ? (runs as VectorText[]) : [];
+}
+
+/**
+ * Puts a cloud's own `/BE /I` back once the engine has drawn it at the size `cloudSizeWrite` gave
+ * it, so other programs read the value they wrote. An intensity the user has since picked stays.
+ */
+function restoreCloudIntensity(annot: PDFDict): boolean {
+  const effect = annot.lookup(KEY("BE"));
+  const intensity = effect instanceof PDFDict ? effect.lookup(KEY("I")) : undefined;
+  const size = customOf(annot).cloud;
+  if (!(effect instanceof PDFDict) || !(intensity instanceof PDFNumber) || !size?.file || !size.drawn) return false;
+  if (size.file === size.drawn || Math.abs(intensity.asNumber() - size.drawn) > 0.01) return false;
+  effect.set(KEY("I"), PDFNumber.of(size.file));
+  return true;
 }
 
 /** Draws `runs` over the appearance, growing `/BBox` and `/Rect` together so none is clipped. */
@@ -97,8 +118,8 @@ function drawCaption(
 
 /**
  * Makes good what the engine writes when it redraws a markup: numbers in exponent form, which
- * other viewers cannot read (arrowheads vanish), and another program's measurement value, which it
- * leaves out. Run after any step that replaces an appearance. Returns the same bytes when there is
+ * other viewers cannot read (arrowheads vanish), another program's measurement value, which it
+ * leaves out, and a cloud's borrowed intensity. Run after any step that replaces an appearance. Returns the same bytes when there is
  * nothing to do, or the file cannot be read.
  */
 export async function ensureEngineAppearances(bytes: Uint8Array): Promise<Uint8Array> {
@@ -113,6 +134,7 @@ export async function ensureEngineAppearances(bytes: Uint8Array): Promise<Uint8A
       for (let i = 0; annots && i < annots.size(); i++) {
         const annot = annots.lookup(i);
         if (!(annot instanceof PDFDict)) continue;
+        if (restoreCloudIntensity(annot)) changed = true;
         const ap = annot.lookup(KEY("AP"));
         const ref = ap instanceof PDFDict ? ap.get(KEY("N")) : undefined;
         const stream = ref instanceof PDFRef ? doc.context.lookup(ref) : undefined;

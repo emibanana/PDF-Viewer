@@ -123,3 +123,11 @@
   stroke: rgba(120, 120, 120, 0.7);
   stroke-width: 1.5;
 }
+
+/*
+ * The selected markup's handles win over markups drawn after it: an area and a perimeter often share
+ * corners. The plugin gives each markup its own stacking context, which keeps its handles under them.
+ */
+[data-annotation-layer] div:has(> div > :is([data-epdf-vertex], [data-epdf-handle])) {
+  z-index: auto !important;
+}
