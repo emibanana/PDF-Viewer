@@ -390,6 +390,8 @@ export const CALLOUT_RENDERER: BoxedAnnotationRenderer = {
   ...shared,
   id: "studio-callout",
   matches: isCallout,
+  // A callout's arrow usually ends on another markup, which must not cover the arrow's handle.
+  zIndex: 2,
   // `matches` only admits callouts, which the plugin's renderer type cannot say.
   vertexConfig: calloutVertices as unknown as BoxedAnnotationRenderer["vertexConfig"],
   interactionDefaults: {

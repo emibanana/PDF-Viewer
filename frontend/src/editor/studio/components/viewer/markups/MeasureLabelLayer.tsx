@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useDocumentState } from "@embedpdf/core/react";
 import { useAnnotation } from "@embedpdf/plugin-annotation/react";
-import type { PdfAnnotationObject } from "@embedpdf/models";
-import { markupExtrasFor, type CaptionExtras } from "@editor/services/markups/fileMarkupExtras";
+import { markupExtrasFor } from "@editor/services/markups/fileMarkupExtras";
+import { placeForeignCaption } from "@editor/services/markups/foreignCaption";
 import type { VectorText } from "@editor/services/pdfEdit/appearanceVectors";
 import { CalibrateOverlay } from "@editor/components/viewer/markups/CalibrateOverlay";
 import { ImageCropOverlay } from "@editor/components/viewer/markups/ImageCropOverlay";
@@ -25,9 +25,6 @@ import { useActiveFileKey, usePageScale } from "@editor/services/markups/pageSca
 import { useMarkupsUi } from "@editor/services/markups/markupsUiStore";
 import { isHiddenAnnotation } from "@editor/services/markups/propertyPatches";
 import "@editor/components/viewer/markups/MarkupsDocks.css";
-
-/** Helvetica's average glyph width per point of size, to centre a moved value. */
-const GLYPH_WIDTH = 0.5;
 
 interface PlacedCutouts {
   id: string;
@@ -68,49 +65,6 @@ interface PlacedCaption {
   id: string;
   rect: { x: number; y: number; width: number; height: number };
   runs: VectorText[];
-}
-
-/**
- * The value another program drew on its dimension, as it drew it: plain text in the markup's
- * colour, where its appearance put it. Once the measured points move, it is set on the middle of
- * the new shape instead.
- */
-function foreignCaption(
-  annotation: PdfAnnotationObject,
-  caption: CaptionExtras,
-  anchor: MarkupPoint,
-  turns: number,
-): PlacedCaption {
-  const { origin, size } = annotation.rect;
-  const rect = {
-    x: origin.x,
-    y: origin.y,
-    width: size.width,
-    height: size.height,
-  };
-  const vertices = (annotation as { vertices?: MarkupPoint[] }).vertices ?? [];
-  const before = caption.geometry.split(" ").map(Number);
-  const unmoved =
-    before.length === vertices.length * 2 &&
-    vertices.every(
-      (p, i) => Math.abs(p.x - origin.x - before[i * 2]) <= 1 && Math.abs(p.y - origin.y - before[i * 2 + 1]) <= 1,
-    );
-  const contents = annotation.contents ?? "";
-  const [first] = caption.runs;
-  if (unmoved) {
-    const runs = caption.runs.length === 1 && contents ? [{ ...first, text: contents }] : caption.runs;
-    return { id: annotation.id, rect, runs };
-  }
-  const angle = (-turns * Math.PI) / 2;
-  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  const half = (contents.length * first.size * GLYPH_WIDTH) / 2;
-  const x = anchor.x - origin.x - cos * half;
-  const y = anchor.y - origin.y - sin * half;
-  return {
-    id: annotation.id,
-    rect,
-    runs: [{ ...first, text: contents, matrix: [cos, sin, sin, -cos, x, y] }],
-  };
 }
 
 function CaptionLayer({ captions, zoom }: { captions: PlacedCaption[]; zoom: number }) {
@@ -238,7 +192,13 @@ export function MeasureLabelLayer({ documentId, pageIndex }: { documentId: strin
       const kind = caption && !isOwnMarkup(annotation) ? markupKindOf(annotation) : null;
       if (!caption || !kind || kind === "length") continue;
       const anchor = labelAnchor(annotation, kind);
-      if (anchor) placed.push(foreignCaption(annotation, caption, anchor, turns));
+      if (!anchor) continue;
+      const { origin, size } = annotation.rect;
+      placed.push({
+        id: annotation.id,
+        rect: { x: origin.x, y: origin.y, width: size.width, height: size.height },
+        runs: placeForeignCaption(annotation, caption, anchor, turns),
+      });
     }
     return placed;
   }, [byUid, pageUids, turns]);

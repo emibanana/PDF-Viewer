@@ -15,8 +15,26 @@ import { LINE_HEIGHT, type Line } from "@editor/services/pdfEdit/richTextLayout"
 
 export type FontSpec = { font: StandardFonts; key: string };
 
+const SHORT_NAMES = new Map<string, StandardFonts>([
+  ["Helv", StandardFonts.Helvetica],
+  ["HeBo", StandardFonts.HelveticaBold],
+  ["HeOb", StandardFonts.HelveticaOblique],
+  ["HeBO", StandardFonts.HelveticaBoldOblique],
+  ["Cour", StandardFonts.Courier],
+  ["CoBo", StandardFonts.CourierBold],
+  ["CoOb", StandardFonts.CourierOblique],
+  ["CoBO", StandardFonts.CourierBoldOblique],
+  ["TiRo", StandardFonts.TimesRoman],
+  ["TiBo", StandardFonts.TimesRomanBold],
+  ["TiIt", StandardFonts.TimesRomanItalic],
+  ["TiBI", StandardFonts.TimesRomanBoldItalic],
+]);
+
 /** Maps the font name in a DA string (e.g. FXF_Helvetica_Bold, Helv, TiRo) to a standard font. */
 export function standardFontFor(name: string): FontSpec {
+  // The engine's short names differ only by case ("HeBo" bold, "HeBO" bold oblique).
+  const short = SHORT_NAMES.get(name);
+  if (short) return { font: short, key: name };
   const n = name.toLowerCase();
   const bold = /bold|bd/.test(n);
   const italic = /oblique|italic|it\b/.test(n);

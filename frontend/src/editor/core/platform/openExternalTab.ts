@@ -1,16 +1,9 @@
 /**
- * core/web implementation of the @editor/platform/openExternalTab seam.
- *
- * Distinct from @editor/platform/openExternal: that seam is for "leave and return"
- * redirects (Stripe checkout), so its saas impl navigates the CURRENT tab. A PDF
- * link must never do that — it would tear the user out of their document — so
- * this seam always opens alongside the app. Desktop shadows it to escape the
- * Tauri webview; saas/proprietary fall through to this window.open.
- *
- * Callers are expected to sanitise, but this is the sink that actually hands the
- * URL to the browser, so it re-checks rather than trusting them: window.open on
- * a `javascript:` URL executes it in our own origin.
+ * Opens a link that came out of a PDF. The single sink for those, so it sanitises even when the
+ * caller already has: `window.open` on a `javascript:` URL executes it in the app's own origin.
+ * Goes through `openExternal`, since the desktop webview ignores `window.open`.
  */
+import { openExternal } from "@editor/platform/openExternal";
 import { getExternalHref } from "@editor/utils/externalUrl";
 
 export type OpenExternalTab = (url: string) => Promise<void>;
@@ -23,5 +16,5 @@ export const openExternalTab: OpenExternalTab = async (
     console.warn("[openExternalTab] Refused to open unsafe URL:", url);
     return;
   }
-  window.open(safeHref, "_blank", "noopener,noreferrer");
+  await openExternal(safeHref);
 };

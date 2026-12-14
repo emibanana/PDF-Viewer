@@ -20,6 +20,7 @@ import {
   type VectorItem,
   type VectorText,
 } from "@editor/services/pdfEdit/appearanceVectors";
+import { familyOf, standardFontFor } from "@editor/services/pdfEdit/freeTextParts";
 
 const KEY = (name: string) => PDFName.of(name);
 
@@ -71,6 +72,7 @@ function nameValue(dict: PDFDict, key: string): string {
 
 interface Appearance {
   content: string;
+  stream: PDFDict;
   /** Puts what the stream draws into points from the left and top of `/Rect`, y down. */
   toBox: Matrix;
 }
@@ -79,7 +81,7 @@ interface Appearance {
  * The matrix every viewer applies to an appearance (its `/Matrix`, then the fit of the transformed
  * `/BBox` to `/Rect`), followed by a flip to y down from the rectangle's left and top.
  */
-function toBoxMatrix(stream: PDFDict, rect: number[]): Matrix {
+export function toBoxMatrix(stream: PDFDict, rect: number[]): Matrix {
   const [rx0, ry0, rx1, ry1] = rect;
   const own = numbers(stream, "Matrix");
   const matrix: Matrix = own.length >= 6 ? (own.slice(0, 6) as Matrix) : IDENTITY;
@@ -109,7 +111,7 @@ function appearanceOf(annot: PDFDict, rect: number[]): Appearance | null {
   if (!(stream instanceof PDFRawStream) || stream.getContentsSize() > MAX_STREAM_BYTES) return null;
   try {
     const content = new TextDecoder("latin1").decode(decodePDFRawStream(stream).decode());
-    return { content, toBox: toBoxMatrix(stream.dict, rect) };
+    return { content, stream: stream.dict, toBox: toBoxMatrix(stream.dict, rect) };
   } catch {
     return null;
   }
@@ -244,11 +246,34 @@ function hexOfDefault(colour: string): string {
 }
 
 /**
+ * The font name to write in `/DA` for a box whose appearance draws all its text bold or italic
+ * while `/DA` does not say so, else the one `/DA` has.
+ */
+function drawnFont(font: string, appearance: Appearance | null): string {
+  if (!appearance) return font;
+  const resources = appearance.stream.lookup(KEY("Resources"));
+  const fonts = resources instanceof PDFDict ? resources.lookup(KEY("Font")) : undefined;
+  if (!(fonts instanceof PDFDict)) return font;
+  const bases = [...appearance.content.matchAll(/\/(\S+)\s+[\d.]+\s+Tf/g)].map((match) => {
+    const used = fonts.lookup(KEY(match[1]));
+    return used instanceof PDFDict ? nameValue(used, "BaseFont") : "";
+  });
+  const all = (face: RegExp) => bases.length > 0 && bases.every((base) => face.test(base));
+  const bold = all(/Bold/);
+  const italic = all(/Oblique|Italic/);
+  if (!bold && !italic) return font;
+  return standardFontFor(`${familyOf(font)} ${bold ? "bold" : ""} ${italic ? "italic" : ""}`).key;
+}
+
+/**
  * Puts the font size and alignment Revu keeps in `/DS` and `/RC` into `/DA` and `/Q`, which are
  * what the engine reads (Revu writes `/DA` with a stand-in size, or none), and returns what else
  * the drawing needs.
  */
-function readTextStyle(annot: PDFDict): {
+function readTextStyle(
+  annot: PDFDict,
+  appearance: Appearance | null,
+): {
   text: TextBoxExtras;
   changed: boolean;
 } {
@@ -263,8 +288,9 @@ function readTextStyle(annot: PDFDict): {
   const size = rcSize ?? ds.size ?? da.size ?? DEFAULT_SIZE;
   const fontSize = size > 0 ? size : DEFAULT_SIZE;
   let changed = false;
-  if (da.size === null || Math.abs(da.size - fontSize) > 0.01) {
-    annot.set(KEY("DA"), PDFString.of(`${da.colour.trim()} /${da.font} ${fontSize} Tf`));
+  const font = rc ? da.font : drawnFont(da.font, appearance);
+  if (da.size === null || Math.abs(da.size - fontSize) > 0.01 || font !== da.font) {
+    annot.set(KEY("DA"), PDFString.of(`${da.colour.trim()} /${font} ${fontSize} Tf`));
     changed = true;
   }
   if (!annot.has(KEY("Q")) && ds.align) {
@@ -403,7 +429,7 @@ export function normalizeMarkups(doc: PDFDocument, taken: Set<string>): Normaliz
         const appearance = appearanceOf(annot, rect);
         if (callout && addRectangleDifferences(doc, annot, rect, appearance)) changed = true;
         if (!callout && dropUnpaintedFill(doc, annot, appearance)) changed = true;
-        const style = readTextStyle(annot);
+        const style = readTextStyle(annot, appearance);
         found.text = style.text;
         if (style.changed) changed = true;
       }

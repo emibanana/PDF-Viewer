@@ -112,7 +112,6 @@ export function useMarkupTools({ enabled, file }: MarkupToolsSource): void {
     registerCloudTools(annotation);
     registerUprightStampTools(annotation);
     registerCalloutTool(annotation);
-    (window as any).__annot = annotation;
     const stopTextEditing = editNewTextBoxes(annotation);
     bindAnnotationBridge(annotation);
     applyStoredToolDefaults();

@@ -60,6 +60,7 @@ function runsFor(
   own: RichParagraph[] | null,
   contents: string,
   family: string,
+  face: { bold?: true; italic?: true },
 ): { paragraphs: RichParagraph[]; rewrite: boolean } {
   if (own) return { paragraphs: own, rewrite: true };
   const style = parseDefaultStyle(readText(annot, "DS"));
@@ -84,7 +85,7 @@ function runsFor(
     }
   }
   return {
-    paragraphs: contents.split("\n").map((text) => (text ? [{ text }] : [])),
+    paragraphs: contents.split("\n").map((text) => (text ? [{ text, ...face }] : [])),
     rewrite: true,
   };
 }
@@ -124,7 +125,7 @@ export async function paintTextBox(
   const bs = annot.lookup(KEY("BS"));
   const declared = bs instanceof PDFDict ? numberAt(bs, "W") : null;
   const callout = annot.lookup(KEY("IT")) === KEY("FreeTextCallout");
-  const border = declared || (callout ? 1 : 0);
+  const border = declared ?? (callout ? 1 : 0);
   const style = parseDefaultStyle(readText(annot, "DS"));
   const margin = tag.margin;
   const lineHeight = style.lineHeight && style.size ? style.lineHeight / style.size : DEFAULT_LINE_HEIGHT;
@@ -135,7 +136,11 @@ export async function paintTextBox(
     colour: tag.colour.toLowerCase(),
     family,
   };
-  const { paragraphs, rewrite } = runsFor(annot, tag, own, contents, family);
+    const face = {
+    ...(/Bold/.test(spec.font) && { bold: true as const }),
+    ...(/Oblique|Italic/.test(spec.font) && { italic: true as const }),
+  };
+  const { paragraphs, rewrite } = runsFor(annot, tag, own, contents, family, face);
 
   const turned = ((tag.turn % 360) + 360) % 360;
   const sideways = turned % 180 === 90;
@@ -188,10 +193,11 @@ export async function paintTextBox(
       y: line[i * 2 + 1] - y0,
     }));
     const path = points.map((p, i) => `${n(p.x)} ${n(p.y)} ${i === 0 ? "m" : "l"}`).join(" ");
-    ops.push(`${borderRgb} RG ${borderRgb} rg ${n(border)} w ${path} S`);
+    const width = border || 1;
+    ops.push(`${borderRgb} RG ${borderRgb} rg ${n(width)} w ${path} S`);
     const ending = lineEndingOf(annot);
     if (ending === "OpenArrow" || ending === "ClosedArrow") {
-      const [a, tip, b] = arrowHead(points[0], points[1], border);
+      const [a, tip, b] = arrowHead(points[0], points[1], width);
       ops.push(
         `${n(a.x)} ${n(a.y)} m ${n(tip.x)} ${n(tip.y)} l ${n(b.x)} ${n(b.y)} l ${ending === "ClosedArrow" ? "b" : "S"}`,
       );
@@ -199,7 +205,7 @@ export async function paintTextBox(
   }
   const fill = colourOperands(readNumbers(annot, "C"));
   if (fill) ops.push(`${fill} rg ${n(box.x)} ${n(box.y)} ${n(box.width)} ${n(box.height)} re f`);
-  if (border > 0 && (declared || callout)) {
+  if (border > 0) {
     const inset = border / 2;
     ops.push(
       `${borderRgb} RG ${n(border)} w ${n(box.x + inset)} ${n(box.y + inset)} ${n(box.width - border)} ${n(box.height - border)} re S`,

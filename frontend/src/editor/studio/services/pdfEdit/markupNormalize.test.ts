@@ -127,6 +127,26 @@ describe("another program's text box", () => {
     expect([...extras.values()][0].text?.margin).toBe(0);
   });
 
+  it("writes bold into the default appearance when only the drawing says so", async () => {
+    const doc = await PDFDocument.create();
+    const font = doc.context.register(doc.context.obj({ Type: "Font", Subtype: "Type1", BaseFont: "Helvetica-Bold" }));
+    const form = doc.context.stream("BT /Helv 24 Tf (Hoist) Tj ET", {
+      Type: "XObject",
+      Subtype: "Form",
+      BBox: [10, 10, 210, 60],
+      Resources: { Font: { Helv: font } },
+    });
+    const annot = textBox(doc, {
+      Contents: PDFString.of("Hoist"),
+      DA: PDFString.of("0 0 1 rg /Helv 24 Tf"),
+      AP: { N: doc.context.register(form) },
+    });
+
+    normalizeMarkups(doc, new Set());
+
+    expect(annot.lookup(K("DA"), PDFString).decodeText()).toBe("0 0 1 rg /HeBo 24 Tf");
+  });
+
   it("names a shape whose own fill opacity has to be remembered", async () => {
     const doc = await PDFDocument.create();
     const annot = doc.context.obj({ Type: "Annot", Subtype: "Square", Rect: [0, 0, 10, 10], FillOpacity: 0.3 });
