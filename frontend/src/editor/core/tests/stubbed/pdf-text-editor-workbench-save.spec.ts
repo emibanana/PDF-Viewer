@@ -25,6 +25,31 @@ async function openEditorWithSample(page: Page) {
   });
 }
 
+/** The current version of each stored file. */
+function storedFiles(page: Page) {
+  return page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("stirling-pdf-files");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const records = await new Promise<
+      Array<{ name: string; versionNumber?: number; isLeaf?: boolean }>
+    >((resolve, reject) => {
+      const request = db
+        .transaction("files", "readonly")
+        .objectStore("files")
+        .getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return records
+      .filter((record) => record.isLeaf !== false)
+      .map((record) => `${record.name} v${record.versionNumber ?? 1}`);
+  });
+}
+
 /** Type into the first text run on page 0 so the document is genuinely dirty. */
 async function editFirstRun(page: Page, text = "ZZSAVED") {
   const firstRun = page.locator('[data-testid^="pdf-editor-run-p0-"]').first();
@@ -51,18 +76,6 @@ async function editFirstRun(page: Page, text = "ZZSAVED") {
   await expect(page.getByTestId("pdf-editor-dirty-dot")).toBeVisible();
 }
 
-/** The workbench view switcher's "Active Files" tab (a Mantine radio label). */
-function activeFilesTab(page: Page) {
-  return workbenchTab(page, /^Active Files$/);
-}
-
-function workbenchTab(page: Page, name: RegExp) {
-  return page
-    .locator(".workbench-bar-views label")
-    .filter({ hasText: name })
-    .first();
-}
-
 test.describe("PDF text editor - standardised save", () => {
   test("saving replaces the workbench file instead of only downloading", async ({
     page,
@@ -79,16 +92,12 @@ test.describe("PDF text editor - standardised save", () => {
       timeout: 60_000,
     });
 
-    await activeFilesTab(page).click();
-    const card = page.getByTestId("file-thumbnail").first();
-    await expect(card).toBeVisible({ timeout: 30_000 });
-
-    // consumeFiles builds a child stub, so the workbench file gains a version. On the
-    // old code save never touched the workbench and the badge never appeared.
-    await expect(
-      card.getByTestId("file-version-badge"),
-      "saving did not write the edit back to the workbench file",
-    ).toHaveText("v2", { timeout: 30_000 });
+    await expect
+      .poll(() => storedFiles(page), {
+        message: "saving did not write the edit back to the file",
+        timeout: 30_000,
+      })
+      .toEqual(["sample.pdf v2"]);
   });
 
   test("every save lands on the same file under its own name", async ({
@@ -96,26 +105,20 @@ test.describe("PDF text editor - standardised save", () => {
   }) => {
     test.setTimeout(180_000);
     await openEditorWithSample(page);
-    const cards = page.getByTestId("file-thumbnail");
 
     for (const [text, version] of [
       ["ZZFIRST", "v2"],
       ["ZZSECOND", "v3"],
     ]) {
-      await workbenchTab(page, /^Viewer$/).click();
       await editFirstRun(page, text);
       await page.getByTestId("pdf-editor-save").click();
       await expect(page.getByTestId("pdf-editor-dirty-dot")).toBeHidden({
         timeout: 60_000,
       });
 
-      await activeFilesTab(page).click();
-      await expect(cards).toHaveCount(1);
-      await expect(cards.first().getByTestId("file-version-badge")).toHaveText(
-        version,
-        { timeout: 30_000 },
-      );
-      await expect(cards.first()).toContainText("sample.pdf");
+      await expect
+        .poll(() => storedFiles(page), { timeout: 30_000 })
+        .toEqual([`sample.pdf ${version}`]);
     }
   });
 
@@ -133,13 +136,12 @@ test.describe("PDF text editor - standardised save", () => {
     const download = await downloadPromise;
     await download.cancel();
 
-    await activeFilesTab(page).click();
-    const card = page.getByTestId("file-thumbnail").first();
-    await expect(card).toBeVisible({ timeout: 30_000 });
-    await expect(
-      card.getByTestId("file-version-badge"),
-      "a cancelled download discarded the save",
-    ).toHaveText("v2", { timeout: 30_000 });
+    await expect
+      .poll(() => storedFiles(page), {
+        message: "a cancelled download discarded the save",
+        timeout: 30_000,
+      })
+      .toEqual(["sample.pdf v2"]);
   });
 
   test("a file opened from disk inside the editor joins the workbench", async ({
@@ -163,10 +165,9 @@ test.describe("PDF text editor - standardised save", () => {
       timeout: 60_000,
     });
 
-    await activeFilesTab(page).click();
     await expect(
-      page.getByTestId("file-thumbnail").first(),
-      "an edit made on a disk-opened file never reached the workbench",
+      page.locator(".file-sidebar-file-item").first(),
+      "an edit made on a disk-opened file never reached the app",
     ).toBeVisible({ timeout: 30_000 });
   });
 });

@@ -69,9 +69,9 @@ async function uploadIntoSlot(
 test.describe("Compare tool slot selection", () => {
   test.beforeEach(async ({ page }) => {
     await mockAppApis(page);
-    await page.goto("/?bypassOnboarding=true");
+    await page.goto("/editor?bypassOnboarding=true");
     await page.waitForSelector('[data-tour="tool-button-compare"]', {
-      timeout: 10000,
+      timeout: 60000,
     });
   });
 

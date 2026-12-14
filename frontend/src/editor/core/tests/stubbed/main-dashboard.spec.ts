@@ -1,9 +1,5 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
-import {
-  openSettings,
-  expandSettingsGroups,
-  revealInPicker,
-} from "@editor/tests/helpers/ui-helpers";
+import { openSettings, revealInPicker } from "@editor/tests/helpers/ui-helpers";
 
 test.describe("2. Main Dashboard / Home Page", () => {
   test.beforeEach(async ({ page }) => {
@@ -15,8 +11,8 @@ test.describe("2. Main Dashboard / Home Page", () => {
       page,
     }) => {
       await expect(
-        page.locator('[data-testid="files-button"]').first(),
-      ).toBeVisible({ timeout: 10000 });
+        page.locator('[data-testid="file-input"]').first(),
+      ).toBeAttached({ timeout: 10000 });
       await expect(
         page.locator('[data-testid="config-button"]').first(),
       ).toBeVisible();
@@ -41,10 +37,7 @@ test.describe("2. Main Dashboard / Home Page", () => {
         "Page Formatting",
         "Extraction",
         "Removal",
-        "Automation",
         "General",
-        "Advanced Formatting",
-        "Developer Tools",
       ];
 
       for (const category of categories) {
@@ -65,8 +58,6 @@ test.describe("2. Main Dashboard / Home Page", () => {
         /PDF Text Editor/i,
         /Merge/i,
         /Compare/i,
-        /Compress/i,
-        /Convert/i,
         /Redact/i,
       ];
 
@@ -93,14 +84,14 @@ test.describe("2. Main Dashboard / Home Page", () => {
   test.describe("2.3 Dashboard - File Upload Area", () => {
     test("should display file upload area with buttons", async ({ page }) => {
       const uploadButton = page
-        .getByRole("button", { name: /upload|add files/i })
+        .getByRole("button", { name: /open file/i })
         .first();
       await expect(uploadButton).toBeVisible({ timeout: 10000 });
     });
   });
 
   test.describe("2.4 Dashboard - Legal Links", () => {
-    test("legal links live in Settings → Legal, not in a footer", async ({
+    test("legal links live in Settings → About, not in a footer", async ({
       page,
     }) => {
       await expect(
@@ -112,8 +103,10 @@ test.describe("2. Main Dashboard / Home Page", () => {
       await expect(page.getByText("Survey")).toHaveCount(0);
 
       await openSettings(page);
-      await expandSettingsGroups(page);
-      const legalNav = page.locator('[data-tour="admin-about-nav"]').first();
+      const legalNav = page
+        .locator(".modal-nav-item")
+        .filter({ hasText: "About" })
+        .first();
       await expect(legalNav).toBeVisible({ timeout: 10000 });
       await legalNav.click();
 

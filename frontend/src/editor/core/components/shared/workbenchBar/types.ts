@@ -16,6 +16,8 @@ export interface WorkbenchBarActionsProps {
   saveIconName: IconName;
   /** Changes not yet saved to where Save goes. */
   saveUnsaved?: boolean;
+  /** The open editor holds edits not yet committed to the file. */
+  saveUncommitted?: boolean;
   onPrint?: () => void;
   printDisabledReason?: string;
   onExport: () => void;

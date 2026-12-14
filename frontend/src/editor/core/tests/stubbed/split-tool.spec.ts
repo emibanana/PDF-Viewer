@@ -21,12 +21,9 @@ test.describe("6. Split Tool", () => {
       const splitMethods = [
         /Page Numbers/i,
         /Chapters/i,
-        /Sections/i,
         /File Size/i,
         /Page Count/i,
         /Document Count/i,
-        /Page Divider/i,
-        /Printable Chunks/i,
       ];
 
       for (const method of splitMethods) {
@@ -35,12 +32,8 @@ test.describe("6. Split Tool", () => {
         });
       }
 
-      // Step 3: Verify the "Split" button is disabled
-      const splitButton = page
-        .getByRole("button", { name: /split|pisahkan/i })
-        .first();
-      await expect(splitButton).toBeVisible();
-      await expect(splitButton).toBeDisabled();
+      // Step 3: nothing can run before a file is open
+      await expect(page.locator('[data-tour="run-button"]')).toBeDisabled();
     });
   });
 
@@ -52,11 +45,8 @@ test.describe("6. Split Tool", () => {
         await firstMethod.click();
       }
 
-      // Step 2: Verify the "Split" button remains disabled without a file uploaded
-      const splitButton = page
-        .getByRole("button", { name: /split|pisahkan/i })
-        .first();
-      await expect(splitButton).toBeDisabled();
+      // Step 2: nothing can run before a file is open
+      await expect(page.locator('[data-tour="run-button"]')).toBeDisabled();
     });
   });
 });

@@ -9,7 +9,7 @@ test.describe("Navigation", () => {
   test("direct URLs load the matching tool page", async ({ page }) => {
     // We exercise a representative subset; `all-tool-pages-load.spec.ts`
     // does the exhaustive sweep across every registered tool.
-    const targets = ["/merge", "/split", "/compress"];
+    const targets = ["/merge", "/split", "/rotate"];
     for (const url of targets) {
       await page.goto(url, { waitUntil: "domcontentloaded" });
       await expect(page).toHaveURL(new RegExp(url));
@@ -36,18 +36,18 @@ test.describe("Navigation", () => {
       .getByRole("button", { name: /Back to all tools/i })
       .first()
       .click();
-    await expect(page).toHaveURL("/editor");
+    await expect(page).toHaveURL("/");
 
     await page.locator('a[href="/split"]').first().click();
     await expect(page).toHaveURL(/\/split/);
 
     await page.goBack();
-    await expect(page).toHaveURL("/editor");
+    await expect(page).toHaveURL("/");
 
     await page.goBack();
     await expect(page).toHaveURL(/\/merge/);
 
     await page.goForward();
-    await expect(page).toHaveURL("/editor");
+    await expect(page).toHaveURL("/");
   });
 });

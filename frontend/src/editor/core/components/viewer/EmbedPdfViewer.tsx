@@ -578,7 +578,12 @@ const EmbedPdfViewerContent = ({
   }, [selectedTool, setRedactionMode, deactivateRedact]);
 
   // Form fill context
-  const { fetchFields: fetchFormFields } = useFormFill();
+  const {
+    fetchFields: fetchFormFields,
+    state: { isDirty: formValuesDirty },
+  } = useFormFill();
+  const formValuesDirtyRef = useRef(formValuesDirty);
+  formValuesDirtyRef.current = formValuesDirty;
 
   const isInAnnotationTool =
     selectedTool === "sign" ||
@@ -1103,7 +1108,10 @@ const EmbedPdfViewerContent = ({
       const hasAppliedRedactions = redactionsApplied;
 
       return (
-        hasAnnotationChanges || hasPendingRedactions || hasAppliedRedactions
+        hasAnnotationChanges ||
+        hasPendingRedactions ||
+        hasAppliedRedactions ||
+        formValuesDirtyRef.current
       );
     };
 
@@ -1123,6 +1131,19 @@ const EmbedPdfViewerContent = ({
   ]);
 
   // Save changes - save annotations and redactions to file (overwrites active file)
+  // Typed form values count as unsaved too, so Save and switching files commit
+  // them like annotations. The Fill Form tool reports its own.
+  useEffect(() => {
+    if (formValuesDirty && !previewFile && !isFormFillToolActive) {
+      setHasUnsavedChanges(true);
+    }
+  }, [
+    formValuesDirty,
+    previewFile,
+    isFormFillToolActive,
+    setHasUnsavedChanges,
+  ]);
+
   const applyChanges = useCallback(async () => {
     if (applyChangesInFlightRef.current) {
       return applyChangesInFlightRef.current;
@@ -1163,6 +1184,7 @@ const EmbedPdfViewerContent = ({
       // Step 1: Export PDF with annotations using EmbedPDF
       suppressHistoryDirtyRef.current = true;
       const exportRevision = historyRevisionRef.current;
+      const filledFormValues = formValuesDirtyRef.current;
       const arrayBuffer = await exportActions.saveAsCopy();
       if (!arrayBuffer) {
         throw new Error("Failed to export PDF");
@@ -1189,9 +1211,10 @@ const EmbedPdfViewerContent = ({
       );
 
       // The live document already renders what was exported, and a reopen would
-      // reset the scroll, so the save must not reopen it.
+      // reset the scroll, so the save must not reopen it. Filled-in form values
+      // are the exception: without a reopen the next export would drop them.
       const savedFile = stirlingFiles[0];
-      if (savedFile) {
+      if (savedFile && !filledFormValues) {
         skipReloadContentKeyRef.current = getFormFillFileId(savedFile);
       }
 

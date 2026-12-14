@@ -78,8 +78,8 @@ const RemovePassword = (props: BaseToolProps) => {
             file.fileId,
             t("removePassword.title", "Remove Password"),
             t(
-              "encryptedPdfUnlock.retainOwnerVerification",
-              "Verify the permissions password to keep it unchanged while removing the opening password. This will not remove it.",
+              "encryptedPdfUnlock.removeAllVerification",
+              "Enter the permissions password to continue. The new copy will have no passwords or restrictions; the original stays protected.",
             ),
           );
           if (!verified) return;
@@ -106,8 +106,8 @@ const RemovePassword = (props: BaseToolProps) => {
           <Stack gap="sm">
             <Text size="xs" c="dimmed">
               {t(
-                "removePassword.keepBlank",
-                "Leave a field blank to keep that password.",
+                "removePassword.removesAll",
+                "Either password is enough to open the file. The result has no passwords or restrictions.",
               )}
             </Text>
             <PasswordInput

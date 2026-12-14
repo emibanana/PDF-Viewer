@@ -1,27 +1,13 @@
-import fs from "node:fs";
+import {
+  expectSaved,
+  exportedAnnotationCounts,
+  expectUnsaved,
+} from "@editor/tests/helpers/ui-helpers";
 import path from "path";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
 const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
 const SAMPLE_PDF = path.join(FIXTURES, "sample.pdf");
-
-async function annotationCounts(
-  page: import("@playwright/test").Page,
-  label: string,
-) {
-  const downloadPromise = page.waitForEvent("download", { timeout: 20_000 });
-  await page
-    .getByRole("button", { name: /download|export/i })
-    .first()
-    .click();
-  const download = await downloadPromise;
-  const target = path.join("/tmp", `stirling-delete-${label}.pdf`);
-  await download.saveAs(target);
-  const { PDFDocument } = await import("@cantoo/pdf-lib");
-  const exported = await PDFDocument.load(fs.readFileSync(target));
-  await page.waitForTimeout(600);
-  return exported.getPages().map((entry) => entry.node.Annots()?.size() ?? 0);
-}
 
 async function createHighlight(page: import("@playwright/test").Page) {
   await page.goto("/editor");
@@ -60,7 +46,7 @@ test("a deleted annotation is not in the exported PDF", async ({ page }) => {
     page.locator("[data-annotation-deleted-menu]").first(),
   ).toBeVisible({ timeout: 10_000 });
 
-  const counts = await annotationCounts(page, "deleted");
+  const counts = await exportedAnnotationCounts(page);
   expect(counts.every((count) => count === 0)).toBe(true);
 });
 
@@ -75,11 +61,11 @@ test("a save after a delete keeps the deletion", async ({ page }) => {
     page.locator("[data-annotation-deleted-menu]").first(),
   ).toBeVisible({ timeout: 10_000 });
 
-  const save = page.getByRole("button", { name: "Save Changes" }).first();
-  await expect(save).toBeEnabled({ timeout: 15_000 });
+  const save = page.getByRole("button", { name: "Save", exact: true }).first();
+  await expectUnsaved(page, { timeout: 15_000 });
   await save.click();
-  await expect(save).toBeDisabled({ timeout: 20_000 });
+  await expectSaved(page, { timeout: 20_000 });
 
-  const counts = await annotationCounts(page, "deleted-then-saved");
+  const counts = await exportedAnnotationCounts(page);
   expect(counts.every((count) => count === 0)).toBe(true);
 });

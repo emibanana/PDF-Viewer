@@ -26,6 +26,8 @@ type ConsoleEntry = {
 const IGNORED: RegExp[] = [
   // Add entries here only with a comment explaining why the warning is
   // unavoidable. Default: keep this list empty.
+  // react-i18next warns on every translation suspend, boundary or not; App.tsx has one.
+  /useTranslation: suspended while translations are loading/,
 ];
 
 const WEBKIT_LOCALE_PRELOAD_WARNING =

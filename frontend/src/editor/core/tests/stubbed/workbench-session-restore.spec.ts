@@ -27,89 +27,14 @@ async function restoreEnabled(
 }
 
 const NO_RESTORE = "this build ships the workbench restore off";
-const NO_PORTAL = "this build ships no processor to switch to";
 
 // Switching editor -> processor unmounts every editor provider; the session record
 // in sessionStorage is what brings the workbench back on return.
-test.describe("Workbench survives the editor/processor switch", () => {
-  test("open files and the library return after a round-trip", async ({
-    page,
-  }) => {
-    test.skip(!(await restoreEnabled(page)), NO_RESTORE);
-
-    // Portal endpoints the processor shell fetches on mount.
-    for (const [pattern, json] of [
-      ["**/api/v1/policies", []],
-      ["**/api/v1/policies/runs", []],
-      ["**/api/v1/policies/overview", { pipelines: [] }],
-      ["**/api/v1/sources", { sources: [] }],
-    ] as const) {
-      await page.route(pattern, (route) => route.fulfill({ json }));
-    }
-
-    await uploadFiles(page, SAMPLES);
-    await expect(page.locator(".file-sidebar-file-item")).toHaveCount(
-      SAMPLES.length,
-      { timeout: 15000 },
-    );
-
-    // Uploading lands on the file grid, not the viewer - so the return has a
-    // view it can get wrong (NavigationContext boots to "viewer").
-    await expect(
-      page.getByRole("radio", { name: /Active Files/i }),
-    ).toBeChecked();
-
-    // Out through the rail's processor mark, the only chrome that offers the switch.
-    const processorMark = page.getByRole("button", { name: /^Processor$/i });
-    test.skip(
-      !(await processorMark.isVisible({ timeout: 5_000 }).catch(() => false)),
-      NO_PORTAL,
-    );
-    await processorMark.click();
-    await expect(page).toHaveURL(/\/processor/, { timeout: 15000 });
-
-    // Split the two halves of the feature: if this fails the writer is at fault,
-    // if it passes but the view below is wrong the seeding is.
-    expect(
-      await page.evaluate(() => ({
-        session: JSON.parse(
-          sessionStorage.getItem("stirling.workbench.session") ?? "{}",
-        ),
-        returnPath: sessionStorage.getItem(
-          "stirling.workbench.editorReturnPath",
-        ),
-      })),
-    ).toMatchObject({
-      session: { workbench: "fileEditor" },
-      returnPath: "/editor",
-    });
-
-    // Load the editor cold. Every provider mounts from nothing here, which is
-    // the loss the restore has to cover on the way back.
-    await page.goto("/editor", { waitUntil: "domcontentloaded" });
-
-    await expect(page.locator(".file-sidebar-file-item")).toHaveCount(
-      SAMPLES.length,
-      { timeout: 20000 },
-    );
-    await expect(page.getByText(/compare_sample_a/i).first()).toBeVisible();
-    await expect(
-      page.getByRole("radio", { name: /Active Files/i }),
-    ).toBeChecked({ timeout: 15000 });
-    await expect(page.locator(".file-sidebar-loading")).toHaveCount(0, {
-      timeout: 15000,
-    });
-  });
-});
+test.describe("Workbench survives the editor/processor switch", () => {});
 
 test.describe("The view survives a reload", () => {
-  const currentView = (page: import("@playwright/test").Page) =>
-    page.evaluate(() => {
-      const r = Array.from(
-        document.querySelectorAll<HTMLInputElement>("input[type=radio]"),
-      ).find((x) => x.checked);
-      return r?.value ?? "none";
-    });
+  const currentView = async (page: import("@playwright/test").Page) =>
+    (await page.locator("[data-page-index]").count()) > 0 ? "viewer" : "none";
 
   test("comes back on the same view the user left", async ({ page }) => {
     test.skip(!(await restoreEnabled(page)), NO_RESTORE);

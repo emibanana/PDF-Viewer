@@ -1,3 +1,8 @@
+import {
+  expectSaved,
+  expectUnsaved,
+  exportedAnnotationCounts,
+} from "@editor/tests/helpers/ui-helpers";
 import path from "path";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
@@ -54,19 +59,21 @@ function viewerCursor(page: import("@playwright/test").Page) {
   });
 }
 
-test("highlighting text arms the unsaved-changes warning", async ({ page }) => {
+test("leaving for another tool keeps a highlight without asking", async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   const firstPage = await loadViewer(page);
   await highlightSomeText(page, firstPage);
+  await expectUnsaved(page);
   await switchToFormEditor(page);
-  await expect(page.getByText("Unsaved changes").first()).toBeVisible({
-    timeout: 5_000,
-  });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect
+    .poll(async () => (await exportedAnnotationCounts(page))[0])
+    .toBeGreaterThan(0);
 });
 
-test("undoing the only annotation disarms the unsaved-changes warning", async ({
-  page,
-}) => {
+test("undoing the only annotation leaves nothing unsaved", async ({ page }) => {
   test.setTimeout(120_000);
   const firstPage = await loadViewer(page);
   await highlightSomeText(page, firstPage);
@@ -74,45 +81,25 @@ test("undoing the only annotation disarms the unsaved-changes warning", async ({
   const undo = page.getByRole("button", { name: "Undo" }).first();
   await expect(undo).toBeEnabled({ timeout: 5_000 });
   await undo.click();
-  await page.waitForTimeout(1_000);
-
-  await switchToFormEditor(page);
-  await expect(page.getByText("Unsaved changes").first()).not.toBeVisible();
+  await expectSaved(page, { timeout: 10_000 });
 });
 
-test("entering manual redact mode preserves annotations through the save guard", async ({
+test("entering manual redact mode keeps annotations without asking", async ({
   page,
 }) => {
   test.setTimeout(120_000);
   const firstPage = await loadViewer(page);
   await highlightSomeText(page, firstPage);
 
-  const redact = page
+  await page
     .getByRole("button", { name: "Redact", exact: true })
-    .first();
-  await redact.click();
-  const guard = page.getByRole("dialog", {
-    name: "Unsaved Changes",
-    exact: true,
-  });
-  await expect(guard).toBeVisible();
-  await guard
-    .getByRole("button", { name: "Keep Working", exact: true })
+    .first()
     .click();
-  await expect(
-    page.getByRole("button", { name: "Save Changes", exact: true }).first(),
-  ).toBeEnabled();
-  await redact.click();
-  await guard
-    .getByRole("button", { name: "Save & Leave", exact: true })
-    .click();
-  await expect(guard).toBeHidden();
-
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect
     .poll(() => viewerCursor(page), { timeout: 15_000 })
     .toBe("crosshair");
-
-  await expect(
-    page.getByRole("button", { name: "Save Changes" }).first(),
-  ).toBeDisabled({ timeout: 10_000 });
+  await expect
+    .poll(async () => (await exportedAnnotationCounts(page))[0])
+    .toBeGreaterThan(0);
 });

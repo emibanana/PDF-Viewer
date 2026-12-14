@@ -118,9 +118,10 @@ test("editing a comment from the sidebar reopens its menu", async ({
   await page.mouse.click(box.x + 16, box.y + box.height - 16);
   await expect(menu).not.toBeVisible({ timeout: 10_000 });
 
-  // The sidebar header has its own "More actions" menu; the comment row's one
-  // is the second button carrying that label.
-  await page.getByRole("button", { name: "More actions" }).nth(1).click();
+  await page
+    .locator(".comments-sidebar")
+    .getByRole("button", { name: "More actions" })
+    .click();
   await page.getByRole("menuitem", { name: /Edit/ }).click();
   const draft = page.locator(".comments-sidebar textarea").first();
   await draft.fill("Updated from the sidebar");

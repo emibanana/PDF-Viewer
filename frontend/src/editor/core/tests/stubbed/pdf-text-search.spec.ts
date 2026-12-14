@@ -19,10 +19,6 @@ test.describe("Reader - in-document text search", () => {
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded");
 
-    // The `files-button` native picker is mocked globally
-    // (suppressNativeFilePicker), so the click is safe cross-browser; set the
-    // files on the hidden input directly.
-    await page.getByTestId("files-button").click();
     await page.locator('[data-testid="file-input"]').setInputFiles(SAMPLE_PDF);
 
     // The rail takes its controls from the viewer, so the document has to be

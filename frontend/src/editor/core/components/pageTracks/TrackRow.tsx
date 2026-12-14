@@ -486,7 +486,11 @@ function TrackRowImpl({
           // page: clicking a tile would otherwise select it and immediately
           // clear it again.
           onClick={(event) => {
-            if (event.target === event.currentTarget) onClearSelection();
+            // Wrapped rows fill the lane, so empty space there is the inner box.
+            const { target, currentTarget } = event;
+            if (target === currentTarget || target === laneInnerRef.current) {
+              onClearSelection();
+            }
           }}
         >
           {track.pages.length === 0 && (

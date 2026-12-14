@@ -1402,8 +1402,8 @@ function FileContextInner({
           preservationReason={
             openingPasswordToRemove !== null
               ? t(
-                  "encryptedPdfUnlock.retainOwnerVerification",
-                  "Verify the permissions password to keep it unchanged while removing the opening password. This will not remove it.",
+                  "encryptedPdfUnlock.removeAllVerification",
+                  "Enter the permissions password to continue. The new copy will have no passwords or restrictions; the original stays protected.",
                 )
               : activeEncryptedFileId
                 ? ownerRequests.current.get(activeEncryptedFileId)

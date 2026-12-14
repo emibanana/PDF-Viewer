@@ -11,10 +11,13 @@ import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useFileActionTerminology } from "@editor/hooks/useFileActionTerminology";
 import { useFileActionIcons } from "@editor/hooks/useFileActionIcons";
 import { saveOperationResults } from "@editor/services/operationResultsSaveService";
-import { useFileActions, useFileSelectors } from "@editor/contexts/FileContext";
+import {
+  useAllFiles,
+  useFileActions,
+  useFileSelectors,
+} from "@editor/contexts/FileContext";
 import i18n from "@editor/i18n";
 import { useSaveStoredFile } from "@editor/hooks/useSaveStoredFile";
-import type { FileId } from "@editor/types/file";
 
 /**
  * Nearest scrolling ancestor - in the right rail that is the tool panel's
@@ -64,8 +67,9 @@ function ReviewStepContent<TParams = unknown>({
   const { actions: fileActions } = useFileActions();
   const selectors = useFileSelectors();
   const saver = useSaveStoredFile();
-  const outputStubs = selectors.getStirlingFileStubs(
-    (operation.outputFileIds ?? []) as FileId[],
+  const { fileStubs } = useAllFiles();
+  const outputStubs = (operation.outputFileIds ?? []).flatMap(
+    (id) => fileStubs.find((stub) => stub.id === id) ?? [],
   );
 
   const handleUndo = async () => {

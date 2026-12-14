@@ -127,9 +127,6 @@ test.describe("PDF text editor - phone layout", () => {
     await expect(page.getByTestId("pdf-editor-mobile-actionbar")).toBeVisible();
     await expect(page.locator(".pdf-viewer-toolbar-dock")).toHaveCount(0);
     await expect(page.locator(".workbench-bar-center")).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: /notifications/i }),
-    ).toHaveCount(1);
     await expect.poll(() => fillsWidth(page)).toBe(true);
   });
 
@@ -240,7 +237,7 @@ test.describe("PDF text editor - phone layout", () => {
     await expect.poll(width).toBeLessThan(fitted * 1.02);
   });
 
-  test("leaving with unsaved edits asks once, and discarding leaves", async ({
+  test("leaving with unsaved edits keeps them without asking", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -262,9 +259,6 @@ test.describe("PDF text editor - phone layout", () => {
 
     await page.getByRole("tab", { name: "Tools" }).tap();
     await page.getByRole("button", { name: "Back to all tools" }).tap();
-    await expect(page.getByTestId("unsaved-discard")).toBeVisible();
-    await page.getByTestId("unsaved-discard").tap();
-
     await expect(page).toHaveURL(/\/editor$|\/$/);
     await expect(page.getByTestId("unsaved-discard")).toHaveCount(0);
     await expect(page.getByTestId("pdf-editor-discard-modal")).toHaveCount(0);

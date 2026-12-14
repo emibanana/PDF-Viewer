@@ -57,8 +57,8 @@ test.describe("Settings page", () => {
     await closeSettings(page);
     // Verify the main UI is restored — the FileSidebar is always visible
     await expect(
-      page.locator('[data-testid="files-button"]').first(),
-    ).toBeVisible();
+      page.locator('[data-testid="file-input"]').first(),
+    ).toBeAttached();
   });
 
   test("toggle state persists across dialog open/close", async ({ page }) => {
@@ -156,8 +156,14 @@ test.describe("Settings page", () => {
     await page.goto("/editor", { waitUntil: "domcontentloaded" });
     await openSettings(page);
 
-    const generalNav = page.locator('[data-tour="admin-general-nav"]').first();
-    const aboutNav = page.locator('[data-tour="admin-about-nav"]').first();
+    const generalNav = page
+      .locator(".modal-nav-item")
+      .filter({ hasText: "General" })
+      .first();
+    const aboutNav = page
+      .locator(".modal-nav-item")
+      .filter({ hasText: "About" })
+      .first();
     // General's section links fill in after it opens and push About down, so a
     // click aimed before they land releases on the wrong row and is dropped.
     const generalLinksSettled = () =>
@@ -220,7 +226,8 @@ test.describe("Settings page", () => {
     // origin URL stays at history depth 1 regardless of how many tabs
     // the user clicks through.
     const generalNav = dialog
-      .locator('[data-tour="admin-general-nav"]')
+      .locator(".modal-nav-item")
+      .filter({ hasText: "General" })
       .first();
     await expect(generalNav).toBeVisible({ timeout: 5_000 });
     for (let i = 0; i < 3; i++) {

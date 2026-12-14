@@ -15,6 +15,7 @@
 import React, {
   createContext,
   useCallback,
+  useEffect,
   useContext,
   useMemo,
   useReducer,
@@ -22,6 +23,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
+import { setPendingFormFill } from "@editor/services/pendingFormValues";
 import { useDebouncedCallback } from "@mantine/hooks";
 import { applyStagedGeometry } from "@editor/tools/formFill/formCoordinateUtils";
 import type {
@@ -675,6 +677,12 @@ export function FormFillProvider({
     },
     [valuesStore],
   );
+
+  useEffect(() => {
+    if (!state.isDirty) return;
+    setPendingFormFill((pdf) => submitForm(pdf, false));
+    return () => setPendingFormFill(null);
+  }, [state.isDirty, submitForm]);
 
   const getField = useCallback(
     (fieldName: string) => fieldsRef.current.find((f) => f.name === fieldName),

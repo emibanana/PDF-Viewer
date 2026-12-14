@@ -25,6 +25,7 @@ export default function WorkbenchBarDesktopActions({
   saveLabel,
   saveIconName,
   saveUnsaved,
+  saveUncommitted,
   onPrint,
   printDisabledReason,
   onExport,
@@ -78,6 +79,7 @@ export default function WorkbenchBarDesktopActions({
               onClick={() => onExport()}
               disabled={exportDisabled}
               aria-label={saveLabel}
+              data-uncommitted={saveUncommitted || undefined}
             >
               <span className="workbench-bar-unsaved-anchor">
                 <Icon name={saveIconName} />

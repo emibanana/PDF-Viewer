@@ -318,10 +318,10 @@ async function canvasRect(page: P): Promise<Rect> {
   });
 }
 
-/** Runs whose box is fully inside the viewport, so they can be screenshotted. */
+/** Runs clear of the toolbar and the floating page bar, so their pixels are the page's own. */
 function onScreen(runs: RunGeom[]): RunGeom[] {
   return runs.filter(
-    (r) => r.rect.y >= 120 && r.rect.y + r.rect.height <= 1050,
+    (r) => r.rect.y >= 120 && r.rect.y + r.rect.height <= 1000,
   );
 }
 
@@ -358,7 +358,7 @@ test.describe("PDF text editor - selection affordances, visually", () => {
     await marquee(
       page,
       { x: cv.x + 3, y: top },
-      { x: cv.x + cv.width - 3, y: 700 },
+      { x: cv.x + cv.width - 3, y: 690 },
       false,
     );
     await page.waitForTimeout(150);
@@ -415,7 +415,7 @@ test.describe("PDF text editor - selection affordances, visually", () => {
       );
     }
 
-    const band = { top: 270, bottom: 700 };
+    const band = { top: 270, bottom: 690 };
     await marquee(
       page,
       { x: cv.x + 3, y: band.top },
@@ -471,7 +471,7 @@ test.describe("PDF text editor - selection affordances, visually", () => {
     await marquee(
       page,
       { x: cv.x + 3, y: 270 },
-      { x: cv.x + cv.width - 3, y: 700 },
+      { x: cv.x + cv.width - 3, y: 690 },
     );
     // Park the pointer off the page so no hover wash muddies the readings.
     await page.mouse.move(20, 20);
@@ -522,7 +522,7 @@ test.describe("PDF text editor - selection affordances, visually", () => {
     await marquee(
       page,
       { x: cv.x + 3, y: 300 },
-      { x: cv.x + cv.width - 3, y: 700 },
+      { x: cv.x + cv.width - 3, y: 690 },
     );
     await page.mouse.move(20, 20);
     await page.waitForTimeout(250);

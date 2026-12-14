@@ -7,6 +7,7 @@ import React, {
   useRef,
   useCallback,
 } from "react";
+import { showReaderNavTab } from "@editor/utils/readerNavStore";
 import { useNavigation } from "@editor/contexts/NavigationContext";
 import {
   useFileIndex,
@@ -263,7 +264,9 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
     [toggleContentPanel],
   );
 
+  // Comments show in the left panel, so opening them also picks its tab.
   const setCommentsSidebarVisible = useCallback((visible: boolean) => {
+    if (visible) showReaderNavTab("comments");
     setContentPanel((prev) =>
       visible ? "comments" : prev === "comments" ? null : prev,
     );
@@ -281,6 +284,7 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
       annotationId: string,
       hasContent: boolean,
     ) => {
+      showReaderNavTab("comments");
       setContentPanel("comments");
       setHighlightCommentRequest({
         documentId,

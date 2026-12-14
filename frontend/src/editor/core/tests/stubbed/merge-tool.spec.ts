@@ -33,7 +33,7 @@ test.describe("5. Merge Tool", () => {
 
       // Step 4: Verify the landing page's upload action is displayed
       await expect(
-        page.getByRole("button", { name: /^Add Files$/i }).first(),
+        page.getByRole("button", { name: /^Open File$/i }).first(),
       ).toBeVisible();
     });
   });

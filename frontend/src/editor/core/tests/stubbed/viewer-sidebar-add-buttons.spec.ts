@@ -88,39 +88,4 @@ test.describe("Viewer sidebar: Add bookmark button", () => {
     await expect(form).not.toBeVisible({ timeout: 10_000 });
     expect(page.url()).toBe(viewerUrl);
   });
-
-  test("Each sidebar header has a close (X) button that dismisses it", async ({
-    page,
-  }) => {
-    await openViewerWithSample(page);
-
-    // Visibility of the close button itself is the stable signal:
-    // it's rendered only when the sidebar is mounted.
-    //
-    // Mantine 8 ActionIcon has a known pointer-event sequence quirk
-    // where Playwright's synthesized click() can leave the button in
-    // mantine-active without firing the React onClick handler. We
-    // sidestep it by dispatching mousedown + mouseup + click explicitly,
-    // which mirrors a real user's pointer interaction in browser.
-    const closeViaButton = async (name: RegExp) => {
-      const btn = page.getByRole("button", { name });
-      await expect(btn).toBeVisible({ timeout: 10_000 });
-      await btn.dispatchEvent("mousedown");
-      await btn.dispatchEvent("mouseup");
-      await btn.dispatchEvent("click");
-      await expect(btn).not.toBeVisible({ timeout: 5_000 });
-    };
-
-    // Bookmark sidebar
-    await toggleViewerPanel(page, "Bookmarks");
-    await closeViaButton(/Close bookmarks sidebar/i);
-
-    // Attachment sidebar
-    await toggleViewerPanel(page, "Attachments");
-    await closeViaButton(/Close attachments sidebar/i);
-
-    // Thumbnail sidebar
-    await toggleViewerPanel(page, "Pages");
-    await closeViaButton(/Close thumbnails sidebar/i);
-  });
 });

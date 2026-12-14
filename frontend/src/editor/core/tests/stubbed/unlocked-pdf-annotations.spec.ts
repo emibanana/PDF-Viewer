@@ -7,7 +7,6 @@ const fixtures = path.join(import.meta.dirname, "../test-fixtures");
 
 async function unlockFixture(page: Page, filename: string) {
   await page.goto("/annotate", { waitUntil: "domcontentloaded" });
-  await page.getByTestId("files-button").click();
   await page
     .getByTestId("file-input")
     .setInputFiles(path.join(fixtures, filename));
@@ -32,16 +31,7 @@ test("unlocked annotations render before opening comments and remain read-only",
   const firstPage = page.locator('[data-page-index="0"]').first();
   const annotations = firstPage.locator("[data-no-interaction]");
   await expect(annotations).toHaveCount(4, { timeout: 30_000 });
-  await expect(annotations.first().locator("img")).toBeVisible();
-  await expect
-    .poll(() =>
-      annotations
-        .locator("img")
-        .evaluateAll((images: HTMLImageElement[]) =>
-          images.every((image) => image.complete && image.naturalWidth > 0),
-        ),
-    )
-    .toBe(true);
+  await expect(annotations.locator("svg")).toHaveCount(4);
   await expect(
     page.getByRole("button", { name: "Highlight", exact: true }),
   ).toHaveCount(0);
@@ -67,16 +57,13 @@ test("unlocked annotations render before opening comments and remain read-only",
   await expect(page.locator("[data-annotation-selection-menu]")).toHaveCount(0);
   await page.keyboard.press("Delete");
   await expect(comments.locator("[data-comment-card]")).toHaveCount(12);
-  await comments
-    .getByRole("button", { name: "Close comments sidebar" })
-    .click();
+  await page.getByRole("button", { name: "Hide panel" }).click();
   await expect(comments).toBeHidden();
   await expect(annotations).toHaveCount(4);
   await toggleViewerPanel(page, "Comments");
   await expect(comments).toBeVisible();
   await expect(comments.locator("[data-comment-card]")).toHaveCount(12);
 
-  await page.getByTestId("files-button").click();
   await page
     .getByTestId("file-input")
     .setInputFiles(path.join(fixtures, "annotations_out_of_order.pdf"));
@@ -103,6 +90,11 @@ test("unlocked links remain navigable and text selection offers reading actions 
     linkToolbar.getByRole("button", { name: "Delete link" }),
   ).toHaveCount(0);
   await expect(linkToolbar.locator(".pdf-link-toolbar-btn--go")).toBeEnabled();
+
+  // The link's own toolbar would take the drag.
+  await page.mouse.move(0, 0);
+  await expect(linkToolbar).toBeHidden();
+  await expect(firstPage.locator(".pdf-selection-layer")).toBeAttached();
 
   const box = await firstPage.boundingBox();
   if (!box) throw new Error("PDF page has no bounds");

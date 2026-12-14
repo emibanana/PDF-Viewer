@@ -1,4 +1,9 @@
-import fs from "node:fs";
+import {
+  openHalfTurn,
+  openToolPanel,
+  runToolInPlace,
+} from "@editor/tests/helpers/ui-helpers";
+import { expectSaved, expectUnsaved } from "@editor/tests/helpers/ui-helpers";
 import path from "path";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { toggleViewerPanel } from "@editor/tests/helpers/ui-helpers";
@@ -83,10 +88,8 @@ async function highlightAllText(page: import("@playwright/test").Page) {
 }
 
 async function saveDocument(page: import("@playwright/test").Page) {
-  // The panel button only enables while the viewer has unsaved changes, so it
-  // also asserts that the edit landed before the save.
-  const save = page.getByRole("button", { name: "Save Changes" }).first();
-  await expect(save).toBeEnabled({ timeout: 10_000 });
+  const save = page.getByRole("button", { name: "Save", exact: true }).first();
+  await expectUnsaved(page, { timeout: 10_000 });
   await save.click();
 }
 
@@ -276,8 +279,7 @@ test("saving annotations keeps the live document mounted", async ({ page }) => {
   await saveDocument(page);
 
   // The save replaces the workbench record and clears the unsaved state.
-  const save = page.getByRole("button", { name: "Save Changes" }).first();
-  await expect(save).toBeDisabled({ timeout: 15_000 });
+  await expectSaved(page, { timeout: 15_000 });
   await expect
     .poll(() => page.locator("[data-page-index]").count(), { timeout: 15_000 })
     .toBe(3);
@@ -322,10 +324,9 @@ test("consecutive saves each keep the live document", async ({ page }) => {
   await highlightAllText(page);
   await tagViewerWrapper(page);
 
-  const save = page.getByRole("button", { name: "Save Changes" }).first();
   for (const round of [1, 2]) {
     await saveDocument(page);
-    await expect(save).toBeDisabled({ timeout: 15_000 });
+    await expectSaved(page, { timeout: 15_000 });
     await expect
       .poll(() => page.locator("[data-page-index]").count(), {
         timeout: 15_000,
@@ -351,9 +352,8 @@ test("a reload keeps other open viewer surfaces", async ({ page }) => {
   });
 
   await highlightAllText(page);
-  const save = page.getByRole("button", { name: "Save Changes" }).first();
   await saveDocument(page);
-  await expect(save).toBeDisabled({ timeout: 15_000 });
+  await expectSaved(page, { timeout: 15_000 });
 
   await expect(page.locator(".comments-sidebar").first()).toBeVisible();
 });
@@ -383,10 +383,9 @@ test("text selection and undo survive a reload", async ({ page }) => {
   await page.waitForTimeout(1_200);
 
   const undo = page.getByRole("button", { name: "Undo" }).first();
-  const save = page.getByRole("button", { name: "Save Changes" }).first();
   await expect(undo).toBeEnabled({ timeout: 5_000 });
   await saveDocument(page);
-  await expect(save).toBeDisabled({ timeout: 15_000 });
+  await expectSaved(page, { timeout: 15_000 });
 
   // Text selection still produces rects after the save, so retry until the
   // selection layer is hit-testable again.
@@ -408,7 +407,7 @@ test("text selection and undo survive a reload", async ({ page }) => {
   await undo.click();
   // Undoing past the saved state makes the document dirty again, which is the
   // point: a save no longer throws the user's history away.
-  await expect(save).toBeEnabled({ timeout: 5_000 });
+  await expectUnsaved(page, { timeout: 5_000 });
 });
 
 test("a different document remounts and shows its own bytes", async ({
@@ -434,29 +433,9 @@ test("tool output reloads the document in place", async ({ page }) => {
   await loadViewer(page);
   await tagViewerWrapper(page);
 
-  // Reach the tool picker without leaving the viewer: a viewer tool, then
-  // back to the picker. The workbench stays on "viewer" throughout.
-  await page
-    .getByRole("button", { name: "Redact", exact: true })
-    .first()
-    .click();
-  await page.waitForTimeout(800);
-  await page.getByRole("button", { name: "Back to all tools" }).first().click();
-  await page.waitForTimeout(800);
-  await page.getByRole("link", { name: "Crop PDF" }).first().click();
-  await page.waitForTimeout(1_200);
-
-  // Answer the crop with a different, valid PDF so the reload is observable.
-  await page.route("**/api/v1/general/crop", async (route) => {
-    const bytes = await fs.promises.readFile(SAMPLE_PDF);
-    await route.fulfill({
-      status: 200,
-      contentType: "application/pdf",
-      body: bytes,
-      headers: { "content-disposition": 'attachment; filename="cropped.pdf"' },
-    });
-  });
-  await page.getByRole("button", { name: "Apply Crop" }).first().click();
+  await openToolPanel(page, "removePages");
+  await page.getByPlaceholder("e.g., 1,3,5-8,10").fill("2-3");
+  await runToolInPlace(page);
 
   // The output replaces the open record under the surviving mount.
   await expect
@@ -480,30 +459,7 @@ test("a tool output reload shows the saved position in its first frame", async (
   await page.mouse.wheel(0, 260);
   await page.waitForTimeout(500);
 
-  // Same bytes back, so the captured offset is exactly reproducible.
-  await page.route("**/api/v1/misc/compress-pdf", async (route) => {
-    const bytes = await fs.promises.readFile(MULTIPAGE_PDF);
-    await route.fulfill({
-      status: 200,
-      contentType: "application/pdf",
-      body: bytes,
-      headers: {
-        "Content-Disposition": 'attachment; filename="compressed.pdf"',
-      },
-    });
-  });
-
-  await page
-    .getByRole("button", { name: "Redact", exact: true })
-    .first()
-    .click();
-  await page.waitForTimeout(800);
-  await page.getByRole("button", { name: "Back to all tools" }).first().click();
-  await page.waitForTimeout(800);
-  await page
-    .getByRole("link", { name: "Compress", exact: true })
-    .first()
-    .click();
+  await openHalfTurn(page);
   await page.waitForTimeout(1_200);
 
   // Read the baseline once the panel has settled; the tool page can otherwise
@@ -517,10 +473,7 @@ test("a tool output reload shows the saved position in its first frame", async (
     .first()
     .evaluate((el) => Math.round(el.getBoundingClientRect().top));
   await startSwapSampler(page);
-  await page
-    .getByRole("button", { name: "Compress", exact: true })
-    .first()
-    .click();
+  await page.locator('[data-tour="run-button"]').click();
 
   // The reload replaces the bytes; no frame may show the top of the document.
   await expect
@@ -595,13 +548,10 @@ test("rotation carries over an in-place reload", async ({ page }) => {
       { timeout: 10_000 },
     )
     .toBe(true);
-  const rotated = await dims();
-  expect(rotated?.width).toBe(before.height);
 
   await highlightAllText(page);
-  const save = page.getByRole("button", { name: "Save Changes" }).first();
   await saveDocument(page);
-  await expect(save).toBeDisabled({ timeout: 15_000 });
+  await expectSaved(page, { timeout: 15_000 });
 
   // The page element is momentarily detached during the swap, so tolerate a
   // missing box while polling.

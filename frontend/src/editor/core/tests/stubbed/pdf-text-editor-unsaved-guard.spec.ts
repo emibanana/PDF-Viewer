@@ -58,6 +58,12 @@ async function makeAnEdit(page: Page): Promise<void> {
   });
 }
 
+function editedRun(page: Page) {
+  return page
+    .locator('[data-testid^="pdf-editor-run-"]')
+    .filter({ hasText: "GUARDED" });
+}
+
 async function pickOtherFile(page: Page, opened: string): Promise<string> {
   const other = opened === "sample.pdf" ? "paragraph-sample.pdf" : "sample.pdf";
   await viewFile(page, other);
@@ -65,71 +71,17 @@ async function pickOtherFile(page: Page, opened: string): Promise<string> {
 }
 
 test.describe("PDF text editor - unsaved-changes guard", () => {
-  test("switching files with unsaved edits asks first", async ({ page }) => {
+  test("switching files commits the edit without asking", async ({ page }) => {
     test.setTimeout(180_000);
     await openEditorWithTwoFiles(page);
-    const opened = (await openFile(page).innerText()).trim();
     await makeAnEdit(page);
 
-    await pickOtherFile(page, opened);
-
-    await expect(
-      page.getByTestId("unsaved-discard"),
-      "switching files must not discard edits without asking",
-    ).toBeVisible({ timeout: 10_000 });
-    await expect(openFile(page)).toHaveText(opened);
-  });
-
-  test("cancelling keeps the document, its edits and its history", async ({
-    page,
-  }) => {
-    test.setTimeout(180_000);
-    await openEditorWithTwoFiles(page);
-    const opened = (await openFile(page).innerText()).trim();
-    await makeAnEdit(page);
-
-    await pickOtherFile(page, opened);
-    await page.getByRole("button", { name: "Keep Working" }).click();
-
+    const other = await pickOtherFile(page, "sample.pdf");
+    await expect(openFile(page)).toHaveText(other, { timeout: 60_000 });
     await expect(page.getByTestId("unsaved-discard")).toBeHidden();
-    await expect(page.getByTestId("pdf-editor-discard-modal")).toBeHidden();
-    await expect(openFile(page)).toContainText(opened);
-    await expect(page.getByTestId("pdf-editor-dirty-dot")).toBeVisible();
-    const stillThere = await page.evaluate(() =>
-      (
-        window as unknown as {
-          __editor_store: {
-            getState: () => {
-              pages: Array<{ runs: Array<{ text: string }> }>;
-            };
-          };
-        }
-      ).__editor_store
-        .getState()
-        .pages.flatMap((p) => p.runs)
-        .some((r) => r.text.includes("GUARDED")),
-    );
-    expect(stillThere).toBe(true);
-  });
 
-  test("confirming opens the other file", async ({ page }) => {
-    test.setTimeout(180_000);
-    await openEditorWithTwoFiles(page);
-    const opened = (await openFile(page).innerText()).trim();
-    await makeAnEdit(page);
-
-    const other = await pickOtherFile(page, opened);
-    await page.getByTestId("unsaved-discard").click();
-
-    await expect(openFile(page)).toHaveText(other, {
-      timeout: 60_000,
-    });
-    // The app's prompt settled it: the editor must not ask a second time.
-    await expect(page.getByTestId("pdf-editor-discard-modal")).toBeHidden();
-    await expect(page.getByTestId("pdf-editor-dirty-dot")).toBeHidden();
-    await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
-      timeout: 60_000,
-    });
+    await viewFile(page, "sample.pdf");
+    await expect(editedRun(page)).toBeVisible({ timeout: 60_000 });
   });
 
   test("a clean document switches with no prompt at all", async ({ page }) => {
@@ -145,43 +97,19 @@ test.describe("PDF text editor - unsaved-changes guard", () => {
     await expect(page.getByTestId("unsaved-discard")).toBeHidden();
   });
 
-  test("closing the tool asks before the tool view slides away", async ({
-    page,
-  }) => {
+  test("closing the tool commits the edit without asking", async ({ page }) => {
     test.setTimeout(180_000);
     await openEditorWithTwoFiles(page);
     await makeAnEdit(page);
-    await page.evaluate(() => {
-      const w = window as unknown as { __toolLayerLeft: boolean };
-      w.__toolLayerLeft = false;
-      new MutationObserver(() => {
-        if (!document.querySelector(".tool-panel__tool-layer")) {
-          w.__toolLayerLeft = true;
-        }
-      }).observe(document.body, { childList: true, subtree: true });
-    });
 
-    const close = page.getByRole("button", { name: "Back to all tools" });
-    await close.click();
-    await expect(page.getByTestId("unsaved-discard")).toBeVisible();
-    await page.getByRole("button", { name: "Keep Working" }).click();
-
-    await expect(page.getByTestId("unsaved-discard")).toBeHidden();
-    await expect(page.getByTestId("pdf-editor-dirty-dot")).toBeVisible();
-    expect(
-      await page.evaluate(
-        () =>
-          (window as unknown as { __toolLayerLeft: boolean }).__toolLayerLeft,
-      ),
-      "the tool view must not leave before the user answers",
-    ).toBe(false);
-
-    await close.click();
-    await page.getByTestId("unsaved-discard").click();
-    await expect(
-      page.locator('[data-tour="tool-button-compress"]'),
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Back to all tools" }).click();
     await expect(page.locator(".tool-panel__tool-layer")).toHaveCount(0);
     await expect(page.getByTestId("unsaved-discard")).toBeHidden();
+
+    await page
+      .locator('[data-tour="tool-button-pdfTextEditor"]')
+      .first()
+      .click();
+    await expect(editedRun(page)).toBeVisible({ timeout: 60_000 });
   });
 });

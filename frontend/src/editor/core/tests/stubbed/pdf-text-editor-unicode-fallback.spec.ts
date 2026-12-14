@@ -233,9 +233,8 @@ for (const { name, text } of RTL_SAMPLES) {
       "RTL run must not extend past the page width",
     ).toBeLessThanOrEqual(fits.pageWidth + 2);
 
-    // (c) save+reopen preserves the text. Noto Sans lacks Arabic/Hebrew, so
-    // these are always dropped and the save-risk modal always gates the save.
-    const saved = await downloadBytes(await saveAndDownload(page, true));
+    // (c) save+reopen preserves the text without a save-risk prompt.
+    const saved = await downloadBytes(await saveAndDownload(page, false));
 
     await reopen(page, "rtl-round-trip.pdf", saved);
 
@@ -246,9 +245,7 @@ for (const { name, text } of RTL_SAMPLES) {
         .runs.map((r) => r.text)
         .join("");
     });
-    // Noto Sans lacks Arabic/Hebrew, so the script is dropped on save - but
-    // cleanly (no U+00FF tofu) with the Latin content preserved.
-    expect(reopened).not.toContain(text);
+    expect(reopened).toContain(text);
     expect(reopened).not.toContain("ÿ");
     expect(reopened).toContain(LATIN_ANCHOR);
     expect(errs, `no page errors:\n${errs.join("\n")}`).toEqual([]);
@@ -262,13 +259,11 @@ test("bidi mix preserves logical character order in the model", async ({
 
   // Logical order is the order the characters are typed, not the visual order.
   const BIDI = "abc مرحبا 123";
-  // The Arabic span has no Noto coverage, so it is dropped and the save-risk
-  // modal gates the save.
-  const { reopened, errs } = await appendSaveReopen(page, BIDI, true);
+  const { reopened, errs } = await appendSaveReopen(page, BIDI, false);
 
-  // The Arabic span is dropped (no Noto coverage), but the covered Latin/digit
-  // parts survive in logical order without tofu or reordering.
-  expect(reopened).not.toContain("مرحبا");
+  // Reopening reads the page in display order, where the digits sit before the
+  // Arabic, so only presence and the Latin-to-digit order are fixed.
+  expect(reopened).toContain("مرحبا");
   expect(reopened).not.toContain("ÿ");
   expect(reopened).toContain("abc");
   expect(reopened).toContain("123");

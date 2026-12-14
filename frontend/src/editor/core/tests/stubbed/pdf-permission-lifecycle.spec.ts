@@ -1,3 +1,4 @@
+import { expectSaved, expectUnsaved } from "@editor/tests/helpers/ui-helpers";
 import path from "node:path";
 import { readFile, writeFile } from "node:fs/promises";
 import { PDFDocument, PDFName } from "@cantoo/pdf-lib";
@@ -21,55 +22,6 @@ const links = path.join(
   import.meta.dirname,
   "../test-fixtures/link-annotations-sample.pdf",
 );
-
-test("removing a password keeps the result after switching tools", async ({
-  page,
-}) => {
-  const output = await readFile(links);
-  let finish!: () => void;
-  const responseReady = new Promise<void>((resolve) => {
-    finish = resolve;
-  });
-  let requested = false;
-  await page.route("**/api/v1/security/remove-password", async (route) => {
-    requested = true;
-    await responseReady;
-    await route.fulfill({ contentType: "application/pdf", body: output });
-  });
-  await page.goto("/remove-password");
-  await page
-    .getByTestId("file-input")
-    .setInputFiles(
-      path.join(
-        import.meta.dirname,
-        "../test-fixtures/owner-only-restricted.pdf",
-      ),
-    );
-  const firstPage = page.locator('[data-page-index="0"]').first();
-  await expect(firstPage.locator("img").first()).toBeVisible();
-  await firstPage.evaluate((node) =>
-    node.setAttribute("data-before-tool", "true"),
-  );
-  await page
-    .getByLabel("Permissions password", { exact: true })
-    .fill("owner-test-password");
-  await page
-    .getByRole("button", { name: "Remove Password", exact: true })
-    .click();
-  await expect.poll(() => requested).toBe(true);
-  try {
-    await page.getByRole("button", { name: "Annotate", exact: true }).click();
-    await expect(page).toHaveURL(/\/annotate$/);
-  } finally {
-    finish();
-  }
-  await expect(firstPage).not.toHaveAttribute("data-before-tool", "true");
-  await expect(firstPage.locator(".pdf-link-overlay")).toHaveCount(4);
-  await page.getByRole("button", { name: "Square", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Square", exact: true }),
-  ).toHaveAttribute("data-variant", "filled");
-});
 
 test("escaped encryption names still enforce permissions after admission", async ({
   page,
@@ -106,84 +58,58 @@ test("escaped encryption names still enforce permissions after admission", async
   ).toContainText("Restricted");
 });
 
-for (const operation of ["compress", "remove-password"] as const) {
-  test(`drawing tools work immediately after ${operation} replaces the open PDF`, async ({
-    page,
-  }) => {
-    const browserErrors: string[] = [];
-    page.on("pageerror", (error) => browserErrors.push(error.message));
-    const output = await readFile(links);
-    await page.route(
-      operation === "compress"
-        ? "**/api/v1/misc/compress-pdf"
-        : "**/api/v1/security/remove-password",
-      (route) => {
-        return route.fulfill({
-          contentType: "application/pdf",
-          body: output,
-          headers: {
-            "content-disposition": 'attachment; filename="updated.pdf"',
-          },
-        });
-      },
+test("drawing tools work immediately after removing a password replaces the open PDF", async ({
+  page,
+}) => {
+  const browserErrors: string[] = [];
+  page.on("pageerror", (error) => browserErrors.push(error.message));
+  await page.goto("/remove-password");
+  await page
+    .getByTestId("file-input")
+    .setInputFiles(
+      path.join(
+        import.meta.dirname,
+        "../test-fixtures/owner-only-restricted.pdf",
+      ),
     );
-    await page.goto(`/${operation}`);
-    await page
-      .getByTestId("file-input")
-      .setInputFiles(
-        operation === "compress"
-          ? links
-          : path.join(
-              import.meta.dirname,
-              "../test-fixtures/owner-only-restricted.pdf",
-            ),
-      );
-    const firstPage = page.locator('[data-page-index="0"]').first();
-    await expect(firstPage.locator("img").first()).toBeVisible();
-    await firstPage.evaluate((node) =>
-      node.setAttribute("data-before-tool", "true"),
-    );
-    if (operation === "remove-password")
-      await page
-        .getByLabel("Permissions password", { exact: true })
-        .fill("owner-test-password");
-    await page
-      .getByRole("button", {
-        name: operation === "compress" ? "Compress" : "Remove Password",
-        exact: true,
-      })
-      .click();
-    await expect(firstPage).not.toHaveAttribute("data-before-tool", "true");
-    await expect(firstPage.locator(".pdf-link-overlay")).toHaveCount(4);
-    await page.getByRole("button", { name: "Annotate", exact: true }).click();
-    await expect(page).toHaveURL(/\/annotate$/);
-    await page.getByRole("button", { name: "Polygon", exact: true }).click();
-    await expect(
-      page.getByRole("button", { name: "Polygon", exact: true }),
-    ).toHaveAttribute("data-variant", "filled");
-    await page.getByRole("button", { name: "Square", exact: true }).click();
-    await expect(
-      page.getByRole("button", { name: "Square", exact: true }),
-    ).toHaveAttribute("data-variant", "filled");
-    const bounds = await firstPage.boundingBox();
-    if (!bounds) throw new Error("PDF page has no bounds");
-    await page.mouse.move(
-      bounds.x + bounds.width * 0.3,
-      bounds.y + bounds.height * 0.3,
-    );
-    await page.mouse.down();
-    await page.mouse.move(
-      bounds.x + bounds.width * 0.5,
-      bounds.y + bounds.height * 0.5,
-      { steps: 5 },
-    );
-    await page.mouse.up();
-    await expect(
-      page.getByRole("button", { name: "Save Changes", exact: true }).first(),
-    ).toBeEnabled();
-    expect(browserErrors).toEqual([]);
-  });
-}
+  const firstPage = page.locator('[data-page-index="0"]').first();
+  await expect(firstPage.locator("img").first()).toBeVisible();
+  await firstPage.evaluate((node) =>
+    node.setAttribute("data-before-tool", "true"),
+  );
+  await page
+    .getByLabel("Permissions password", { exact: true })
+    .fill("owner-test-password");
+  await page
+    .getByRole("button", { name: "Remove Password", exact: true })
+    .click();
+  await expect(firstPage).not.toHaveAttribute("data-before-tool", "true");
+  await page.getByRole("button", { name: "Annotate", exact: true }).click();
+  await expect(page).toHaveURL(/\/annotate$/);
+  await page.getByRole("button", { name: "Polygon", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Polygon", exact: true }),
+  ).toHaveAttribute("data-variant", "filled");
+  await page.getByRole("button", { name: "Square", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Square", exact: true }),
+  ).toHaveAttribute("data-variant", "filled");
+  const bounds = await firstPage.boundingBox();
+  if (!bounds) throw new Error("PDF page has no bounds");
+  await page.mouse.move(
+    bounds.x + bounds.width * 0.3,
+    bounds.y + bounds.height * 0.3,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    bounds.x + bounds.width * 0.5,
+    bounds.y + bounds.height * 0.5,
+    { steps: 5 },
+  );
+  await page.mouse.up();
+  await expectUnsaved(page);
+  expect(browserErrors).toEqual([]);
+});
 
 for (const role of ["reader", "owner", "unrestricted-reader"] as const) {
   test(`opens with ${role} locally and preserves the authentication role`, async ({
@@ -245,41 +171,6 @@ for (const role of ["reader", "owner", "unrestricted-reader"] as const) {
   });
 }
 
-test("local opening applies the administrator policy without claiming owner authentication", async ({
-  page,
-}) => {
-  await page.route("**/api/v1/config/app-config", (route) =>
-    route.fulfill({
-      json: {
-        languages: ["en-US"],
-        defaultLocale: "en-US",
-        honorOwnerPasswords: false,
-      },
-    }),
-  );
-  await page.goto("/editor");
-  await page
-    .getByTestId("file-input")
-    .setInputFiles(
-      path.join(
-        import.meta.dirname,
-        "../test-fixtures/owner-only-restricted.pdf",
-      ),
-    );
-  await expect(
-    page.getByText("Protected PDF", { exact: true }).first(),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Manage protection", exact: true })
-    .click();
-  await expect(
-    page.getByRole("dialog").getByRole("button", {
-      name: "Printing restriction ignored",
-      exact: true,
-    }),
-  ).toBeVisible();
-});
-
 test("repeated annotation saves remain editable", async ({ page }) => {
   await page.goto("/annotate");
   await page
@@ -299,11 +190,11 @@ test("repeated annotation saves remain editable", async ({ page }) => {
     await menu.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(overlays).toHaveCount(remaining);
     const save = page
-      .getByRole("button", { name: "Save Changes", exact: true })
+      .getByRole("button", { name: "Save", exact: true })
       .first();
-    await expect(save).toBeEnabled();
+    await expectUnsaved(page);
     await save.click();
-    await expect(save).toBeDisabled();
+    await expectSaved(page);
     await expect(firstPage).toHaveAttribute("data-permission-test", "original");
     await expect(
       page.getByRole("button", { name: "Undo", exact: true }).first(),

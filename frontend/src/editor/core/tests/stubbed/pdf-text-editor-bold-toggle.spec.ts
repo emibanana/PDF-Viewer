@@ -64,7 +64,6 @@ async function serveFonts(page: Page) {
 
 const FORMAT_CONTROLS = [
   "pdf-editor-font-family",
-  "pdf-editor-font-weight",
   "pdf-editor-font-size",
   "pdf-editor-colour",
   "pdf-editor-bold",
@@ -140,16 +139,6 @@ async function fontIdOf(page: Page, id: string): Promise<string | undefined> {
 
 function runBox(page: Page, id: string) {
   return page.getByTestId(`pdf-editor-run-${id}`);
-}
-
-/** Put the run in the served family, whose extra weights bring up the weight menu. */
-async function pickServerFamily(page: Page, id: string) {
-  await runBox(page, id).click();
-  await page.getByTestId("pdf-editor-font-family").click();
-  await page
-    .getByRole("option", { name: SERVER_FAMILY.family, exact: true })
-    .click();
-  await expect.poll(() => fontIdOf(page, id)).toMatch(/Demo Sans/);
 }
 
 test.describe("PDF text editor - Bold toggle", () => {
@@ -261,13 +250,13 @@ test.describe("PDF text editor - Bold toggle", () => {
 
 test.describe("PDF text editor - formatting controls stay reachable", () => {
   for (const width of [1280, 1440, 1600, 1920]) {
-    test(`every control, the weight menu included, is reachable at ${width}px`, async ({
+    test(`every formatting control is reachable at ${width}px`, async ({
       page,
     }) => {
       await serveFonts(page);
       await page.setViewportSize({ width: 1920, height: 1000 });
       await openEditor(page, TAGGED_PDF);
-      await pickServerFamily(page, await runId(page, "Revenue grew"));
+      await runBox(page, await runId(page, "Revenue grew")).click();
 
       await page.setViewportSize({ width, height: 1000 });
 
@@ -339,19 +328,16 @@ test.describe("PDF text editor - formatting popovers stay open", () => {
   });
 
   for (const width of [1920, 1280]) {
-    test(`the change-case menu, outline colour and weight menu open at ${width}px`, async ({
+    test(`the change-case menu, outline colour open at ${width}px`, async ({
       page,
     }) => {
       await serveFonts(page);
       await page.setViewportSize({ width: 2400, height: 1000 });
       await openEditor(page, TAGGED_PDF);
       const body = await runId(page, "Revenue grew");
-      await pickServerFamily(page, body);
+      await runBox(page, body).click();
       await page.setViewportSize({ width, height: 1000 });
       const menu = page.getByTestId("pdf-editor-format-menu");
-      await expect(
-        page.getByTestId("pdf-editor-font-weight").or(menu),
-      ).toBeVisible();
       const bold = page.getByTestId("pdf-editor-bold");
       // Folded, the controls show once the formatting menu has opened.
       const openFormatting = () =>
@@ -360,14 +346,6 @@ test.describe("PDF text editor - formatting popovers stay open", () => {
             await menu.click();
           await expect(bold).toBeVisible({ timeout: 2_000 });
         }).toPass();
-
-      await openFormatting();
-      await page.getByTestId("pdf-editor-font-weight").click();
-      await expect(
-        page.getByRole("option", { name: /Semibold/ }),
-      ).toBeVisible();
-      await page.getByRole("option", { name: /Semibold/ }).click();
-      await expect.poll(() => fontIdOf(page, body)).toMatch(/Semibold/);
 
       await openFormatting();
       await page.getByTestId("pdf-editor-change-case").click();

@@ -8,19 +8,9 @@ const SIGNED = path.join(
   "../test-fixtures/signed-sample.pdf",
 );
 
-async function openSigned(page: Page, route: string, block: boolean) {
-  await page.route("**/api/v1/config/app-config", (r) =>
-    r.fulfill({
-      json: {
-        languages: ["en-US"],
-        defaultLocale: "en-US",
-        blockSignedPdfEdits: block,
-      },
-    }),
-  );
-  await page.route("**/api/v1/form/fields-with-coordinates", (r) =>
-    r.fulfill({ json: [] }),
-  );
+// Blocking edits to signed PDFs was a server setting, so the app always allows
+// them; the blocking rules themselves are covered in pdfAccessService.test.ts.
+async function openSigned(page: Page, route: string) {
   await page.goto(route, { waitUntil: "domcontentloaded" });
   await uploadFiles(page, SIGNED);
   await expect(page.locator('[data-page-index="0"]').first()).toBeVisible({
@@ -34,117 +24,53 @@ const unavailable = (page: Page) =>
     exact: true,
   });
 
-test("Annotate explains why a signed PDF is left out while changes are blocked", async ({
-  page,
-}) => {
-  await openSigned(page, "/annotate", true);
-  await expect(unavailable(page)).toBeVisible({ timeout: 30_000 });
-  await expect(
-    page.getByRole("button", { name: "Highlight", exact: true }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Remove Password", exact: true }),
-  ).toHaveCount(0);
-  await unavailable(page).hover();
-  await expect(page.getByRole("tooltip")).toContainText("digitally signed");
-});
-
-test("Annotate edits a signed PDF while changes are allowed", async ({
-  page,
-}) => {
-  await openSigned(page, "/annotate", false);
+test("Annotate edits a signed PDF", async ({ page }) => {
+  await openSigned(page, "/annotate");
   await expect(
     page.getByRole("button", { name: "Highlight", exact: true }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(unavailable(page)).toHaveCount(0);
 });
 
-test("the form editor locks a signed PDF while changes are blocked", async ({
-  page,
-}) => {
-  await openSigned(page, "/form-fill", true);
-  await expect(unavailable(page)).toBeVisible({ timeout: 30_000 });
+test("the form editor edits a signed PDF", async ({ page }) => {
+  await openSigned(page, "/form-fill");
   await expect(
     page
       .locator(".mantine-SegmentedControl-label")
-      .filter({ hasText: "Create" }),
-  ).toHaveCount(0);
-});
-
-test("the form editor edits a signed PDF while changes are allowed", async ({
-  page,
-}) => {
-  await openSigned(page, "/form-fill", false);
-  await expect(
-    page
-      .locator(".mantine-SegmentedControl-label")
-      .filter({ hasText: "Create" }),
+      .filter({ hasText: "Prepare" }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(unavailable(page)).toHaveCount(0);
 });
 
-for (const block of [true, false]) {
-  test(`the viewer ${block ? "shows" : "hides"} the signed lock chip while changes are ${block ? "blocked" : "allowed"}`, async ({
-    page,
-  }) => {
-    await openSigned(page, "/editor", block);
-    await expect(page.getByTestId("annotations-toggle")).toBeVisible({
-      timeout: 30_000,
-    });
-    await expect(page.getByText("Signed: edits blocked")).toHaveCount(
-      block ? 1 : 0,
-    );
+test("the viewer shows no signed lock chip", async ({ page }) => {
+  await openSigned(page, "/editor");
+  await expect(page.getByTestId("annotations-toggle")).toBeVisible({
+    timeout: 30_000,
   });
+  await expect(page.getByText("Signed: edits blocked")).toHaveCount(0);
+});
 
-  test(`Compress ${block ? "leaves out" : "accepts"} a signed PDF while changes are ${block ? "blocked" : "allowed"}`, async ({
-    page,
-  }) => {
-    await openSigned(page, "/compress", block);
-    if (block) {
-      await expect(unavailable(page)).toBeVisible({ timeout: 30_000 });
-      await unavailable(page).hover();
-      await expect(page.getByRole("tooltip")).toContainText("digitally signed");
-      return;
-    }
-    await expect(page.locator('[data-tour="run-button"]')).toBeEnabled({
-      timeout: 30_000,
-    });
-    await expect(unavailable(page)).toHaveCount(0);
-  });
+test("Add Text accepts a signed PDF", async ({ page }) => {
+  await openSigned(page, "/add-text");
+  await expect(
+    page.getByPlaceholder("Enter the text you want to add"),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(unavailable(page)).toHaveCount(0);
+});
 
-  test(`Add Text ${block ? "leaves out" : "accepts"} a signed PDF while changes are ${block ? "blocked" : "allowed"}`, async ({
-    page,
-  }) => {
-    await openSigned(page, "/add-text", block);
-    const textInput = page.getByPlaceholder("Enter the text you want to add");
-    if (block) {
-      await expect(unavailable(page)).toBeVisible({ timeout: 30_000 });
-      await expect(textInput).toHaveCount(0);
-      return;
-    }
-    await expect(textInput).toBeVisible({ timeout: 30_000 });
-    await expect(unavailable(page)).toHaveCount(0);
+test("Adjust Contrast accepts a signed PDF", async ({ page }) => {
+  await openSigned(page, "/adjust-contrast");
+  await expect(page.locator('[data-tour="run-button"]')).toBeEnabled({
+    timeout: 30_000,
   });
+  await expect(unavailable(page)).toHaveCount(0);
+});
 
-  test(`Adjust Contrast ${block ? "leaves out" : "accepts"} a signed PDF nobody opened in the viewer while changes are ${block ? "blocked" : "allowed"}`, async ({
-    page,
-  }) => {
-    await openSigned(page, "/adjust-contrast", block);
-    if (block) {
-      await expect(unavailable(page)).toBeVisible({ timeout: 30_000 });
-      return;
-    }
-    await expect(unavailable(page)).toHaveCount(0);
+// Its run button waits for a password, so its presence is what counts.
+test("Add Password accepts a signed PDF", async ({ page }) => {
+  await openSigned(page, "/add-password");
+  await expect(page.locator('[data-tour="run-button"]')).toBeVisible({
+    timeout: 30_000,
   });
-
-  test(`Add Password ${block ? "leaves out" : "accepts"} a signed PDF while changes are ${block ? "blocked" : "allowed"}`, async ({
-    page,
-  }) => {
-    await openSigned(page, "/add-password", block);
-    if (block) {
-      await expect(unavailable(page)).toBeVisible({ timeout: 30_000 });
-      return;
-    }
-    await expect(unavailable(page)).toHaveCount(0);
-  });
-}
+  await expect(unavailable(page)).toHaveCount(0);
+});

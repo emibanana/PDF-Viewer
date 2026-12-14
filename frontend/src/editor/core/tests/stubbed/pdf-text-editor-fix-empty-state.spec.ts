@@ -129,33 +129,14 @@ test.describe("PDF text editor - it never gets stuck with no document", () => {
     test.setTimeout(180_000);
     await openEditorOnWorkbenchFile(page);
 
-    // Opening Active Files swaps the canvas away on purpose, and the editor
-    // must not pin it back (see pdf-text-editor-workbench-files). So the
-    // round is: go to the list, toggle the selection, come back - and the
-    // editor has to have a document again when the user returns to it.
+    // Clicking a file row again must not leave the editor without a document.
     for (let round = 1; round <= 3; round += 1) {
-      const filesButton = page.getByTestId("files-button");
-      await filesButton.click();
       const item = page.locator(".file-sidebar-file-item").first();
       await expect(item).toBeVisible({ timeout: 10_000 });
       await item.click();
       await page.waitForTimeout(500);
       await item.click();
-      await page.waitForTimeout(500);
-      // eslint-disable-next-line no-console
-      console.log(
-        `EMPTYSTATE round ${round} in list: ${JSON.stringify(await editorState(page))}`,
-      );
-      await filesButton.click();
-      await page.waitForTimeout(1500);
-      // eslint-disable-next-line no-console
-      console.log(
-        `EMPTYSTATE round ${round} back: ${JSON.stringify(await editorState(page))}`,
-      );
-      await expectDocumentOpen(
-        page,
-        `after returning from the list, round ${round}`,
-      );
+      await expectDocumentOpen(page, `after clicking the row, round ${round}`);
     }
   });
 });

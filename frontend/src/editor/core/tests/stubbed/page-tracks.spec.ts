@@ -8,17 +8,13 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import {
   uploadFiles,
   dismissTourTooltip,
-  switchView,
+  openMultiTool,
 } from "@editor/tests/helpers/ui-helpers";
 
 // 4 portrait pages whose intrinsic /Rotate is 0, 90, 270, 180.
 const ROTATED_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/rotated-pages.pdf",
-);
-const SAMPLE_PDF = path.join(
-  import.meta.dirname,
-  "../test-fixtures/sample.pdf",
 );
 
 test.use({ autoGoto: false });
@@ -138,63 +134,14 @@ async function dragPageIntoGap(
   await page.mouse.up();
 }
 
-/** The order of the tracks, top to bottom. */
-async function trackOrder(page: import("@playwright/test").Page) {
-  return page
-    .locator("section[aria-label] header")
-    .evaluateAll((headers) =>
-      headers.map(
-        (h) =>
-          (h.closest("section") as HTMLElement).getAttribute("aria-label") ??
-          "",
-      ),
-    );
-}
-
-/** Drags a track's header onto another track, vertically. */
-async function dragTrackOnto(
-  page: import("@playwright/test").Page,
-  sourceName: string,
-  targetName: string,
-  fractionDown = 0.25,
-) {
-  const from = await page
-    .locator(`section[aria-label="${sourceName}"] header`)
-    .boundingBox();
-  const target = await page
-    .locator(`section[aria-label="${targetName}"]`)
-    .boundingBox();
-  if (!from || !target) throw new Error("tracks are not laid out");
-
-  await page.mouse.move(from.x + 140, from.y + from.height / 2);
-  await page.mouse.down();
-  const toX = target.x + 140;
-  const toY = target.y + target.height * fractionDown;
-  for (const step of [0.3, 0.7, 1]) {
-    await page.mouse.move(
-      from.x + 140 + (toX - (from.x + 140)) * step,
-      from.y + from.height / 2 + (toY - (from.y + from.height / 2)) * step,
-      { steps: 8 },
-    );
-  }
-  await page.mouse.up();
-}
-
-function viewOption(page: import("@playwright/test").Page, label: string) {
-  return page
-    .locator('[data-tour="view-switcher"]')
-    .first()
-    .getByRole("radio", { name: label });
-}
-
 async function openPageEditor(page: import("@playwright/test").Page) {
   await page.goto("/editor", {
     waitUntil: "domcontentloaded",
     timeout: 120_000,
   });
-  await uploadFiles(page, [ROTATED_PDF, SAMPLE_PDF]);
+  await uploadFiles(page, ROTATED_PDF);
   await dismissTourTooltip(page);
-  await switchView(page, "Page Editor");
+  await openMultiTool(page);
   await expect(page.getByTestId("page-tracks")).toBeVisible({
     timeout: 30_000,
   });
@@ -203,33 +150,9 @@ async function openPageEditor(page: import("@playwright/test").Page) {
   await expect(
     track(page, "rotated-pages.pdf").locator("[data-page-id]"),
   ).toHaveCount(4, { timeout: 30_000 });
-  await expect(track(page, "sample.pdf").locator("[data-page-id]")).toHaveCount(
-    1,
-    { timeout: 30_000 },
-  );
 }
 
 test.describe("Page Editor tracks", () => {
-  test("expands every open PDF into its own track of pages", async ({
-    page,
-  }) => {
-    await openPageEditor(page);
-
-    const rotated = track(page, "rotated-pages.pdf");
-    const sample = track(page, "sample.pdf");
-    await expect(rotated).toBeVisible({ timeout: 30_000 });
-    await expect(sample).toBeVisible();
-
-    // Each track holds only its own file's pages.
-    await expect(rotated.locator("[data-page-id]")).toHaveCount(4, {
-      timeout: 30_000,
-    });
-    await expect(sample.locator("[data-page-id]")).toHaveCount(1);
-
-    // Pages start at their true source rotation, not upright.
-    expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
-  });
-
   test("rotating and deleting are held in memory until save, then versioned", async ({
     page,
   }) => {
@@ -261,9 +184,7 @@ test.describe("Page Editor tracks", () => {
     await page.getByRole("button", { name: "Redo" }).click();
     await expect(rotated.locator("[data-page-id]")).toHaveCount(3);
 
-    await page
-      .getByRole("button", { name: "Save changes to all files" })
-      .click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
 
     // The save landed as version 2 of the same file, with nothing pending.
     const saved = track(page, "rotated-pages.pdf");
@@ -275,46 +196,6 @@ test.describe("Page Editor tracks", () => {
     // proves the bytes carry the absolute rotation the editor was showing,
     // including page 3's 270 + 90 = 0, which a relative write would drop.
     expect(await readRotations(saved, 3)).toEqual([0, 90, 0]);
-
-    // The other file was untouched, so it must still be at version 1.
-    await expect(track(page, "sample.pdf")).not.toContainText("v2");
-  });
-
-  test("dragging pages between tracks moves them, and an emptied track closes on save", async ({
-    page,
-  }) => {
-    await openPageEditor(page);
-    const rotated = track(page, "rotated-pages.pdf");
-    const sample = track(page, "sample.pdf");
-    await expect(rotated.locator("[data-page-id]")).toHaveCount(4, {
-      timeout: 30_000,
-    });
-    await expect(sample.locator("[data-page-id]")).toHaveCount(1);
-
-    // Move sample.pdf's only page in front of rotated-pages.pdf's first page.
-    await dragPageOnto(
-      page,
-      sample.locator("[data-page-id]").first(),
-      rotated.locator("[data-page-id]").first(),
-    );
-
-    await expect(rotated.locator("[data-page-id]")).toHaveCount(5);
-    await expect(sample.locator("[data-page-id]")).toHaveCount(0);
-    // Both tracks are dirty: one gained a page, the other lost its last one.
-    await expect(rotated).toContainText("edited");
-    await expect(sample).toContainText("edited");
-
-    await page
-      .getByRole("button", { name: "Save changes to all files" })
-      .click();
-
-    // The emptied file leaves the workbench; the other keeps the moved page.
-    await expect(track(page, "sample.pdf")).toHaveCount(0, { timeout: 90_000 });
-    const saved = track(page, "rotated-pages.pdf");
-    await expect(saved).toContainText("v2");
-    await expect(saved.locator("[data-page-id]")).toHaveCount(5);
-    // The dragged page landed first, ahead of the original page 1.
-    expect(await readRotations(saved, 5)).toEqual([0, 0, 90, 270, 180]);
   });
 
   test("dragging within a track reorders only that track", async ({ page }) => {
@@ -331,7 +212,6 @@ test.describe("Page Editor tracks", () => {
 
     await expect(rotated.locator("[data-page-id]")).toHaveCount(4);
     expect(await readRotations(rotated, 4)).toEqual([180, 0, 90, 270]);
-    await expect(track(page, "sample.pdf")).not.toContainText("edited");
   });
 
   test("a page dropped in the gap between pages lands between them", async ({
@@ -349,7 +229,7 @@ test.describe("Page Editor tracks", () => {
     expect(await readRotations(rotated, 4)).toEqual([0, 180, 90, 270]);
   });
 
-  test("prompts when leaving with pending edits, and can save from the prompt", async ({
+  test("leaving with pending edits commits them without asking", async ({
     page,
   }) => {
     await openPageEditor(page);
@@ -363,20 +243,16 @@ test.describe("Page Editor tracks", () => {
     await last.getByRole("button", { name: "Delete page" }).click();
     await expect(rotated.locator("[data-page-id]")).toHaveCount(3);
 
-    await switchView(page, "Active Files");
+    await page.locator('[data-tour="tool-button-rotate"]').first().click();
 
+    await expect(page).toHaveURL(/\/rotate$/, { timeout: 90_000 });
     await expect(
       page.getByRole("heading", { name: "Unsaved Changes" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Save & Leave" }).click();
-    // The prompt closes a render before the leave lands, and a click on the
-    // still-selected Page Editor in that gap changes nothing.
-    await expect(viewOption(page, "Active Files")).toBeChecked({
-      timeout: 90_000,
-    });
+    ).toBeHidden();
 
     // Back in the editor, the delete is now version 2 rather than pending.
-    await switchView(page, "Page Editor");
+    await page.getByRole("button", { name: "Back to all tools" }).click();
+    await openMultiTool(page);
     const saved = track(page, "rotated-pages.pdf");
     await expect(saved).toContainText("v2", { timeout: 90_000 });
     await expect(saved.locator("[data-page-id]")).toHaveCount(3);
@@ -391,25 +267,13 @@ test.describe("Page Editor tracks", () => {
     await expect(rotated.locator("[data-page-id]")).toHaveCount(4, {
       timeout: 30_000,
     });
-    // One file only: WebKit surfaces just the first of several back-to-back downloads.
-    const sample = track(page, "sample.pdf");
-    await sample
-      .locator("header")
-      .getByRole("button", { name: "Close file" })
-      .click();
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Close File" })
-      .click();
-    await expect(sample).toHaveCount(0);
-
     const last = rotated.locator("[data-page-id]").nth(3);
     await last.hover();
     await last.getByRole("button", { name: "Delete page" }).click();
     await expect(rotated.locator("[data-page-id]")).toHaveCount(3);
 
     const download = page.waitForEvent("download", { timeout: 30_000 });
-    await page.getByRole("button", { name: "Download Files" }).click();
+    await page.getByRole("button", { name: "Save as", exact: true }).click();
     const edited = await download;
     expect(edited.suggestedFilename()).toBe("rotated-pages.pdf");
     const target = path.join(
@@ -460,7 +324,6 @@ test.describe("Page Editor tracks", () => {
       .getByRole("button", { name: "Discard changes and close" })
       .click();
     await expect(rotated).toHaveCount(0, { timeout: 30_000 });
-    await expect(track(page, "sample.pdf")).toHaveCount(0);
   });
 
   test("selecting a track from its header lets the bar act on just its pages", async ({
@@ -483,10 +346,6 @@ test.describe("Page Editor tracks", () => {
     await page.getByRole("button", { name: "Delete selected pages" }).click();
 
     await expect(rotated.locator("[data-page-id]")).toHaveCount(0);
-    // The other track was never selected, so it is untouched.
-    await expect(
-      track(page, "sample.pdf").locator("[data-page-id]"),
-    ).toHaveCount(1);
   });
 
   test("a track's close button confirms, and offers save when that file has edits", async ({
@@ -494,7 +353,6 @@ test.describe("Page Editor tracks", () => {
   }) => {
     await openPageEditor(page);
     const rotated = track(page, "rotated-pages.pdf");
-    const sample = track(page, "sample.pdf");
     await expect(rotated.locator("[data-page-id]")).toHaveCount(4, {
       timeout: 30_000,
     });
@@ -505,16 +363,6 @@ test.describe("Page Editor tracks", () => {
     const last = rotated.locator("[data-page-id]").nth(3);
     await last.hover();
     await last.getByRole("button", { name: "Delete page" }).click();
-
-    await closeOf(sample).click();
-    await expect(dialog).toContainText(
-      "Are you sure you want to close this file?",
-    );
-    await dialog.getByRole("button", { name: "Close File" }).click();
-    await expect(sample).toHaveCount(0);
-    // Closing an unrelated file leaves the other track's pending edit alone.
-    await expect(rotated.locator("[data-page-id]")).toHaveCount(3);
-    await expect(rotated).toContainText("edited");
 
     await closeOf(rotated).click();
     await expect(dialog).toContainText("This file has unsaved changes.");
@@ -549,51 +397,16 @@ test.describe("Page Editor tracks", () => {
     expect(await readRotations(rotated, 4)).toEqual([90, 0, 180, 270]);
   });
 
-  test("page numbers typed in the bar select that page of every track", async ({
-    page,
-  }) => {
-    await openPageEditor(page);
-    const rotated = track(page, "rotated-pages.pdf");
-    const sample = track(page, "sample.pdf");
-    await expect(rotated.locator("[data-page-id]")).toHaveCount(4, {
-      timeout: 30_000,
-    });
-    const selectedIn = (lane: import("@playwright/test").Locator) =>
-      lane.locator('[data-page-id][data-selected="true"]');
-
-    await page
-      .locator(".workbench-bar")
-      .getByRole("button", { name: "Select by Page Numbers" })
-      .click();
-    await page.getByPlaceholder("1,3,5-10").fill("1,3");
-
-    await expect(selectedIn(rotated)).toHaveCount(2);
-    await expect(rotated.locator("[data-page-id]").nth(0)).toHaveAttribute(
-      "data-selected",
-      "true",
-    );
-    await expect(rotated.locator("[data-page-id]").nth(2)).toHaveAttribute(
-      "data-selected",
-      "true",
-    );
-    // sample.pdf has no page 3, so only its first page matches.
-    await expect(selectedIn(sample)).toHaveCount(1);
-  });
-
   test("page numbers typed on a track select only within that track", async ({
     page,
   }) => {
     await openPageEditor(page);
     const rotated = track(page, "rotated-pages.pdf");
-    const sample = track(page, "sample.pdf");
     await expect(rotated.locator("[data-page-id]")).toHaveCount(4, {
       timeout: 30_000,
     });
     const selectedIn = (lane: import("@playwright/test").Locator) =>
       lane.locator('[data-page-id][data-selected="true"]');
-
-    await sample.locator("[data-page-id]").first().click();
-    await expect(selectedIn(sample)).toHaveCount(1);
 
     await rotated
       .locator("header")
@@ -606,9 +419,6 @@ test.describe("Page Editor tracks", () => {
       "data-selected",
       "true",
     );
-    // Another track's selection is left as it was.
-    await expect(selectedIn(sample)).toHaveCount(1);
-
     // Narrowing the typed range replaces this track's selection.
     await page.getByPlaceholder("1,3,5-10").fill("4");
     await expect(selectedIn(rotated)).toHaveCount(1);
@@ -626,18 +436,6 @@ test.describe("Page Editor tracks", () => {
     await expect(rotated.locator("[data-page-id]")).toHaveCount(4, {
       timeout: 30_000,
     });
-    // One file only: WebKit surfaces just the first of several back-to-back downloads.
-    const sample = track(page, "sample.pdf");
-    await sample
-      .locator("header")
-      .getByRole("button", { name: "Close file" })
-      .click();
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Close File" })
-      .click();
-    await expect(sample).toHaveCount(0);
-
     // The gap before page 3, i.e. after page 2 (400 x 600, /Rotate 90).
     await rotated.locator('[data-insert-before="3"]').click();
     await expect(rotated.locator("[data-page-id]")).toHaveCount(5);
@@ -647,7 +445,7 @@ test.describe("Page Editor tracks", () => {
     await expect(rotated).toContainText("edited");
 
     const download = page.waitForEvent("download", { timeout: 30_000 });
-    await page.getByRole("button", { name: "Download Files" }).click();
+    await page.getByRole("button", { name: "Save as", exact: true }).click();
     const target = path.join(
       fs.mkdtempSync(path.join(os.tmpdir(), "page-tracks-")),
       "rotated-pages.pdf",
@@ -682,15 +480,11 @@ test.describe("Page Editor tracks", () => {
     await expect(tiles).toHaveCount(6);
     await expect(tiles.nth(2).locator("[data-blank-page]")).toBeVisible();
     await expect(tiles.nth(5).locator("[data-blank-page]")).toBeVisible();
-    await expect(
-      track(page, "sample.pdf").locator("[data-page-id]"),
-    ).toHaveCount(1);
-
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(tiles).toHaveCount(4);
   });
 
-  test("the gaps at either end of a track insert but do not split", async ({
+  test("the gaps at either end of a track insert a blank page", async ({
     page,
   }) => {
     await openPageEditor(page);
@@ -698,8 +492,6 @@ test.describe("Page Editor tracks", () => {
     await expect(rotated.locator("[data-page-id]")).toHaveCount(4, {
       timeout: 30_000,
     });
-    await expect(rotated.locator('[data-split-before="1"]')).toHaveCount(0);
-    await expect(rotated.locator('[data-split-before="5"]')).toHaveCount(0);
 
     await rotated.locator('[data-insert-before="1"]').click();
     await rotated.locator('[data-insert-before="6"]').click();
@@ -782,13 +574,6 @@ test.describe("Page Editor tracks", () => {
     // Shift extends from the last clicked page across the whole run.
     await tiles.nth(3).click({ modifiers: ["Shift"] });
     await expect(selected).toHaveCount(4);
-
-    // A selection spanning tracks is allowed too.
-    const sample = track(page, "sample.pdf");
-    await sample.locator("[data-page-id]").first().click();
-    await expect(
-      page.locator('[data-page-id][data-selected="true"]'),
-    ).toHaveCount(5);
   });
 
   test("the bar's select all toggles, selecting every page then clearing", async ({
@@ -813,7 +598,7 @@ test.describe("Page Editor tracks", () => {
     await rotated.locator("[data-page-id]").first().click();
     await expect(deselectAll).toHaveCount(0);
     await selectAll.click();
-    await expect(selected).toHaveCount(5);
+    await expect(selected).toHaveCount(4);
 
     // With everything selected the same button offers the opposite.
     await deselectAll.click();
@@ -869,7 +654,6 @@ test.describe("Page Editor tracks", () => {
   }) => {
     await openPageEditor(page);
     const rotated = track(page, "rotated-pages.pdf");
-    const sample = track(page, "sample.pdf");
     const tiles = rotated.locator("[data-page-id]");
     await expect(tiles).toHaveCount(4, { timeout: 30_000 });
 
@@ -879,16 +663,13 @@ test.describe("Page Editor tracks", () => {
       page.locator('[data-page-id][data-selected="true"]'),
     ).toHaveCount(2);
 
-    // sample.pdf has one page, so the lane past it is empty space: the drop
-    // releases over the lane, which is also where a deselect click would land.
-    await dragPageOnto(
-      page,
-      tiles.nth(0),
-      sample.locator("[data-page-id]").first(),
-      0.9,
-    );
+    // Past the last tile is empty lane: the drop releases over the lane, which
+    // is also where a deselect click would land.
+    await dragPageOnto(page, tiles.nth(0), tiles.nth(3), 1.5);
 
-    await expect(sample.locator("[data-page-id]")).toHaveCount(3);
+    await expect
+      .poll(() => readRotations(rotated, 4))
+      .toEqual([270, 180, 0, 90]);
     await expect(
       page.locator('[data-page-id][data-selected="true"]'),
     ).toHaveCount(2);
@@ -915,7 +696,7 @@ test.describe("Page Editor tracks", () => {
       });
       await uploadFiles(page, longPdf);
       await dismissTourTooltip(page);
-      await switchView(page, "Page Editor");
+      await openMultiTool(page);
 
       await expect(page.locator("section[aria-label]").first()).toContainText(
         "300 pages",
@@ -975,7 +756,7 @@ test.describe("Page Editor tracks", () => {
       });
       await uploadFiles(page, wrapPdf);
       await dismissTourTooltip(page);
-      await switchView(page, "Page Editor");
+      await openMultiTool(page);
 
       const lane = page.locator("[data-track-lane]");
       await expect(page.locator("section[aria-label]").first()).toContainText(
@@ -1030,47 +811,6 @@ test.describe("Page Editor tracks", () => {
         .toBe(true);
     } finally {
       fs.rmSync(wrapPdf, { force: true });
-    }
-  });
-
-  test("several files open unwrapped, in scrolling rows", async ({ page }) => {
-    // A long track so a single row overflows; paired with a second file so the
-    // editor sees more than one and leaves wrapping off.
-    const doc = await PDFDocument.create();
-    const font = await doc.embedFont(StandardFonts.Helvetica);
-    for (let i = 1; i <= 60; i++) {
-      doc
-        .addPage([595, 842])
-        .drawText(`page ${i}`, { x: 60, y: 700, size: 28, font });
-    }
-    const longPdf = path.join(os.tmpdir(), `tracks-multi-${process.pid}.pdf`);
-    fs.writeFileSync(longPdf, await doc.save());
-
-    try {
-      await page.setViewportSize({ width: 1280, height: 800 });
-      await page.goto("/editor", {
-        waitUntil: "domcontentloaded",
-        timeout: 120_000,
-      });
-      await uploadFiles(page, [longPdf, SAMPLE_PDF]);
-      await dismissTourTooltip(page);
-      await switchView(page, "Page Editor");
-
-      const longTrack = track(page, path.basename(longPdf));
-      await expect(longTrack).toContainText("60 pages", { timeout: 60_000 });
-
-      // Two files: the long track stays in a single horizontally scrolling row.
-      const lane = longTrack.locator("[data-track-lane]");
-      await expect
-        .poll(
-          () => lane.evaluate((el) => el.scrollWidth > el.clientWidth + 1),
-          {
-            timeout: 30_000,
-          },
-        )
-        .toBe(true);
-    } finally {
-      fs.rmSync(longPdf, { force: true });
     }
   });
 
@@ -1186,89 +926,21 @@ test.describe("Page Editor tracks", () => {
     await expect(anySelected).toHaveCount(0);
   });
 
-  test("splitting a track immediately makes a second track, pending until save", async ({
-    page,
-  }) => {
-    await openPageEditor(page);
-    const rotated = track(page, "rotated-pages.pdf");
-    await expect(rotated.locator("[data-page-id]")).toHaveCount(4, {
-      timeout: 30_000,
-    });
-    expect(await trackOrder(page)).toEqual(["rotated-pages.pdf", "sample.pdf"]);
-
-    // Split so page 3 starts a new track, via the handle in the gap before it.
-    await rotated.locator('[data-split-before="3"]').click();
-
-    // A new track appears at once, right after the one it came from.
-    await expect
-      .poll(() => trackOrder(page), { timeout: 30_000 })
-      .toEqual(["rotated-pages.pdf", "rotated-pages_split.pdf", "sample.pdf"]);
-
-    // The original keeps pages 1-2; the split holds 3-4.
-    await expect(rotated.locator("[data-page-id]")).toHaveCount(2);
-    const split = track(page, "rotated-pages_split.pdf");
-    await expect(split.locator("[data-page-id]")).toHaveCount(2);
-
-    // Both halves are pending edits, not yet written.
-    await expect(rotated).toContainText("edited");
-    await expect(split).toContainText("edited");
-
-    // Undo restores the single track.
-    await page.getByRole("button", { name: "Undo" }).click();
-    await expect
-      .poll(() => trackOrder(page), { timeout: 30_000 })
-      .toEqual(["rotated-pages.pdf", "sample.pdf"]);
-    await expect(rotated.locator("[data-page-id]")).toHaveCount(4);
-  });
-
-  test("saving a split writes the new half to its own file", async ({
-    page,
-  }) => {
-    await openPageEditor(page);
-    const rotated = track(page, "rotated-pages.pdf");
-    await expect(rotated.locator("[data-page-id]")).toHaveCount(4, {
-      timeout: 30_000,
-    });
-
-    await rotated.locator('[data-split-before="3"]').click();
-    const split = track(page, "rotated-pages_split.pdf");
-    await expect(split.locator("[data-page-id]")).toHaveCount(2, {
-      timeout: 30_000,
-    });
-
-    const saveButton = page.getByRole("button", {
-      name: "Save changes to all files",
-    });
-    await expect(saveButton).toBeEnabled();
-    await saveButton.click();
-
-    // The split becomes a real, separate active file that stays as its own
-    // track (it must not vanish on save), and nothing is left pending.
-    await expect(split).toBeVisible({ timeout: 60_000 });
-    await expect(split.locator("[data-page-id]")).toHaveCount(2);
-    await expect(saveButton).toBeDisabled({ timeout: 60_000 });
-    await expect(page.getByTestId("page-tracks")).not.toContainText("edited");
-    // It is a real workbench file now, listed in the sidebar.
-    await expect(
-      page.getByText("rotated-pages_split.pdf", { exact: true }).first(),
-    ).toBeVisible();
-  });
-
   test("the eye opens that track's file in the viewer", async ({ page }) => {
     await openPageEditor(page);
-    const sample = track(page, "sample.pdf");
-    await expect(sample.locator("[data-page-id]")).toHaveCount(1, {
+    const rotated = track(page, "rotated-pages.pdf");
+    await expect(rotated.locator("[data-page-id]")).toHaveCount(4, {
       timeout: 30_000,
     });
 
     // Second track, so landing on the first file would look like success.
-    await sample.getByRole("button", { name: "Open in Viewer" }).click();
+    await rotated.getByRole("button", { name: "Open in Viewer" }).click();
 
     await expect(page.getByTestId("page-tracks")).toHaveCount(0);
-    await expect(viewerActiveFile(page)).toHaveText("sample.pdf");
+    await expect(viewerActiveFile(page)).toHaveText("rotated-pages.pdf");
   });
 
-  test("the eye prompts when edits are pending, then views the saved version", async ({
+  test("the eye commits pending edits without asking, then views them", async ({
     page,
   }) => {
     await openPageEditor(page);
@@ -1287,8 +959,7 @@ test.describe("Page Editor tracks", () => {
 
     await expect(
       page.getByRole("heading", { name: "Unsaved Changes" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Save & Leave" }).click();
+    ).toBeHidden();
 
     // Landed in the viewer on the file the eye named. Saving gives every
     // changed file a NEW id, and the viewer drops an active file that has left
@@ -1301,72 +972,9 @@ test.describe("Page Editor tracks", () => {
     });
 
     // And the pending edit was written rather than dropped.
-    await switchView(page, "Page Editor");
+    await openMultiTool(page);
     const saved = track(page, "rotated-pages.pdf");
     await expect(saved).toContainText("v2", { timeout: 90_000 });
     await expect(saved.locator("[data-page-id]")).toHaveCount(3);
-  });
-
-  test("dragging a track header reorders the tracks", async ({ page }) => {
-    await openPageEditor(page);
-    await expect(
-      track(page, "sample.pdf").locator("[data-page-id]"),
-    ).toHaveCount(1, { timeout: 30_000 });
-    expect(await trackOrder(page)).toEqual(["rotated-pages.pdf", "sample.pdf"]);
-
-    // Drop sample.pdf on the top half of rotated-pages.pdf: above it.
-    await dragTrackOnto(page, "sample.pdf", "rotated-pages.pdf", 0.2);
-    await expect
-      .poll(async () => trackOrder(page), { timeout: 30_000 })
-      .toEqual(["sample.pdf", "rotated-pages.pdf"]);
-
-    // Pages stayed with their own files rather than moving between tracks.
-    await expect(
-      track(page, "sample.pdf").locator("[data-page-id]"),
-    ).toHaveCount(1);
-    await expect(
-      track(page, "rotated-pages.pdf").locator("[data-page-id]"),
-    ).toHaveCount(4);
-    await expect(track(page, "rotated-pages.pdf")).not.toContainText("edited");
-  });
-
-  test("reordering tracks keeps pending page edits and their undo history", async ({
-    page,
-  }) => {
-    await openPageEditor(page);
-    const rotated = track(page, "rotated-pages.pdf");
-    const tiles = rotated.locator("[data-page-id]");
-    await expect(tiles).toHaveCount(4, { timeout: 30_000 });
-
-    const last = tiles.nth(3);
-    await last.hover();
-    await last.getByRole("button", { name: "Delete page" }).click();
-    await expect(tiles).toHaveCount(3);
-
-    await dragTrackOnto(page, "sample.pdf", "rotated-pages.pdf", 0.2);
-    await expect
-      .poll(async () => trackOrder(page), { timeout: 30_000 })
-      .toEqual(["sample.pdf", "rotated-pages.pdf"]);
-
-    // The edit is still pending, not silently re-baselined by the reorder.
-    const moved = track(page, "rotated-pages.pdf");
-    await expect(moved.locator("[data-page-id]")).toHaveCount(3);
-    await expect(moved).toContainText("edited");
-
-    // And it is still undoable. The toolbar re-renders on the reorder, so a
-    // single click can be dropped mid-render; retry until it lands (undoing
-    // past the baseline is a no-op, so an extra click is harmless).
-    const undo = page.getByRole("button", { name: "Undo" });
-    await expect
-      .poll(
-        async () => {
-          if ((await moved.locator("[data-page-id]").count()) === 4) return 4;
-          await undo.click();
-          return moved.locator("[data-page-id]").count();
-        },
-        { timeout: 30_000 },
-      )
-      .toBe(4);
-    await expect(moved).not.toContainText("edited");
   });
 });

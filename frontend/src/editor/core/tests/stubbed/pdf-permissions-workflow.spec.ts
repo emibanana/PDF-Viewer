@@ -12,7 +12,7 @@ const sample = fs.readFileSync(
 );
 
 for (const entry of ["opening dialog", "Remove Password tool"]) {
-  test(`${entry} retains owner protection using local authentication`, async ({
+  test(`${entry} makes an unprotected copy after local authentication`, async ({
     page,
   }) => {
     const original = await PDFDocument.load(sample);
@@ -20,30 +20,6 @@ for (const entry of ["opening dialog", "Remove Password tool"]) {
       userPassword: "local-reader",
       ownerPassword: "local-owner",
       permissions: { printing: false },
-    });
-    const output = await PDFDocument.load(sample);
-    output.encrypt({
-      userPassword: "",
-      ownerPassword: "local-owner",
-      permissions: { printing: false },
-    });
-    const outputBytes = Buffer.from(await output.save());
-    let removals = 0;
-    await page.route("**/api/v1/security/remove-password", async (route) => {
-      const request = new Request(route.request().url(), {
-        method: "POST",
-        headers: route.request().headers(),
-        body: new Uint8Array(route.request().postDataBuffer()!),
-      });
-      const form = await request.formData();
-      expect(form.get("password")).toBe("local-reader");
-      expect(form.get("sourcePassword")).toBe("local-owner");
-      expect(form.get("ownerPassword")).toBeFalsy();
-      removals++;
-      await route.fulfill({
-        contentType: "application/pdf",
-        body: outputBytes,
-      });
     });
     await page.goto(
       entry === "opening dialog" ? "/editor" : "/remove-password",
@@ -78,7 +54,7 @@ for (const entry of ["opening dialog", "Remove Password tool"]) {
       exact: true,
     });
     await expect(
-      verification.getByText(/This will not remove it/),
+      verification.getByText(/no passwords or restrictions/),
     ).toBeVisible();
     await verification
       .getByLabel("Permissions password", { exact: true })
@@ -87,10 +63,17 @@ for (const entry of ["opening dialog", "Remove Password tool"]) {
       .getByRole("button", { name: "Continue", exact: true })
       .click();
     await expect(verification).toBeHidden();
-    await expect(
-      page.getByText("Protected PDF", { exact: true }).first(),
-    ).toBeVisible();
-    expect(removals).toBe(1);
+    // The open dialog adds a copy beside the source; the tool replaces the file.
+    if (entry === "opening dialog")
+      await expect(
+        page
+          .locator(".file-sidebar-file-item")
+          .filter({ hasText: "protected_password_removed.pdf" }),
+      ).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Protected PDF", { exact: true })).toHaveCount(
+      0,
+      { timeout: 30_000 },
+    );
   });
 }
 
@@ -99,7 +82,7 @@ for (const { name, route } of [
   { name: "Change Permissions", route: "/change-permissions" },
 ]) {
   test(`Manage protection opens ${name} from All Tools`, async ({ page }) => {
-    await page.goto("/compress");
+    await page.goto("/rotate");
     await page.getByTestId("file-input").setInputFiles(fixture);
     await expect(
       page.getByRole("button", { name: "Manage protection", exact: true }),
@@ -128,76 +111,10 @@ for (const { name, route } of [
   });
 }
 
-test("restricted compression prompts at execution, preserves settings on cancel, and continues after verification", async ({
-  page,
-}) => {
-  let compressions = 0;
-  await page.route("**/api/v1/security/prepare-pdf-session", (route) =>
-    route.fulfill({ contentType: "application/pdf", body: sample }),
-  );
-  await page.route("**/api/v1/misc/compress-pdf", (route) => {
-    compressions++;
-    return route.fulfill({ contentType: "application/pdf", body: sample });
-  });
-  await page.route("**/api/v1/security/restore-pdf-protection", (route) =>
-    route.fulfill({
-      contentType: "application/pdf",
-      body: fs.readFileSync(fixture),
-    }),
-  );
-  await page.goto("/compress");
-  await page.getByTestId("files-button").click();
-  await page.getByTestId("file-input").setInputFiles(fixture);
-  await expect(page.locator('[data-page-index="0"]').first()).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: "Compress", exact: true }).click();
-  await expect(
-    page.getByText("This PDF requires permission to use Compress."),
-  ).toBeVisible();
-  expect(compressions).toBe(0);
-  await page.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: "Compress", exact: true }).click();
-  await page
-    .getByLabel("Permissions password", { exact: true })
-    .fill("incorrect");
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Incorrect password" }),
-  ).toBeVisible();
-  expect(compressions).toBe(0);
-  await page
-    .getByLabel("Permissions password", { exact: true })
-    .fill("owner-test-password");
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(
-    page.getByText("Protection retained", { exact: true }),
-  ).toBeVisible();
-  expect(compressions).toBe(1);
-  await page
-    .getByRole("button", { name: "Manage protection", exact: true })
-    .click();
-  await expect(page.getByText("Not required", { exact: true })).toBeVisible();
-  const unlockedPrinting = page.getByRole("dialog").getByRole("button", {
-    name: "Printing unlocked for this session",
-    exact: true,
-  });
-  await expect(unlockedPrinting).toBeVisible();
-  await unlockedPrinting.focus();
-  await expect(unlockedPrinting).toBeFocused();
-  await expect(page.getByRole("tooltip")).toHaveText(
-    "Unlocked for this session using your permissions password.",
-  );
-  await expect(
-    page.getByRole("button", { name: "Remove Password", exact: true }),
-  ).toBeEnabled();
-});
-
 test("unsupported tools keep the explanation in a tooltip and offer Remove Password", async ({
   page,
 }) => {
-  await page.goto("/redact");
-  await page.getByTestId("files-button").click();
+  await page.goto("/split");
   await page.getByTestId("file-input").setInputFiles(fixture);
   const notice = page.getByTestId("tool-file-list");
   await expect(notice.getByRole("status")).toHaveCount(0);

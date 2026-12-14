@@ -41,6 +41,7 @@ import { WorkbenchBarActionsProps } from "@editor/components/shared/workbenchBar
 import { useIsMobile } from "@editor/hooks/useIsMobile";
 import "@editor/components/shared/WorkbenchBar.css";
 import { useWorkbenchSave } from "@editor/hooks/useWorkbenchSave";
+import { useNavigationState } from "@editor/contexts/NavigationContext";
 import { useCloseViewerDocument } from "@editor/components/viewer/useCloseViewerDocument";
 
 const SECTION_ORDER: WorkbenchBarSection[] = ["top", "middle", "bottom"];
@@ -78,6 +79,7 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   const { activeFileId } = useViewer();
   const policyFileBadges = usePolicyFileBadges();
   const workbenchSave = useWorkbenchSave();
+  const { hasUnsavedChanges } = useNavigationState();
   // Block print/export while any file the export would touch is under active
   // policy enforcement.
   const enforcingFileId = workbenchSave.targetIds.find((id) =>
@@ -194,6 +196,7 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
     saveLabel: t("save", "Save"),
     saveIconName: "save",
     saveUnsaved,
+    saveUncommitted: hasUnsavedChanges,
     onPrint: canPrint ? handlePrint : undefined,
     printDisabledReason,
     onExport: () => void workbenchSave.save(),

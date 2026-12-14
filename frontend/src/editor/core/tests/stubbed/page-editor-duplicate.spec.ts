@@ -4,7 +4,7 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import {
   uploadFiles,
   dismissTourTooltip,
-  switchView,
+  openMultiTool,
 } from "@editor/tests/helpers/ui-helpers";
 
 /**
@@ -16,10 +16,6 @@ import {
 const ROTATED_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/rotated-pages.pdf",
-);
-const SAMPLE_PDF = path.join(
-  import.meta.dirname,
-  "../test-fixtures/sample.pdf",
 );
 
 test.use({ autoGoto: false, viewport: { width: 1600, height: 900 } });
@@ -53,9 +49,9 @@ async function openPageEditor(page: import("@playwright/test").Page) {
     waitUntil: "domcontentloaded",
     timeout: 120_000,
   });
-  await uploadFiles(page, [ROTATED_PDF, SAMPLE_PDF]);
+  await uploadFiles(page, ROTATED_PDF);
   await dismissTourTooltip(page);
-  await switchView(page, "Page Editor");
+  await openMultiTool(page);
   await expect(page.getByTestId("page-tracks")).toBeVisible({
     timeout: 30_000,
   });
@@ -70,7 +66,6 @@ test.describe("Page editor duplicate", () => {
   }) => {
     await openPageEditor(page);
     const rotated = track(page, "rotated-pages.pdf");
-    const sample = track(page, "sample.pdf");
     // Rotations: 0, 90, 270, 180 — position proof for the insert.
     expect(await readRotations(rotated, 4)).toEqual([0, 90, 270, 180]);
 
@@ -82,8 +77,6 @@ test.describe("Page editor duplicate", () => {
     // The copy lands after page 3 and carries its rotation; page 4 follows.
     expect(await readRotations(rotated, 5)).toEqual([0, 90, 270, 270, 180]);
     await expect(rotated).toContainText("edited");
-    // The other track is untouched.
-    await expect(sample.locator("[data-page-id]")).toHaveCount(1);
 
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(rotated.locator("[data-page-id]")).toHaveCount(4);
@@ -123,9 +116,7 @@ test.describe("Page editor duplicate", () => {
     await first.getByRole("button", { name: "Duplicate page" }).click();
     await expect(rotated.locator("[data-page-id]")).toHaveCount(5);
 
-    await page
-      .getByRole("button", { name: "Save changes to all files" })
-      .click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
 
     const saved = track(page, "rotated-pages.pdf");
     await expect(saved).toContainText("v2", { timeout: 90_000 });

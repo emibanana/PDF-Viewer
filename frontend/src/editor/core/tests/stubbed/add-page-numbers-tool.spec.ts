@@ -8,22 +8,19 @@ const SAMPLE_PDF = path.join(
 );
 
 /**
- * Add Page Numbers walks the user through a multi-step config: position
- * (corner / centre), font/size, page range. Asserting the run button
- * starts disabled and enables only after a file is uploaded catches
- * the most common regression — a config-validation effect that fails
- * to mark the form valid.
+ * A config-validation effect that fails to mark the form valid leaves the run
+ * button disabled after a file arrives.
  */
 test.describe("Add Page Numbers tool — config validation", () => {
-  test("run button stays disabled until a PDF is uploaded", async ({
-    page,
-  }) => {
+  test("the run button appears once a PDF is uploaded", async ({ page }) => {
     await page.goto("/add-page-numbers");
     await page.waitForLoadState("domcontentloaded");
 
     const runBtn = page.locator('[data-tour="run-button"]');
-    await expect(runBtn).toBeVisible({ timeout: 5_000 });
-    await expect(runBtn).toBeDisabled();
+    await expect(
+      page.getByText("Add Page Numbers", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(runBtn).toHaveCount(0);
 
     await uploadFiles(page, SAMPLE_PDF);
 

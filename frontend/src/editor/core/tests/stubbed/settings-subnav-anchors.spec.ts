@@ -1,6 +1,5 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
-
 const SUBNAV = ".settings-page__subnav-item";
 const ACTIVE = `${SUBNAV}[aria-current="true"]`;
 
@@ -23,6 +22,8 @@ test("sub-headings are real #slug anchors", async ({ page }) => {
 
 test("the slug follows the reader down the page", async ({ page }) => {
   await openSystem(page);
+  // Short enough that General scrolls.
+  await page.setViewportSize({ width: 1280, height: 500 });
   const top = await page.locator(ACTIVE).textContent();
 
   await page.evaluate(() => {

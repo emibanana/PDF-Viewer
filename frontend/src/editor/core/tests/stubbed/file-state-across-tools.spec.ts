@@ -1,8 +1,6 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
-import { openRecents, uploadFiles } from "@editor/tests/helpers/ui-helpers";
+import { uploadFiles } from "@editor/tests/helpers/ui-helpers";
 import path from "path";
-
-test.use({ filesViewMode: "grid" });
 
 const FIXTURES_DIR = path.join(import.meta.dirname, "../test-fixtures");
 const SAMPLE_PDF = path.join(FIXTURES_DIR, "sample.pdf");
@@ -13,17 +11,19 @@ test.describe("File state persists across tool navigation", () => {
   }) => {
     await uploadFiles(page, SAMPLE_PDF);
 
-    await openRecents(page);
     await expect(
-      page.locator(".files-page-card").filter({ hasText: /sample\.pdf/i }),
+      page
+        .locator(".file-sidebar-file-item")
+        .filter({ hasText: /sample\.pdf/i }),
     ).toBeVisible({ timeout: 15_000 });
 
     await page.goto("/split");
     await page.waitForLoadState("domcontentloaded");
 
-    await openRecents(page);
     await expect(
-      page.locator(".files-page-card").filter({ hasText: /sample\.pdf/i }),
+      page
+        .locator(".file-sidebar-file-item")
+        .filter({ hasText: /sample\.pdf/i }),
     ).toBeVisible({ timeout: 15_000 });
   });
 
@@ -41,12 +41,12 @@ test.describe("File state persists across tool navigation", () => {
       await page.goto("/split");
     }
 
-    // Wait for the route to commit before opening the library, or the two navigations race.
     await expect(page).toHaveURL(/\/split(?:$|[/?#])/);
 
-    await openRecents(page);
     await expect(
-      page.locator(".files-page-card").filter({ hasText: /sample\.pdf/i }),
+      page
+        .locator(".file-sidebar-file-item")
+        .filter({ hasText: /sample\.pdf/i }),
     ).toBeVisible({ timeout: 15_000 });
   });
 });

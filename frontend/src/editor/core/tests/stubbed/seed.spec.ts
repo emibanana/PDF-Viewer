@@ -77,7 +77,7 @@ test.describe("Stirling-PDF seed", () => {
         .first(),
     ).toBeVisible({ timeout: 15000 });
 
-    // Verify the title contains Stirling PDF
-    await expect(page).toHaveTitle(/Stirling/i);
+    // Verify the app title
+    await expect(page).toHaveTitle(/PDF Viewer/);
   });
 });

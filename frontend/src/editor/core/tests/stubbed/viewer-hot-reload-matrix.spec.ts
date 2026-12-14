@@ -1,3 +1,9 @@
+import {
+  openHalfTurn,
+  openToolPanel,
+  runToolInPlace,
+} from "@editor/tests/helpers/ui-helpers";
+import { expectSaved, expectUnsaved } from "@editor/tests/helpers/ui-helpers";
 import fs from "node:fs";
 import path from "path";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
@@ -19,10 +25,10 @@ declare global {
 }
 
 const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
+const FORM_PDF = path.join(FIXTURES, "form-fields-sample.pdf");
 const MULTIPAGE_PDF = path.join(FIXTURES, "annotations_out_of_order.pdf");
 const ROTATED_TEXT_PDF = path.join(FIXTURES, "rotated-text-sample.pdf");
 const ROTATED_PAGES_PDF = path.join(FIXTURES, "rotated-pages.pdf");
-const FORM_PDF = path.join(FIXTURES, "form-fields-sample.pdf");
 
 async function loadFixture(
   page: import("@playwright/test").Page,
@@ -85,63 +91,10 @@ async function highlightAllText(page: import("@playwright/test").Page) {
 }
 
 async function saveChanges(page: import("@playwright/test").Page) {
-  const save = page.getByRole("button", { name: "Save Changes" }).first();
-  await expect(save).toBeEnabled({ timeout: 15_000 });
+  const save = page.getByRole("button", { name: "Save", exact: true }).first();
+  await expectUnsaved(page, { timeout: 15_000 });
   await save.click();
-  await expect(save).toBeDisabled({ timeout: 20_000 });
-}
-
-async function mockCompress(
-  page: import("@playwright/test").Page,
-  fixture: string,
-) {
-  await page.route("**/api/v1/misc/compress-pdf", async (route) => {
-    const bytes = await fs.promises.readFile(fixture);
-    await route.fulfill({
-      status: 200,
-      contentType: "application/pdf",
-      body: bytes,
-      headers: {
-        "Content-Disposition": 'attachment; filename="compressed.pdf"',
-      },
-    });
-  });
-}
-
-/** Opens the Compress tool page without running it, so the caller can capture
- *  the position the tool output has to preserve. */
-async function openCompressPanel(page: import("@playwright/test").Page) {
-  await page
-    .getByRole("button", { name: "Redact", exact: true })
-    .first()
-    .click();
-  await page.waitForTimeout(800);
-  await page.getByRole("button", { name: "Back to all tools" }).first().click();
-  await page.waitForTimeout(800);
-  await page
-    .getByRole("link", { name: "Compress", exact: true })
-    .first()
-    .click();
-  await page.waitForTimeout(1_500);
-}
-
-async function applyCompress(page: import("@playwright/test").Page) {
-  await page.locator("[data-page-index]").evaluateAll((pages) => {
-    for (const node of pages) node.setAttribute("data-outgoing-page", "true");
-  });
-  const response = page.waitForResponse(
-    (response) =>
-      response.url().includes("/api/v1/misc/compress-pdf") && response.ok(),
-  );
-  await page
-    .getByRole("button", { name: "Compress", exact: true })
-    .first()
-    .click();
-  await response;
-  // Page counts and toolbar values can still describe the outgoing document.
-  await expect(page.locator("[data-outgoing-page]")).toHaveCount(0, {
-    timeout: 30_000,
-  });
+  await expectSaved(page, { timeout: 20_000 });
 }
 
 test("a rotated document saves annotations without reopening", async ({
@@ -194,11 +147,10 @@ test("rotated and landscape pages reload a tool output in place", async ({
   await page.mouse.wheel(0, 200);
   await page.waitForTimeout(500);
 
-  await mockCompress(page, ROTATED_PAGES_PDF);
-  await openCompressPanel(page);
+  await openHalfTurn(page);
   const topBefore = await pageTopOf(page, 1);
   const zoomBefore = await page.getByTestId("viewer-zoom-input").inputValue();
-  await applyCompress(page);
+  await runToolInPlace(page);
 
   await expect
     .poll(() => page.locator("[data-page-index]").count(), { timeout: 60_000 })
@@ -229,15 +181,14 @@ test("dual page view survives a save and a tool output", async ({
   await saveChanges(page);
   await expectPageViewChecked(page, "Dual Page View");
 
-  await mockCompress(page, MULTIPAGE_PDF);
-  await openCompressPanel(page);
+  await openHalfTurn(page);
   if (browserName === "chromium") {
     const session = await page.context().newCDPSession(page);
     await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   }
   const topBefore = await pageTopOf(page, 0);
   const zoomBefore = await page.getByTestId("viewer-zoom-input").inputValue();
-  await applyCompress(page);
+  await runToolInPlace(page);
 
   await expect
     .poll(() => page.locator("[data-page-index]").count(), { timeout: 60_000 })
@@ -260,8 +211,8 @@ for (const dualRotated of [false, true]) {
     page,
   }) => {
     await loadFixture(page, MULTIPAGE_PDF, 3);
-    await mockCompress(page, FORM_PDF);
-    await openCompressPanel(page);
+    await openToolPanel(page, "removePages");
+    await page.getByPlaceholder("e.g., 1,3,5-8,10").fill("3");
     if (dualRotated) {
       await choosePageView(page, "Dual Page View");
       await page.getByRole("button", { name: "Rotate Left" }).first().click();
@@ -276,7 +227,9 @@ for (const dualRotated of [false, true]) {
     const initialZoom = await zoom.inputValue();
     await page.getByRole("button", { name: "Zoom In" }).first().click();
     await expect(zoom).not.toHaveValue(initialZoom);
-    await page.getByRole("button", { name: "Last Page" }).first().click();
+    // Rotating a dual spread can already leave the viewer on the last page.
+    const lastPage = page.getByRole("button", { name: "Last Page" }).first();
+    if (await lastPage.isEnabled()) await lastPage.click();
     // The page bar's other text box is the zoom.
     const pageInput = page
       .locator(".pdf-viewer-toolbar")
@@ -286,7 +239,7 @@ for (const dualRotated of [false, true]) {
     await expect(page.locator('[data-page-index="2"]')).toBeInViewport();
     const zoomBefore = await zoom.inputValue();
 
-    await applyCompress(page);
+    await runToolInPlace(page);
 
     await expect(page.locator("[data-page-index]")).toHaveCount(2);
     await expect(zoom).toHaveValue(zoomBefore);
@@ -315,8 +268,7 @@ test("a tool output keeps the page width and zoom readout steady", async ({
     .first()
     .evaluate((el) => Math.round(el.getBoundingClientRect().width));
 
-  await mockCompress(page, MULTIPAGE_PDF);
-  await openCompressPanel(page);
+  await openHalfTurn(page);
   await page.evaluate(() => {
     const state: SteadyZoomSamplerState = {
       stop: false,
@@ -349,7 +301,7 @@ test("a tool output keeps the page width and zoom readout steady", async ({
     requestAnimationFrame(tick);
   });
 
-  await applyCompress(page);
+  await runToolInPlace(page);
   await page.waitForTimeout(4_000);
 
   const sampled = await page.evaluate(() => {
@@ -400,9 +352,8 @@ test("a manual zoom survives a save and a tool output", async ({ page }) => {
     })
     .toBe(zoomBefore);
 
-  await mockCompress(page, MULTIPAGE_PDF);
-  await openCompressPanel(page);
-  await applyCompress(page);
+  await openHalfTurn(page);
+  await runToolInPlace(page);
 
   await expect
     .poll(() => page.locator("[data-page-index]").count(), { timeout: 60_000 })

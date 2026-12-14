@@ -9,6 +9,7 @@ import { PdfBookmarkObject, PdfAttachmentObject } from "@embedpdf/models";
 import { ZoomLevel, Point } from "@embedpdf/plugin-zoom";
 import { FormattedSelection } from "@embedpdf/plugin-selection";
 import { finishViewerExport } from "@editor/services/viewerExportFinish";
+import { withPendingFormValues } from "@editor/services/pendingFormValues";
 
 export interface ScrollActions {
   scrollToPage: (page: number, behavior?: "smooth" | "instant") => void;
@@ -378,7 +379,9 @@ export function createViewerActions({
       if (api?.saveAsCopy) {
         try {
           const result = api.saveAsCopy();
-          return await finishViewerExport(await result.toPromise());
+          return await finishViewerExport(
+            await withPendingFormValues(await result.toPromise()),
+          );
         } catch (error) {
           console.error("Failed to save PDF copy:", error);
           return null;

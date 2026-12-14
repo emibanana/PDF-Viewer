@@ -1,3 +1,4 @@
+import { expectUnsaved } from "@editor/tests/helpers/ui-helpers";
 import path from "path";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
@@ -203,8 +204,8 @@ test("saving redactions keeps the live document mounted", async ({ page }) => {
   await expect(redactInMenu).toBeVisible({ timeout: 5_000 });
   await redactInMenu.click();
 
-  const save = page.getByRole("button", { name: "Save Changes" }).first();
-  await expect(save).toBeEnabled({ timeout: 15_000 });
+  const save = page.getByRole("button", { name: "Save", exact: true }).first();
+  await expectUnsaved(page, { timeout: 15_000 });
   await expect(page.getByText(/Apply Redactions/).first()).toBeVisible({
     timeout: 10_000,
   });

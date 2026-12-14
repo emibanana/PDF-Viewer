@@ -18,7 +18,7 @@ test.describe("4. PDF Tool Pages - Common Patterns", () => {
 
       // Step 3: Verify the landing page's upload action is displayed
       await expect(
-        page.getByRole("button", { name: /^Add Files$/i }).first(),
+        page.getByRole("button", { name: /^Open File$/i }).first(),
       ).toBeVisible();
 
       // Step 4: Verify that clicking the disabled action button does nothing
@@ -31,8 +31,8 @@ test.describe("4. PDF Tool Pages - Common Patterns", () => {
     test("should navigate between tool pages and home via breadcrumbs and history", async ({
       page,
     }) => {
-      // Step 1: Navigate to /compress
-      await page.goto("/compress");
+      // Step 1: Navigate to /rotate
+      await page.goto("/rotate");
       await page.waitForLoadState("domcontentloaded");
 
       // Step 2: Click the "Back to all tools" button in ToolPanel to go back to /.
@@ -43,13 +43,13 @@ test.describe("4. PDF Tool Pages - Common Patterns", () => {
       await homeLink.click();
 
       // Step 3: Verify navigation back to the home dashboard
-      await expect(page).toHaveURL("/editor");
+      await expect(page).toHaveURL("/");
 
       // Step 4: Use browser back button
       await page.goBack();
 
       // Step 5: Verify return to the tool page
-      await expect(page).toHaveURL(/\/compress/);
+      await expect(page).toHaveURL(/\/rotate/);
     });
   });
 });

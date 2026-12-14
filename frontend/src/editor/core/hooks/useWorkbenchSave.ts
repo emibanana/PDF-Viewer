@@ -25,7 +25,6 @@ import {
   isStirlingFile,
   type StirlingFileStub,
 } from "@editor/types/fileContext";
-import type { FileId } from "@editor/types/file";
 
 async function enforcedViewerFile(
   buffer: ArrayBuffer,
@@ -62,7 +61,7 @@ export function useWorkbenchSave(): WorkbenchSave {
   const { viewFileActions } = useWorkbenchBar();
   const selectors = useFileSelectors();
   const { selectedFiles, selectedFileIds } = useFileSelection();
-  const { files: activeFiles } = useAllFiles();
+  const { files: activeFiles, fileStubs } = useAllFiles();
   const saver = useSaveStoredFile();
 
   const allFileIds = activeFiles.filter(isStirlingFile).map((f) => f.fileId);
@@ -71,11 +70,12 @@ export function useWorkbenchSave(): WorkbenchSave {
   else if (currentView === "pageEditor" || selectedFileIds.length === 0)
     targetIds = allFileIds;
   else targetIds = selectedFileIds;
-  const targetStubs = selectors.getStirlingFileStubs(targetIds as FileId[]);
+  const targetStubs = targetIds.flatMap(
+    (id) => fileStubs.find((stub) => stub.id === id) ?? [],
+  );
   // A save to disk links the file to wherever it lands, so every one goes home.
   const savesHome =
-    SAVES_TO_DISK ||
-    targetStubs.some((stub) => stub.localFilePath);
+    SAVES_TO_DISK || targetStubs.some((stub) => stub.localFilePath);
 
   const handleExportAll = useCallback(
     async (forceNewFile = false) => {

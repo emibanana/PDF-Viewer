@@ -1,3 +1,9 @@
+import {
+  expectSaved,
+  expectUnsaved,
+  exportedAnnotationCounts,
+} from "@editor/tests/helpers/ui-helpers";
+import fs from "node:fs";
 import path from "path";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
@@ -55,7 +61,7 @@ test("the annotations button leaves annotation mode when clicked again", async (
   await expect(firstPage.locator(".pdf-selection-layer")).toBeAttached();
 });
 
-test("exiting with pending annotations asks before leaving", async ({
+test("exiting with pending annotations keeps them without asking", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -82,90 +88,53 @@ test("exiting with pending annotations asks before leaving", async ({
     .first();
   await expect(highlight).toBeVisible({ timeout: 5_000 });
   await highlight.click();
-  await expect(
-    page.getByRole("button", { name: "Save Changes" }).first(),
-  ).toBeEnabled({ timeout: 10_000 });
+  await expectUnsaved(page, { timeout: 10_000 });
 
   await toggle.click();
-  const guard = page.getByRole("dialog", {
-    name: "Unsaved Changes",
-    exact: true,
-  });
-  await expect(guard).toBeVisible();
-  await guard
-    .getByRole("button", { name: "Keep Working", exact: true })
-    .click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-
-  await toggle.click();
-  await expect(guard).toBeVisible();
-  await guard
-    .getByRole("button", { name: "Save & Leave", exact: true })
-    .click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false", {
     timeout: 15_000,
   });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect
+    .poll(async () => (await exportedAnnotationCounts(page))[0])
+    .toBeGreaterThan(0);
   await expect(page).not.toHaveURL(/\/annotate/);
 });
 
-const FORM_FIELDS = [
-  {
-    name: "firstName",
-    label: "First name",
-    type: "text",
-    value: "",
-    options: null,
-    displayOptions: null,
-    required: false,
-    readOnly: false,
-    multiSelect: false,
-    multiline: false,
-    tooltip: null,
-    widgets: [
-      {
-        pageIndex: 0,
-        x: 100,
-        y: 100,
-        width: 180,
-        height: 20,
-        fontSize: 12,
-        cropBoxHeight: 792,
-      },
-    ],
-  },
-];
+const FORM_PDF = path.join(
+  import.meta.dirname,
+  "../test-fixtures/form-editor/all-field-types.pdf",
+);
 
-test("entering annotation mode from Form Editor keeps the save warning", async ({
+async function savedTextValue(page: import("@playwright/test").Page) {
+  const downloadPromise = page.waitForEvent("download", { timeout: 20_000 });
+  await page
+    .getByRole("button", { name: "Save as", exact: true })
+    .first()
+    .click();
+  const { PDFDocument } = await import("@cantoo/pdf-lib");
+  const saved = await PDFDocument.load(
+    fs.readFileSync(await (await downloadPromise).path()),
+  );
+  return saved.getForm().getTextField("text").getText();
+}
+
+test("a value typed into a form field is saved with the file", async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  await page.route("**/api/v1/form/fields-with-coordinates", (route) =>
-    route.fulfill({ json: FORM_FIELDS }),
-  );
-  await loadViewer(page);
+  await page.goto("/editor");
+  await page
+    .locator('[data-testid="file-input"], [data-testid="landing-file-input"]')
+    .first()
+    .setInputFiles(FORM_PDF);
+  const field = page.getByRole("textbox", { name: "text", exact: true });
+  await field.fill("Typed answer", { timeout: 30_000 });
+  await field.press("Tab");
+  await expectUnsaved(page);
+  expect(await savedTextValue(page)).toBe("Typed answer");
 
-  await page.getByRole("button", { name: "Form Editor" }).first().click();
-  const field = page.getByRole("textbox", {
-    name: "First name",
-    exact: true,
-  });
-  await expect(field).toBeVisible({ timeout: 30_000 });
-  await field.fill("Unsaved answer");
-  await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("button", { name: "Save", exact: true }),
-  ).toBeEnabled({ timeout: 5_000 });
-
-  const toggle = page.getByTestId("annotations-toggle");
-  await toggle.click();
-  const guard = page.getByRole("dialog", {
-    name: "Unsaved Changes",
-    exact: true,
-  });
-  await expect(guard).toBeVisible({ timeout: 10_000 });
-  await guard
-    .getByRole("button", { name: "Keep Working", exact: true })
-    .click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  await expect(field).toHaveValue("Unsaved answer");
+  await page.getByRole("button", { name: "Save", exact: true }).first().click();
+  await expectSaved(page, { timeout: 20_000 });
+  expect(await savedTextValue(page)).toBe("Typed answer");
 });
