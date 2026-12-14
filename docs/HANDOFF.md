@@ -10,7 +10,7 @@ Read `AGENTS.md` first. This file is what is left after the Bluebeam markup work
 
 ## Where it stands
 
-- Version 0.2.26. The Bluebeam markup work is on `main` but **not released**: the `v0.2.26` tag predates it, so a release needs a version bump.
+- Version 0.2.27, released on 14 December with the Bluebeam markup work.
 - Checked on screen and in the desktop app on 14 December: cloud size, fill opacity, vertex dragging, bold after reload, the later pages of the second drawing set, save in place, and opening a link.
 
 ## Open items
