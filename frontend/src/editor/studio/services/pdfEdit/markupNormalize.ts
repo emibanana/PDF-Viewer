@@ -329,8 +329,9 @@ function captionOf(annot: PDFDict, rect: number[]): CaptionExtras | null {
 /**
  * A picture Revu holds in a shape (`/IT /SquareImage`) exists only in its appearance, which a
  * shape loses when it is drawn from its geometry or resized. A stamp keeps it, provided the
- * drawing is one form placed with `cm`: the engine rescales a stamp by the bounds of its objects,
- * and does not see the offset a form's own `/Matrix` gives Revu's page coordinates.
+ * drawing is one form placed with `cm` in a box at the origin: the engine rescales a stamp by the
+ * bounds of its objects, which miss a form's own `/Matrix`, and overwrites a `/BBox` that the
+ * resized `/Rect` contains. It also needs a `/Name`, or the engine empties the drawing naming it.
  */
 function imageShapeToStamp(doc: PDFDocument, annot: PDFDict, subtype: string): boolean {
   if (!SHAPES.has(subtype) || !nameValue(annot, "IT").endsWith("Image")) return false;
@@ -353,6 +354,7 @@ function imageShapeToStamp(doc: PDFDocument, annot: PDFDict, subtype: string): b
   });
   annot.set(KEY("AP"), doc.context.obj({ N: doc.context.register(wrapper) }));
   annot.set(KEY("Subtype"), PDFName.of("Stamp"));
+  annot.set(KEY("Name"), PDFName.of("Image"));
   for (const key of ["IT", "RD", "IC", "C", "BS", "BE"]) annot.delete(KEY(key));
   return true;
 }
@@ -383,6 +385,11 @@ export function normalizeMarkups(doc: PDFDocument, taken: Set<string>): Normaliz
       if (imageShapeToStamp(doc, annot, subtype)) {
         changed = true;
         continue;
+      }
+      // The engine empties the drawing of a stamp it has to name when resizing it.
+      if (subtype === "Stamp" && !annot.has(KEY("Name"))) {
+        annot.set(KEY("Name"), PDFName.of("Image"));
+        changed = true;
       }
       const found: FileMarkupExtras = {};
 
