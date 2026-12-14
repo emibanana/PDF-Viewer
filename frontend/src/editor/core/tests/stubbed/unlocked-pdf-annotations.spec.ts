@@ -57,7 +57,10 @@ test("unlocked annotations render before opening comments and remain read-only",
   await expect(page.locator("[data-annotation-selection-menu]")).toHaveCount(0);
   await page.keyboard.press("Delete");
   await expect(comments.locator("[data-comment-card]")).toHaveCount(12);
-  await page.getByRole("button", { name: "Hide panel" }).click();
+  await page
+    .getByTestId("reader-left-panel")
+    .getByRole("button", { name: "Hide panel" })
+    .click();
   await expect(comments).toBeHidden();
   await expect(annotations).toHaveCount(4);
   await toggleViewerPanel(page, "Comments");

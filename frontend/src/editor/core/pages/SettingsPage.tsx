@@ -14,14 +14,11 @@ import { useSectionHeadings } from "@editor/components/settings/useSectionHeadin
 import { useActiveHeading } from "@editor/components/settings/useActiveHeading";
 import { InfoTooltip } from "@editor/ui/InfoTooltip";
 import { Badge, Tooltip } from "@mantine/core";
-import { SettingsMobileBackButton } from "@editor/components/shared/config/SettingsMobileBackButton";
-import { SettingsNavChevron } from "@editor/components/shared/config/SettingsNavChevron";
 import { useSettingsNav } from "@editor/components/settings/useSettingsNav";
 import SuperSearch from "@editor/components/shared/superSearch/SuperSearch";
 import { useEditorSearchScopes } from "@editor/hooks/useSuperSearch";
 import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
 import type { NavKey } from "@editor/components/shared/config/types";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import {
   UnsavedChangesProvider,
   useUnsavedChanges,
@@ -49,7 +46,6 @@ const SettingsPageInner: React.FC = () => {
   const [contentRef, setContentRef] = useState<HTMLDivElement | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const isMobile = useIsMobile();
   const { confirmIfDirty } = useUnsavedChanges();
   const { preferences } = usePreferences();
   const goToStartupView = () => {
@@ -67,9 +63,6 @@ const SettingsPageInner: React.FC = () => {
   const searchScopes = useEditorSearchScopes();
   // A title-bar strip already hosts the one Super Search; don't add a second here.
   const strip = useTitleBarStrip();
-  const [mobilePane, setMobilePane] = useState<"nav" | "content">(() =>
-    sectionFromPath(window.location.pathname) ? "content" : "nav",
-  );
   // Always the editor, not where settings was opened from: the Help tours
   // walk the editor's own controls, which the reader and processor don't render.
   const leave = useCallback(() => {
@@ -133,15 +126,9 @@ const SettingsPageInner: React.FC = () => {
     async (key: NavKey) => {
       if (!(await confirmIfDirty())) return;
       switchSection(key);
-      setMobilePane("content");
     },
     [confirmIfDirty, switchSection],
   );
-
-  const handleMobileBack = useCallback(async () => {
-    if (!(await confirmIfDirty())) return;
-    setMobilePane("nav");
-  }, [confirmIfDirty]);
 
   // The rail sits beside the page, so its entries are exits too.
   const requestNavigation = useCallback(
@@ -169,18 +156,9 @@ const SettingsPageInner: React.FC = () => {
     headings,
   );
 
-  // On phones the headings are listed on the nav pane, so a heading tap has to
-  // reveal the content before the scroll can measure it.
   const jumpToHeading = useCallback(
-    (id: string) => {
-      if (!isMobile) {
-        focusHeading(id, { moveFocus: true });
-        return;
-      }
-      setMobilePane("content");
-      window.requestAnimationFrame(() => focusHeading(id, { moveFocus: true }));
-    },
-    [focusHeading, isMobile],
+    (id: string) => focusHeading(id, { moveFocus: true }),
+    [focusHeading],
   );
 
   const anchor = decodeURIComponent(location.hash.replace(/^#/, ""));
@@ -224,10 +202,7 @@ const SettingsPageInner: React.FC = () => {
       />
 
       <aside
-        className={`settings-page__nav modal-nav ${isMobile ? "mobile" : ""}`}
-        style={
-          isMobile && mobilePane !== "nav" ? { display: "none" } : undefined
-        }
+        className="settings-page__nav modal-nav"
         aria-label={t("settings.title", "Settings")}
       >
         <div className="settings-page__nav-head">
@@ -266,7 +241,7 @@ const SettingsPageInner: React.FC = () => {
                         onClick={() => {
                           if (!isDisabled) void handleNavigation(item.key);
                         }}
-                        className={`modal-nav-item ${isActive ? "active" : ""} ${isMobile ? "mobile" : ""}`}
+                        className={`modal-nav-item ${isActive ? "active" : ""}`}
 
                         aria-current={isActive ? "page" : undefined}
                         // Not `disabled`: it stays focusable, so the tooltip
@@ -291,7 +266,6 @@ const SettingsPageInner: React.FC = () => {
                             {item.badge}
                           </Badge>
                         )}
-                        <SettingsNavChevron show={isMobile} />
                       </button>
                     );
                     return isDisabled && item.disabledTooltip ? (
@@ -338,12 +312,7 @@ const SettingsPageInner: React.FC = () => {
         </div>
       </aside>
 
-      <div
-        className="settings-page__main modal-content"
-        style={
-          isMobile && mobilePane !== "content" ? { display: "none" } : undefined
-        }
-      >
+      <div className="settings-page__main modal-content">
         {!strip.enabled && (
           <div className="settings-page__search-bar">
             <SuperSearch
@@ -354,17 +323,6 @@ const SettingsPageInner: React.FC = () => {
           </div>
         )}
         <div className="modal-content-scroll" ref={setContentRef}>
-          {isMobile && (
-            <div className="settings-page__mobile-bar modal-header">
-              <SettingsMobileBackButton
-                show
-                onClick={() => void handleMobileBack()}
-              />
-              <span className="settings-page__mobile-bar-title">
-                {activeGroup}
-              </span>
-            </div>
-          )}
           <div className={`modal-body${fullBleed ? " is-full-bleed" : ""}`}>
             {activeItem && !fullBleed && (
               <header className="settings-page__header">

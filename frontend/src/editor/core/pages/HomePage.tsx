@@ -1,25 +1,34 @@
-import { startTransition, useCallback, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { Group } from "@mantine/core";
 import { useSidebarContext } from "@editor/contexts/SidebarContext";
 import { useDocumentMeta } from "@editor/hooks/useDocumentMeta";
-import { useIsMobile, useIsTouch } from "@editor/hooks/useIsMobile";
-import { LogoIcon } from "@editor/components/shared/LogoIcon";
-import { Wordmark } from "@editor/components/shared/Wordmark";
 import { useFileContext } from "@editor/contexts/file/fileHooks";
-import { useNavigationState, useNavigationActions, useNavigationGuard } from "@editor/contexts/NavigationContext";
+import {
+  useNavigationState,
+  useNavigationActions,
+  useNavigationGuard,
+} from "@editor/contexts/NavigationContext";
 import { isApplyingRestoredView } from "@editor/services/workbenchSession";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { openReaderSearch } from "@editor/utils/readerNavStore";
 import { isViewerJumpHeld } from "@editor/services/viewerJumpHold";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { Icon } from "@editor/ui/Icon";
 import RightSidebar from "@editor/components/tools/RightSidebar";
 import { ReaderSuperSearch } from "@editor/components/viewer/readerRail/ReaderSuperSearch";
 import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
-import { PersistentWorkbench, WorkbenchSlot } from "@editor/components/layout/PersistentWorkbench";
+import {
+  PersistentWorkbench,
+  WorkbenchSlot,
+} from "@editor/components/layout/PersistentWorkbench";
 import { usePersistentWorkbenchHost } from "@editor/components/layout/usePersistentWorkbenchHost";
 import FileSidebar from "@editor/components/shared/FileSidebar";
 import { ReaderLeftPanel } from "@editor/components/viewer/readerPanel/ReaderLeftPanel";
@@ -31,15 +40,15 @@ import { PolicyAutoRunController } from "@editor/components/policies/PolicyAutoR
 import { usePoliciesEnabled } from "@editor/components/policies/usePoliciesEnabled";
 import { QuickNavHostBridge } from "@editor/components/shared/quickNav/QuickNavHostBridge";
 import { usePreferences } from "@editor/contexts/PreferencesContext";
-import { consumeReaderModeFromPreference, consumeReaderModeRequest } from "@editor/utils/pendingReaderMode";
+import {
+  consumeReaderModeFromPreference,
+  consumeReaderModeRequest,
+} from "@editor/utils/pendingReaderMode";
 import { useProcessingFolderCreation } from "@editor/hooks/useProcessingFolderCreation";
 import { consumeProcessingFolderCreationRequest } from "@editor/utils/pendingProcessingFolderCreation";
 
-import { Button } from "@editor/ui/Button";
 import "@editor/components/layout/WorkspaceFrame.css";
-import "@editor/pages/HomePage.css";
-
-const SWIPE_HINT_SEEN_STORAGE_KEY = "stirling.mobileSwipeHintSeen";
+import "@editor/components/layout/sidePanels.css";
 
 /**
  * The wings' slide is `--wings-ms` (dimensions.css). Read from the document so one
@@ -52,21 +61,14 @@ const WINGS_HEADROOM_MS = 60;
 
 function wingsDurationMs(): number {
   if (typeof window === "undefined") return WINGS_FALLBACK_MS;
-  const token = window.getComputedStyle(document.documentElement).getPropertyValue("--wings-ms").trim();
+  const token = window
+    .getComputedStyle(document.documentElement)
+    .getPropertyValue("--wings-ms")
+    .trim();
   const parsed = Number.parseFloat(token);
   if (!Number.isFinite(parsed) || parsed <= 0) return WINGS_FALLBACK_MS;
   return token.endsWith("ms") ? parsed : parsed * 1000;
 }
-
-function readSwipeHintSeen(): boolean {
-  try {
-    return window.localStorage.getItem(SWIPE_HINT_SEEN_STORAGE_KEY) === "true";
-  } catch {
-    return true;
-  }
-}
-
-type MobileView = "tools" | "workbench";
 
 export default function HomePage() {
   const { t } = useTranslation();
@@ -82,7 +84,6 @@ export default function HomePage() {
     handleBackToTools,
     readerMode,
     setReaderMode,
-    setLeftPanelView,
     customWorkbenchViews,
   } = useToolWorkflow();
 
@@ -91,22 +92,16 @@ export default function HomePage() {
   // only one SuperSearch instance is ever live.
   const strip = useTitleBarStrip();
   const processingFolderCreation = useProcessingFolderCreation();
-  const isMobile = useIsMobile();
   const workbenchHost = usePersistentWorkbenchHost();
-  const isTouch = useIsTouch();
-  const sliderRef = useRef<HTMLDivElement | null>(null);
-  const [activeMobileView, setActiveMobileView] = useState<MobileView>("tools");
-  const isProgrammaticScroll = useRef(false);
   const location = useLocation();
   useEffect(() => {
-    if (processingFolderCreation.open && consumeProcessingFolderCreationRequest()) {
+    if (
+      processingFolderCreation.open &&
+      consumeProcessingFolderCreationRequest()
+    ) {
       processingFolderCreation.open();
     }
   }, [location.key, processingFolderCreation.open]);
-
-  const openSettings = useCallback(() => {
-    navigate("/settings");
-  }, [navigate]);
 
   const { activeFiles } = useFileContext();
   const navigationState = useNavigationState();
@@ -131,7 +126,8 @@ export default function HomePage() {
       const combo = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
       if (!combo || e.code !== "KeyF") return;
       // Same carve-out the search itself makes: a dialog owns the keyboard.
-      if ((e.target as HTMLElement | null)?.closest?.('[role="dialog"]')) return;
+      if ((e.target as HTMLElement | null)?.closest?.('[role="dialog"]'))
+        return;
       e.preventDefault();
       openReaderSearch();
     };
@@ -142,7 +138,13 @@ export default function HomePage() {
   const goToDefaultState = useCallback(() => {
     handleBackToTools();
     actions.setWorkbench(getDefaultWorkbench());
-  }, [handleBackToTools, actions, activeFiles.length, navigationState.workbench, navigate]);
+  }, [
+    handleBackToTools,
+    actions,
+    activeFiles.length,
+    navigationState.workbench,
+    navigate,
+  ]);
 
   const { preferences } = usePreferences();
   const goToStartupView = useCallback(() => {
@@ -154,7 +156,14 @@ export default function HomePage() {
         setReaderMode(true);
       }
     });
-  }, [goToDefaultState, preferences.defaultStartupView, location.pathname, navigate, setReaderMode, handleToolSelect]);
+  }, [
+    goToDefaultState,
+    preferences.defaultStartupView,
+    location.pathname,
+    navigate,
+    setReaderMode,
+    handleToolSelect,
+  ]);
 
   // Path moved, so the path is the cause. The ref starts null so mount counts too:
   // that is what makes a reload land back in reading, and what takes you out of it
@@ -168,7 +177,12 @@ export default function HomePage() {
     // The startup-view preference can open reading before this page mounts (the
     // desktop shell holds the page back until its auth check settles). Reading is
     // then the cause and the path follows it, rather than the path closing it.
-    if (isMount && readerMode && !onReadPath && consumeReaderModeFromPreference()) {
+    if (
+      isMount &&
+      readerMode &&
+      !onReadPath &&
+      consumeReaderModeFromPreference()
+    ) {
       navigate(READER_PATH, { replace: true });
       return;
     }
@@ -180,7 +194,9 @@ export default function HomePage() {
   // runs, so what is underneath is already in its reading position and nothing
   // reflows twice.
   const [wingsMounted, setWingsMounted] = useState(!readerMode);
-  const [wingsPhase, setWingsPhase] = useState<"leaving" | "returning" | null>(null);
+  const [wingsPhase, setWingsPhase] = useState<"leaving" | "returning" | null>(
+    null,
+  );
   const readingRef = useRef(readerMode);
   useEffect(() => {
     if (readingRef.current === readerMode) return;
@@ -224,11 +240,20 @@ export default function HomePage() {
     const prevCount = prevFileCountRef.current;
     const currentCount = activeFiles.length;
 
-    const action = getStartupNavigationAction(prevCount, currentCount, selectedToolKey, navigationState.workbench);
+    const action = getStartupNavigationAction(
+      prevCount,
+      currentCount,
+      selectedToolKey,
+      navigationState.workbench,
+    );
 
     // A session restore fills an empty workbench too, but it already knows which view the user
     // left - so it wins over this heuristic rather than being overwritten by it.
-    if (action && !isApplyingRestoredView() && !(action.replacesViewedFile && isViewerJumpHeld())) {
+    if (
+      action &&
+      !isApplyingRestoredView() &&
+      !(action.replacesViewedFile && isViewerJumpHeld())
+    ) {
       const showNewFile = () => {
         actions.setWorkbench(action.workbench);
         if (typeof action.activeFileIndex === "number") {
@@ -237,16 +262,16 @@ export default function HomePage() {
       };
       if (action.replacesViewedFile) {
         // Resolved now: a save made while the prompt is open reorders the workbench.
-        const newestId = typeof action.activeFileIndex === "number" ? activeFiles[action.activeFileIndex]?.fileId : undefined;
+        const newestId =
+          typeof action.activeFileIndex === "number"
+            ? activeFiles[action.activeFileIndex]?.fileId
+            : undefined;
         requestNavigation(() => {
           if (newestId) setActiveFileId(newestId);
           else showNewFile();
         });
       } else {
         showNewFile();
-      }
-      if (isMobile) {
-        setActiveMobileView("workbench");
       }
     }
 
@@ -259,184 +284,26 @@ export default function HomePage() {
     requestNavigation,
     selectedToolKey,
     navigationState.workbench,
-    isMobile,
   ]);
 
-  const hideToolPanel = customWorkbenchViews.find((v) => v.workbenchId === navigationState.workbench)?.hideToolPanel ?? false;
-
-  const brandAltText = t("home.mobile.brandAlt", "Stirling PDF logo");
-
-  const [showSwipeHint, setShowSwipeHint] = useState(() => !readSwipeHintSeen());
-  const dismissSwipeHint = useCallback(() => {
-    setShowSwipeHint((shown) => {
-      if (shown) {
-        try {
-          window.localStorage.setItem(SWIPE_HINT_SEEN_STORAGE_KEY, "true");
-        } catch {
-          // private mode / quota: silently no-op
-        }
-      }
-      return false;
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!isMobile || !isTouch || !showSwipeHint) return;
-    const timer = window.setTimeout(dismissSwipeHint, 8000);
-    return () => window.clearTimeout(timer);
-  }, [isMobile, isTouch, showSwipeHint, dismissSwipeHint]);
-
-  const handleSelectMobileView = useCallback(
-    (view: MobileView) => {
-      setActiveMobileView(view);
-      dismissSwipeHint();
-    },
-    [dismissSwipeHint],
-  );
-
-  useEffect(() => {
-    if (isMobile) {
-      const container = sliderRef.current;
-      if (container) {
-        isProgrammaticScroll.current = true;
-        const offset = activeMobileView === "tools" ? 0 : container.offsetWidth;
-        container.scrollTo({ left: offset, behavior: "smooth" });
-
-        setTimeout(() => {
-          isProgrammaticScroll.current = false;
-        }, 500);
-      }
-      return;
-    }
-
-    setActiveMobileView("tools");
-    const container = sliderRef.current;
-    if (container) {
-      container.scrollTo({ left: 0, behavior: "auto" });
-    }
-  }, [activeMobileView, isMobile]);
-
-  useEffect(() => {
-    if (!isMobile) return;
-
-    const container = sliderRef.current;
-    if (!container) return;
-
-    let animationFrame = 0;
-
-    const handleScroll = () => {
-      if (isProgrammaticScroll.current) {
-        return;
-      }
-
-      if (animationFrame) {
-        cancelAnimationFrame(animationFrame);
-      }
-
-      animationFrame = window.requestAnimationFrame(() => {
-        const { scrollLeft, offsetWidth } = container;
-        const threshold = offsetWidth / 2;
-        const nextView: MobileView = scrollLeft >= threshold ? "workbench" : "tools";
-        setActiveMobileView((current) => {
-          if (current !== nextView) dismissSwipeHint();
-          return current === nextView ? current : nextView;
-        });
-      });
-    };
-
-    container.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => {
-      container.removeEventListener("scroll", handleScroll);
-      if (animationFrame) {
-        cancelAnimationFrame(animationFrame);
-      }
-    };
-  }, [isMobile, dismissSwipeHint]);
-
-  // Full-screen tools own the mobile viewport, so opening one selects the
-  // workbench slide. The text editor is included because it manages its own
-  // state instead of going through the startup-navigation heuristic.
-  useEffect(() => {
-    if (isMobile && (readerMode || selectedToolKey === "multiTool" || selectedToolKey === "pdfTextEditor")) {
-      setActiveMobileView("workbench");
-    }
-  }, [isMobile, readerMode, selectedToolKey]);
-
-  // Automatically switch to workbench slide when a custom workbench (e.g. signing) is active on mobile.
-  // hideToolPanel is true for all custom workbenches that take over the full screen.
-  useEffect(() => {
-    if (isMobile && hideToolPanel) {
-      setActiveMobileView("workbench");
-    }
-  }, [isMobile, hideToolPanel]);
-
-  // When navigating back to tools view in mobile with a workbench-only tool, show tool picker
-  useEffect(() => {
-    if (isMobile && activeMobileView === "tools" && selectedTool) {
-      if (selectedTool.workbench && !selectedTool.component) {
-        setLeftPanelView("toolPicker");
-      }
-    }
-  }, [isMobile, activeMobileView, selectedTool, setLeftPanelView]);
+  const hideToolPanel =
+    customWorkbenchViews.find(
+      (v) => v.workbenchId === navigationState.workbench,
+    )?.hideToolPanel ?? false;
 
   const appName = "PDF Viewer";
-  const defaultDescription = t("app.description", "A free, private PDF editor you can run on any infrastructure.");
-  const metaTitle = selectedTool ? `${selectedTool.name} - ${appName}` : appName;
+  const defaultDescription = t(
+    "app.description",
+    "A free, private PDF editor you can run on any infrastructure.",
+  );
+  const metaTitle = selectedTool
+    ? `${selectedTool.name} - ${appName}`
+    : appName;
   const metaDescription = selectedTool?.description || defaultDescription;
   useDocumentMeta({
     title: metaTitle,
     description: metaDescription,
   });
-
-  const mobileNavigation = (
-    <div className="mobile-bottom-bar">
-      <Button
-        variant="tertiary"
-        className="mobile-bottom-button"
-        aria-label={t("signMenu.title", "Sign")}
-        onClick={() => {
-          handleToolSelect("sign");
-          setActiveMobileView("tools");
-        }}
-      >
-        <Icon name="sign" size="1.5rem" />
-        <span className="mobile-bottom-button-label">{t("signMenu.title", "Sign")}</span>
-      </Button>
-      <Button
-        variant="tertiary"
-        className="mobile-bottom-button"
-        aria-label={t("quickAccess.allTools", "Tools")}
-        onClick={() => {
-          handleBackToTools();
-          if (isMobile) {
-            setActiveMobileView("tools");
-          }
-        }}
-      >
-        <Icon name="layout-grid" size={"1.5rem"} />
-        <span className="mobile-bottom-button-label">{t("quickAccess.allTools", "Tools")}</span>
-      </Button>
-      <Button
-        variant="tertiary"
-        className="mobile-bottom-button"
-        aria-label={t("home.mobile.openFiles", "Open files")}
-        onClick={() => navigate("/files")}
-      >
-        <Icon name="folder" size="1.5rem" />
-        <span className="mobile-bottom-button-label">{t("quickAccess.files", "Files")}</span>
-      </Button>
-      <Button
-        variant="tertiary"
-        className="mobile-bottom-button"
-        aria-label={t("quickAccess.config", "Config")}
-        onClick={openSettings}
-      >
-        <Icon name="settings" size="1.5rem" />
-        <span className="mobile-bottom-button-label">{t("quickAccess.config", "Config")}</span>
-      </Button>
-    </div>
-  );
 
   return (
     <div className="h-screen overflow-hidden">
@@ -451,87 +318,31 @@ export default function HomePage() {
         onSelectTool={handleToolSelect}
         activeTool={selectedToolKey}
       />
-      {isMobile ? (
-        <div className="mobile-layout">
-          <div className="mobile-toggle">
-            <div className="mobile-brand">
-              <LogoIcon className="mobile-brand-icon" />
-              <Wordmark alt={brandAltText} className="mobile-brand-text" />
-            </div>
-            <div
-              className="mobile-toggle-buttons"
-              role="tablist"
-              aria-label={t("home.mobile.viewSwitcher", "Switch workspace view")}
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeMobileView === "tools"}
-                className={`mobile-toggle-button ${activeMobileView === "tools" ? "active" : ""}`}
-                onClick={() => handleSelectMobileView("tools")}
-              >
-                {t("home.mobile.tools", "Tools")}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeMobileView === "workbench"}
-                className={`mobile-toggle-button ${activeMobileView === "workbench" ? "active" : ""}`}
-                onClick={() => handleSelectMobileView("workbench")}
-              >
-                {t("home.mobile.workspace", "Workspace")}
-              </button>
-            </div>
-          </div>
-          <div className="mobile-slider-wrap">
-            <div ref={sliderRef} className="mobile-slider">
-              <div className="mobile-slide" aria-label={t("home.mobile.toolsSlide", "Tool selection panel")}>
-                <div className="mobile-slide-content">
-                  <RightSidebar />
-                </div>
-              </div>
-              <div className="mobile-slide" aria-label={t("home.mobile.workbenchSlide", "Workspace panel")}>
-                <div className="mobile-slide-content">
-                  <WorkbenchSlot host={workbenchHost} className="flex-1 min-h-0 flex" style={{ minWidth: 0 }} />
-                </div>
-              </div>
-            </div>
-            {isTouch && showSwipeHint && (
-              <span className="mobile-swipe-hint" aria-hidden="true">
-                {t("home.mobile.swipeHint", "Swipe left or right to switch views")}
-              </span>
-            )}
-          </div>
-          {mobileNavigation}
-        </div>
-      ) : (
-        <Group
-          align={isMobile ? "stretch" : "flex-start"}
-          gap={0}
-          wrap="nowrap"
-          h="100%"
-          className="flex-nowrap flex"
-          bg="var(--c-bg)"
-          data-wings={wingsPhase ?? undefined}
-          style={{ flexDirection: isMobile ? "column" : "row" }}
-        >
-          {/* Always there, reading or editing: recent files, the open file's folder and
+      <Group
+        align="flex-start"
+        gap={0}
+        wrap="nowrap"
+        h="100%"
+        className="flex-nowrap flex home-row"
+        bg="var(--c-bg)"
+        data-wings={wingsPhase ?? undefined}
+        style={{ flexDirection: "row" }}
+      >
+        {/* Always there, reading or editing: recent files, the open file's folder and
                 the bookmark/comment/attachment tabs. FileSidebar sits inside it as the
                 recent list (it owns opening and dropping files). */}
-          {
-            <ReaderLeftPanel
-              recent={<FileSidebar ref={quickAccessRef} compact maxFiles={10} />}
-            />
-          }
-          <WorkbenchSlot host={workbenchHost} style={{ display: "contents" }} />
-          {isMobile && mobileNavigation}
-          {/* The reader's rail takes the slot the tool panel holds otherwise: the
+        {
+          <ReaderLeftPanel
+            recent={<FileSidebar ref={quickAccessRef} compact maxFiles={10} />}
+          />
+        }
+        <WorkbenchSlot host={workbenchHost} style={{ display: "contents" }} />
+        {/* The reader's rail takes the slot the tool panel holds otherwise: the
                 panel's controls are the editor's, and reading wants the viewer's.
                 Both render together only while the panel is on its way out. */}
-          {wingsMounted && !hideToolPanel && <RightSidebar />}
-          {readerMode && !strip.enabled && <ReaderSuperSearch />}
-        </Group>
-      )}
+        {wingsMounted && !hideToolPanel && <RightSidebar />}
+        {readerMode && !strip.enabled && <ReaderSuperSearch />}
+      </Group>
       <PersistentWorkbench host={workbenchHost} />
     </div>
   );

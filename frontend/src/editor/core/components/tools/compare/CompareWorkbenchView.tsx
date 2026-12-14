@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Loader, Stack } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import {
   mapChangesForDropdown,
   getFileFromSelection,
@@ -49,7 +48,6 @@ interface CompareTextWorkbenchViewProps {
 
 const CompareTextWorkbenchView = ({ data }: CompareTextWorkbenchViewProps) => {
   const { t } = useTranslation();
-  const prefersStacked = useIsMobile();
   const { selectors } = useFileContext();
 
   const rawResult = data?.result ?? null;
@@ -124,7 +122,6 @@ const CompareTextWorkbenchView = ({ data }: CompareTextWorkbenchViewProps) => {
   } = useComparePanZoom({
     basePages,
     comparisonPages,
-    prefersStacked,
   });
 
   const {

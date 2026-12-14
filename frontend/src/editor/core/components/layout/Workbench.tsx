@@ -9,8 +9,6 @@ import {
   useNavigationActions,
 } from "@editor/contexts/NavigationContext";
 import { isBaseWorkbench } from "@editor/types/workbench";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
-import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
 import styles from "@editor/components/layout/Workbench.module.css";
 
 import WorkbenchBar from "@editor/components/shared/WorkbenchBar";
@@ -68,25 +66,14 @@ export default function Workbench() {
   const isFileDragOver =
     useIsWorkbenchFileDragOver() && acceptsFileDrops && !splitOpen;
 
-  // A page tool brings its own header, and a small screen has no height to
-  // spare for the viewer's as well.
-  const isMobile = useIsMobile();
-  const pageToolActive = useViewerPageTool() != null;
-  const pageToolOwnsTop =
-    isMobile && pageToolActive && currentView === "viewer";
-
   // The WorkbenchBar carries file-scoped actions, so it only shows once a file
   // is open or a custom view supplies content; otherwise the search floats.
   const activeCustomView = customWorkbenchViews.find(
     (v) => v.workbenchId === currentView,
   );
-  const topControlsAvailable =
-    !activeCustomView?.hideTopControls &&
-    !pageToolOwnsTop;
+  const topControlsAvailable = !activeCustomView?.hideTopControls;
   const hasWorkbenchContent =
-    hasFiles ||
-    fileIds.length > 0 ||
-    !isBaseWorkbench(currentView);
+    hasFiles || fileIds.length > 0 || !isBaseWorkbench(currentView);
   // Reading hides the bar; the rail's Reader entry is the way back. A takeover hides
   // the switcher and search too: both navigate away from a flow that must finish.
   const showWorkbenchBar =

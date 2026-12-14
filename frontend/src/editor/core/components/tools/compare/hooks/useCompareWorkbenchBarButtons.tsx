@@ -3,7 +3,6 @@ import type React from "react";
 import { useTranslation } from "react-i18next";
 import { alert } from "@editor/components/toast";
 import type { WorkbenchBarButtonWithAction } from "@editor/hooks/useWorkbenchBarButtons";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 
 import { Icon } from "@editor/ui/Icon";
 type Pane = "base" | "comparison";
@@ -50,7 +49,6 @@ export const useCompareWorkbenchBarButtons = ({
   comparisonScrollRef,
 }: UseCompareWorkbenchBarButtonsOptions): WorkbenchBarButtonWithAction[] => {
   const { t, i18n } = useTranslation();
-  const isMobile = useIsMobile();
 
   return useMemo<WorkbenchBarButtonWithAction[]>(
     () => [
@@ -153,22 +151,20 @@ export const useCompareWorkbenchBarButtons = ({
           if (next) {
             captureScrollLinkDelta();
           } else {
-            if (!isMobile) {
-              alert({
-                alertType: "neutral",
-                title: t(
-                  "compare.toasts.unlinkedTitle",
-                  "Independent scroll enabled",
-                ),
-                body: t(
-                  "compare.toasts.unlinkedBody",
-                  "Tip: Arrow Up/Down scroll both panes when unlinked is off.",
-                ),
-                durationMs: 5000,
-                location: "bottom-center",
-                expandable: false,
-              });
-            }
+            alert({
+              alertType: "neutral",
+              title: t(
+                "compare.toasts.unlinkedTitle",
+                "Independent scroll enabled",
+              ),
+              body: t(
+                "compare.toasts.unlinkedBody",
+                "Tip: Arrow Up/Down scroll both panes when unlinked is off.",
+              ),
+              durationMs: 5000,
+              location: "bottom-center",
+              expandable: false,
+            });
           }
           setIsScrollLinked(next);
         },
@@ -193,7 +189,6 @@ export const useCompareWorkbenchBarButtons = ({
       zoomLimits,
       t,
       i18n.language,
-      isMobile,
     ],
   );
 };

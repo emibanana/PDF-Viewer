@@ -109,21 +109,6 @@ test.describe("PDF text editor - top bar", () => {
     ).toBe(0);
   });
 
-  test("a phone-width layout also gets find and help in the panel", async ({
-    page,
-  }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width: 480, height: 900 });
-    await openEditor(page);
-
-    await expect(page.getByTestId("pdf-editor-panel-actions")).toBeVisible({
-      timeout: 15_000,
-    });
-    await expect(page.getByTestId("pdf-editor-save")).toBeVisible();
-    await expect(page.getByTestId("pdf-editor-open-find-panel")).toBeVisible();
-    await expect(page.getByTestId("pdf-editor-help-panel")).toBeVisible();
-  });
-
   test("a narrow bar folds insert, find and help into one menu", async ({
     page,
   }) => {

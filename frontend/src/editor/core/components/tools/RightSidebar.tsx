@@ -1,11 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Transition, useDirection } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
 import { useTranslation } from "react-i18next";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { useNavigationActions } from "@editor/contexts/NavigationContext";
 import { useSidebarContext } from "@editor/contexts/SidebarContext";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import ToolPanel from "@editor/components/tools/ToolPanel";
 import { usePoliciesEnabled } from "@editor/components/policies/usePoliciesEnabled";
 import { EditorPipelinesPanel } from "@editor/components/policies/EditorPipelinesPanel";
@@ -32,7 +31,6 @@ export default function RightSidebar() {
   const { t } = useTranslation();
   const { sidebarRefs } = useSidebarContext();
   const { toolPanelRef, quickAccessRef } = sidebarRefs;
-  const isMobile = useIsMobile();
   const policiesEnabled = usePoliciesEnabled();
 
   const {
@@ -107,30 +105,54 @@ export default function RightSidebar() {
 
   const expandedWidth = useToolPanelWidth();
 
+  const [retracted, setRetracted] = useState(false);
+  // Picking a tool shows its panel again.
+  useEffect(() => setRetracted(false), [selectedToolKey]);
+  const collapsed = retracted && !fullscreenExpanded;
+  const retractLabel = collapsed
+    ? t("readerPanel.expand", "Show panel")
+    : t("readerPanel.retract", "Hide panel");
+
   return (
     <div
       ref={toolPanelRef}
       data-sidebar="tool-panel"
       data-tour={fullscreenExpanded ? undefined : "tool-panel"}
-      className={`tool-panel flex flex-col ${fullscreenExpanded ? "tool-panel--fullscreen-active" : "overflow-hidden"} ${isMobile || fullscreenExpanded ? "border-l border-[var(--c-border-subtle)]" : "tool-panel--floating"} transition-all duration-300 ease-out ${isMobile ? "h-full border-r-0" : fullscreenExpanded ? "h-screen" : ""} ${fullscreenExpanded ? "tool-panel--fullscreen" : ""}`}
+      className={`tool-panel flex flex-col ${fullscreenExpanded ? "tool-panel--fullscreen-active" : "overflow-hidden"} ${fullscreenExpanded ? "border-l border-[var(--c-border-subtle)]" : "tool-panel--floating"} transition-all duration-300 ease-out ${fullscreenExpanded ? "h-screen" : ""} ${fullscreenExpanded ? "tool-panel--fullscreen" : ""} ${collapsed ? "tool-panel--collapsed" : ""}`}
       style={{
-        width: isMobile ? "100%" : expandedWidth,
+        width: collapsed ? undefined : expandedWidth,
         padding: "0",
       }}
     >
+      {!fullscreenExpanded && (
+        <div className="tool-panel__retract">
+          <ActionIcon
+            variant="tertiary"
+            accent="neutral"
+            size="sm"
+            onClick={() => setRetracted(!retracted)}
+            aria-label={retractLabel}
+            title={retractLabel}
+          >
+            <Icon
+              name={collapsed ? "chevron-left" : "chevron-right"}
+              size="1.1rem"
+            />
+          </ActionIcon>
+        </div>
+      )}
       {!fullscreenExpanded && (
         <div
           style={{
             opacity: 1,
             transition: "opacity 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
-            height: "100%",
+            flex: 1,
+            minHeight: 0,
             // Fills the panel rather than matching its width, so content reflows as the
             // panel animates between sizes instead of snapping to the target first.
             width: "100%",
-            maxWidth: isMobile ? "44rem" : undefined,
-            marginInline: isMobile ? "auto" : undefined,
-            flexShrink: 0,
-            display: "flex",
+            // Hidden, not unmounted: the open tool keeps its state.
+            display: collapsed ? "none" : "flex",
             flexDirection: "column",
             position: "relative",
           }}
@@ -168,9 +190,6 @@ export default function RightSidebar() {
                     onShowAllTools={handleShowAllTools}
                     onToolSelect={handlePickerSelect}
                     compact={false}
-                    /* Mobile keeps the workbench bar - and with it the super search -
-                     on the other slide, so the list needs its own filter. */
-                    showSearch={isMobile}
                   />
                 </div>
               )}

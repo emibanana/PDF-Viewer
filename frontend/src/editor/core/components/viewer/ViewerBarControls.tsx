@@ -4,7 +4,6 @@ import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { Tooltip, type TooltipProps } from "@editor/components/shared/Tooltip";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { useTranslation } from "react-i18next";
 import "@editor/components/viewer/ViewerBarControls.css";
 
@@ -55,8 +54,7 @@ export const BarButton = forwardRef<HTMLButtonElement, BarButtonProps>(
     },
     ref,
   ) {
-    const isMobile = useIsMobile();
-    const compact = isMobile || iconOnly;
+    const compact = iconOnly;
     // A narrow row hides the words in CSS; only then does the tooltip name it.
     const labelRef = useRef<HTMLSpanElement>(null);
     const [labelHidden, setLabelHidden] = useState(false);

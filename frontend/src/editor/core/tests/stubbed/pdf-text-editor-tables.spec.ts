@@ -13,59 +13,49 @@ import path from "path";
 const STORE = `(window).__editor_store`;
 
 test.describe("PDF text editor - tables", () => {
-  for (const layout of [
-    { name: "compact toolbar", width: 1100, height: 900, mobile: false },
-    { name: "phone action bar", width: 390, height: 844, mobile: true },
-  ]) {
-    test(`inserts a table from the ${layout.name}`, async ({ page }) => {
-      test.setTimeout(120_000);
-      await page.setViewportSize({
-        width: layout.width,
-        height: layout.height,
-      });
-      await openInTextEditor(
-        page,
-        path.join(import.meta.dirname, "../test-fixtures/paragraph-sample.pdf"),
-        // At a fixed zoom the page outgrows this window and its corner, where
-        // the table goes, slides under the file list; the viewer's fit keeps
-        // it in view.
-        { zoomPercent: null },
-      );
-      await page.waitForFunction(() => {
-        const state = (
-          window as unknown as { __editor_store: EditorStore }
-        ).__editor_store.getState();
-        return state.firstPageRendered && !state.loading;
-      });
-      if (!layout.mobile) {
-        await expect(page.getByTestId("pdf-editor-toolbar")).toHaveAttribute(
-          "data-compact",
-          "true",
-        );
-        await page.getByTestId("pdf-editor-overflow-menu").click();
-      }
-      await page.getByTestId("pdf-editor-add-table").click();
-      await page.waitForFunction(
-        () =>
-          (
-            window as unknown as { __editor_store: EditorStore }
-          ).__editor_store.getState().mode === "addTable",
-      );
-      const box = await page.getByTestId("pdf-editor-page-0").boundingBox();
-      if (!box) throw new Error("Rendered page not found");
-      await page.mouse.click(box.x + 20, box.y + 20);
-      await expect
-        .poll(() =>
-          page.evaluate(
-            () =>
-              (
-                window as unknown as { __editor_store: EditorStore }
-              ).__editor_store.getState().pages[0].tables?.length ?? 0,
-          ),
-        )
-        .toBe(1);
+  test("inserts a table from the compact toolbar", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await openInTextEditor(
+      page,
+      path.join(import.meta.dirname, "../test-fixtures/paragraph-sample.pdf"),
+      // At a fixed zoom the page outgrows this window and its corner, where
+      // the table goes, slides under the file list; the viewer's fit keeps
+      // it in view.
+      { zoomPercent: null },
+    );
+    await page.waitForFunction(() => {
+      const state = (
+        window as unknown as { __editor_store: EditorStore }
+      ).__editor_store.getState();
+      return state.firstPageRendered && !state.loading;
     });
-  }
+    await expect(page.getByTestId("pdf-editor-toolbar")).toHaveAttribute(
+      "data-compact",
+      "true",
+    );
+    await page.getByTestId("pdf-editor-overflow-menu").click();
+    await page.getByTestId("pdf-editor-add-table").click();
+    await page.waitForFunction(
+      () =>
+        (
+          window as unknown as { __editor_store: EditorStore }
+        ).__editor_store.getState().mode === "addTable",
+    );
+    const box = await page.getByTestId("pdf-editor-page-0").boundingBox();
+    if (!box) throw new Error("Rendered page not found");
+    await page.mouse.click(box.x + 20, box.y + 20);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (
+              window as unknown as { __editor_store: EditorStore }
+            ).__editor_store.getState().pages[0].tables?.length ?? 0,
+        ),
+      )
+      .toBe(1);
+  });
 
   test("insert, grow, fill, and undo a table", async ({ page }) => {
     test.setTimeout(180_000);

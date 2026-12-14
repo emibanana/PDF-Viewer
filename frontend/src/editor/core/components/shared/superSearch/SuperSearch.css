@@ -57,10 +57,8 @@
   letter-spacing: 0.06em;
 }
 
-/* Only where the shortcut is pressable and the pill has room for it. Below the
-   mobile breakpoint the chip used to sit over the input - it has no padding of
-   its own - so the placeholder ran underneath it instead of ellipsising. */
-@media (min-width: 64.0625rem) and (not (pointer: coarse)) {
+/* Only where the shortcut is pressable. */
+@media not (pointer: coarse) {
   .super-search-kbd {
     display: inline-block;
   }

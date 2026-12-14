@@ -85,7 +85,6 @@ export const computePageLayoutMetrics = (args: {
   page: PagePreview;
   peerPage?: PagePreview | null;
   layout: "side-by-side" | "stacked";
-  isMobileViewport: boolean;
   scrollRefWidth: number | null;
   viewportWidth: number;
   zoom: number;
@@ -95,7 +94,6 @@ export const computePageLayoutMetrics = (args: {
     page,
     peerPage,
     layout,
-    isMobileViewport,
     scrollRefWidth,
     viewportWidth,
     zoom,
@@ -110,10 +108,7 @@ export const computePageLayoutMetrics = (args: {
   const isPortrait = rotationNorm === 0 || rotationNorm === 180;
   const isStackedPortrait = layout === "stacked" && isPortrait;
 
-  const containerW = scrollRefWidth ?? viewportWidth;
-  const stackedWidth = isMobileViewport
-    ? Math.max(320, Math.round(containerW))
-    : Math.max(320, Math.round(viewportWidth * 0.5));
+  const stackedWidth = Math.max(320, Math.round(viewportWidth * 0.5));
   const stackedHeight = Math.round(stackedWidth * 1.4142);
 
   const baseWidth = isStackedPortrait

@@ -14,7 +14,7 @@ const SAMPLE_PDF = path.join(
 test("a narrow page bar folds its tools into a menu and stays on one row", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1250, height: 900 });
+  await page.setViewportSize({ width: 700, height: 900 });
   await page.goto("/");
   await page
     .locator('[data-testid="file-input"]')
@@ -23,6 +23,9 @@ test("a narrow page bar folds its tools into a menu and stays on one row", async
   await expect(page.getByText(/\/\s*1/).first()).toBeVisible({
     timeout: 30_000,
   });
+
+  // The open panel would cover the bar at this width.
+  await page.getByRole("button", { name: "Hide panel" }).click();
 
   const toolbar = page.locator(".pdf-viewer-toolbar");
   const oneRow = async () => ((await toolbar.boundingBox())?.height ?? 0) < 60;

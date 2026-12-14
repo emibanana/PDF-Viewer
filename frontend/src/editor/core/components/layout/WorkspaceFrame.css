@@ -6,11 +6,3 @@
   flex-shrink: 0;
   background-color: var(--c-bg);
 }
-
-/* On mobile the sidebar is a fixed drawer, so the frame stops laying out. */
-@media (max-width: 48rem) {
-  .workspace-frame {
-    display: block;
-    height: auto;
-  }
-}

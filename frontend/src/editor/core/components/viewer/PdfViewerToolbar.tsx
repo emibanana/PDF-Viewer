@@ -6,7 +6,6 @@ import { useWorkbenchBar } from "@editor/contexts/WorkbenchBarContext";
 import { useReaderMode } from "@editor/contexts/ToolWorkflowContext";
 import { ReaderSaveButtons } from "@editor/components/viewer/ReaderSaveButtons";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
-import { useIsPhone } from "@editor/hooks/useIsMobile";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import "@editor/components/viewer/PdfViewerToolbar.css";
@@ -114,10 +113,6 @@ export function PdfViewerToolbar({
   onPageChange,
 }: PdfViewerToolbarProps) {
   const { t } = useTranslation();
-  const isPhone = useIsPhone();
-  // Phone keeps big hit targets; on desktop the bar sits at the rails' scale.
-  const buttonMinWidth = isPhone ? "3rem" : undefined;
-  const buttonSize = isPhone ? "lg" : "sm";
   const {
     getScrollState,
     getZoomState,
@@ -282,28 +277,24 @@ export function PdfViewerToolbar({
       }}
     >
       {/* First Page Button */}
-      {!isPhone && (
-        <ActionIcon
-          variant="tertiary"
-          size={buttonSize}
-          className="pdf-viewer-toolbar-wide-only"
-          onClick={handleFirstPage}
-          disabled={scrollState.currentPage === 1}
-          style={{ minWidth: buttonMinWidth }}
-          title={t("viewer.firstPage", "First Page")}
-          aria-label={t("viewer.firstPage", "First Page")}
-        >
-          <Icon name="chevron-first" size={18} />
-        </ActionIcon>
-      )}
+      <ActionIcon
+        variant="tertiary"
+        size="sm"
+        className="pdf-viewer-toolbar-wide-only"
+        onClick={handleFirstPage}
+        disabled={scrollState.currentPage === 1}
+        title={t("viewer.firstPage", "First Page")}
+        aria-label={t("viewer.firstPage", "First Page")}
+      >
+        <Icon name="chevron-first" size={18} />
+      </ActionIcon>
 
       {/* Previous Page Button */}
       <ActionIcon
         variant="tertiary"
-        size={buttonSize}
+        size="sm"
         onClick={handlePreviousPage}
         disabled={scrollState.currentPage === 1}
-        style={{ minWidth: buttonMinWidth }}
         title={t("viewer.previousPage", "Previous Page")}
         aria-label={t("viewer.previousPage", "Previous Page")}
       >
@@ -354,10 +345,9 @@ export function PdfViewerToolbar({
       {/* Next Page Button */}
       <ActionIcon
         variant="tertiary"
-        size={buttonSize}
+        size="sm"
         onClick={handleNextPage}
         disabled={scrollState.currentPage === scrollState.totalPages}
-        style={{ minWidth: buttonMinWidth }}
         title={t("viewer.nextPage", "Next Page")}
         aria-label={t("viewer.nextPage", "Next Page")}
       >
@@ -365,42 +355,35 @@ export function PdfViewerToolbar({
       </ActionIcon>
 
       {/* Last Page Button */}
-      {!isPhone && (
-        <ActionIcon
-          variant="tertiary"
-          size={buttonSize}
-          className="pdf-viewer-toolbar-wide-only"
-          onClick={handleLastPage}
-          disabled={scrollState.currentPage === scrollState.totalPages}
-          style={{ minWidth: buttonMinWidth }}
-          title={t("viewer.lastPage", "Last Page")}
-          aria-label={t("viewer.lastPage", "Last Page")}
-        >
-          <Icon name="chevron-last" size={18} />
-        </ActionIcon>
-      )}
+      <ActionIcon
+        variant="tertiary"
+        size="sm"
+        className="pdf-viewer-toolbar-wide-only"
+        onClick={handleLastPage}
+        disabled={scrollState.currentPage === scrollState.totalPages}
+        title={t("viewer.lastPage", "Last Page")}
+        aria-label={t("viewer.lastPage", "Last Page")}
+      >
+        <Icon name="chevron-last" size={18} />
+      </ActionIcon>
 
       {/* Hairline between the groups, as the rails divide theirs. */}
-      {!isPhone && (
-        <div className={`pdf-viewer-toolbar__divider ${rotateClass}`} />
-      )}
+      <div className={`pdf-viewer-toolbar__divider ${rotateClass}`} />
 
-      {!isPhone &&
-        rotations.map(([icon, label, rotate]) => (
-          <Tooltip key={icon} content={label} position="top" arrow>
-            <ActionIcon
-              variant="tertiary"
-              size={buttonSize}
-              className={rotateClass}
-              onClick={() => rotate()}
-              disabled={rotateDisabled}
-              style={{ minWidth: buttonMinWidth }}
-              aria-label={label}
-            >
-              <Icon name={icon} size={18} />
-            </ActionIcon>
-          </Tooltip>
-        ))}
+      {rotations.map(([icon, label, rotate]) => (
+        <Tooltip key={icon} content={label} position="top" arrow>
+          <ActionIcon
+            variant="tertiary"
+            size="sm"
+            className={rotateClass}
+            onClick={() => rotate()}
+            disabled={rotateDisabled}
+            aria-label={label}
+          >
+            <Icon name={icon} size={18} />
+          </ActionIcon>
+        </Tooltip>
+      ))}
 
       {pageBarButtons.length > 0 && (
         <>
@@ -420,7 +403,7 @@ export function PdfViewerToolbar({
                       <Menu.Target>
                         <ActionIcon
                           variant={activeFoldedTool ? "primary" : "tertiary"}
-                          size={buttonSize}
+                          size="sm"
                           aria-label={toolsLabel}
                           data-testid="viewer-page-tools-menu"
                         >
@@ -487,127 +470,49 @@ export function PdfViewerToolbar({
         </>
       )}
 
-      {readerMode && !isPhone && (
+      {readerMode && (
         <>
           <div className="pdf-viewer-toolbar__divider" />
-          <ReaderSaveButtons size={buttonSize} disabled={allButtonsDisabled} />
+          <ReaderSaveButtons size="sm" disabled={allButtonsDisabled} />
         </>
       )}
 
-      {/* Desktop zoom controls */}
-      {!isPhone && (
-        <Group gap={4} align="center" wrap="nowrap" style={{ flexShrink: 0 }}>
-          <div className="pdf-viewer-toolbar__divider" />
-          <ActionIcon
-            variant="tertiary"
-            size={buttonSize}
-            onClick={handleZoomOut}
-            aria-label={t("viewer.zoomOut", "Zoom out")}
-          >
-            <Icon name="zoom-out" size={18} />
-          </ActionIcon>
-          <ZoomPercentInput
-            percent={displayZoomPercent}
-            onCommit={(percent) => zoomActions.setZoomLevel?.(percent / 100)}
-            label={t("viewer.zoomLevel", "Zoom level")}
-          />
-          <ActionIcon
-            variant="tertiary"
-            size={buttonSize}
-            onClick={handleZoomIn}
-            aria-label={t("viewer.zoomIn", "Zoom in")}
-          >
-            <Icon name="zoom-in" size={18} />
-          </ActionIcon>
-          <Tooltip content={resetZoomLabel} position="top" arrow>
-            <ActionIcon
-              variant="tertiary"
-              size={buttonSize}
-              onClick={handleResetZoom}
-              aria-label={resetZoomLabel}
-              data-testid="viewer-reset-zoom"
-            >
-              <Icon name={resetZoomIcon} size={18} />
-            </ActionIcon>
-          </Tooltip>
-        </Group>
-      )}
-
-      {isPhone && (
-        <Menu
-          shadow="md"
-          width={240}
-          position="top-end"
-          closeOnItemClick={false}
+      {/* Zoom controls */}
+      <Group gap={4} align="center" wrap="nowrap" style={{ flexShrink: 0 }}>
+        <div className="pdf-viewer-toolbar__divider" />
+        <ActionIcon
+          variant="tertiary"
+          size="sm"
+          onClick={handleZoomOut}
+          aria-label={t("viewer.zoomOut", "Zoom out")}
         >
-          <Menu.Target>
-            <ActionIcon
-              variant="secondary"
-              size="lg"
-              aria-label={t("viewer.moreOptions", "More")}
-              style={{ marginLeft: 4 }}
-            >
-              <Icon name="ellipsis-vertical" size={18} />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Label>
-              {t("viewer.pageNavigation", "Page navigation")}
-            </Menu.Label>
-            <Menu.Item
-              leftSection={<Icon name="chevron-first" size={18} />}
-              disabled={scrollState.currentPage === 1}
-              onClick={handleFirstPage}
-            >
-              {t("viewer.firstPage", "First page")}
-            </Menu.Item>
-            <Menu.Item
-              leftSection={<Icon name="chevron-last" size={18} />}
-              disabled={scrollState.currentPage === scrollState.totalPages}
-              onClick={handleLastPage}
-            >
-              {t("viewer.lastPage", "Last page")}
-            </Menu.Item>
-
-            <Menu.Divider />
-            <Menu.Label>{t("viewer.zoom", "Zoom")}</Menu.Label>
-            <Menu.Item
-              leftSection={<Icon name="zoom-out" size={18} />}
-              onClick={handleZoomOut}
-            >
-              {t("viewer.zoomOut", "Zoom out")}
-            </Menu.Item>
-            <Menu.Item
-              leftSection={<Icon name="zoom-in" size={18} />}
-              onClick={handleZoomIn}
-            >
-              {t("viewer.zoomIn", "Zoom in")} ({displayZoomPercent}%)
-            </Menu.Item>
-            <Menu.Item
-              leftSection={<Icon name={resetZoomIcon} size={18} />}
-              onClick={handleResetZoom}
-            >
-              {resetZoomLabel}
-            </Menu.Item>
-            <Menu.Divider />
-            <Menu.Label>{t("viewer.rotate", "Rotate")}</Menu.Label>
-            <Menu.Item
-              leftSection={<Icon name="rotate-ccw" size={18} />}
-              disabled={rotateDisabled}
-              onClick={() => rotationActions.rotateBackward()}
-            >
-              {rotateLeftLabel}
-            </Menu.Item>
-            <Menu.Item
-              leftSection={<Icon name="rotate-cw" size={18} />}
-              disabled={rotateDisabled}
-              onClick={() => rotationActions.rotateForward()}
-            >
-              {rotateRightLabel}
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-      )}
+          <Icon name="zoom-out" size={18} />
+        </ActionIcon>
+        <ZoomPercentInput
+          percent={displayZoomPercent}
+          onCommit={(percent) => zoomActions.setZoomLevel?.(percent / 100)}
+          label={t("viewer.zoomLevel", "Zoom level")}
+        />
+        <ActionIcon
+          variant="tertiary"
+          size="sm"
+          onClick={handleZoomIn}
+          aria-label={t("viewer.zoomIn", "Zoom in")}
+        >
+          <Icon name="zoom-in" size={18} />
+        </ActionIcon>
+        <Tooltip content={resetZoomLabel} position="top" arrow>
+          <ActionIcon
+            variant="tertiary"
+            size="sm"
+            onClick={handleResetZoom}
+            aria-label={resetZoomLabel}
+            data-testid="viewer-reset-zoom"
+          >
+            <Icon name={resetZoomIcon} size={18} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
     </Paper>
   );
 }

@@ -2,21 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { FrontendThirdPartyLicensesSection } from "@editor/components/shared/config/configSections/ThirdPartyLicensesSection";
-import {
-  dedupeDependencies,
-  resolveLicenseDisplay,
-} from "@editor/components/shared/config/configSections/licenseDisplay";
-import frontendLicenses from "../../../../../../assets/3rdPartyLicenses.json"; // oxlint-disable-line no-restricted-imports -- row expectations must follow the generated asset
-
-const expectedRows = dedupeDependencies(
-  (frontendLicenses as { dependencies?: [] }).dependencies ?? [],
-);
-
-const viewport = vi.hoisted(() => ({ phone: false }));
-
-vi.mock("@editor/hooks/useIsMobile", () => ({
-  useIsPhone: () => viewport.phone,
-}));
 
 // jsdom reports no scroll geometry, so the real virtualizer renders nothing.
 // Returning every item keeps the layout branch under test fully mounted.
@@ -55,17 +40,8 @@ function renderSection() {
   );
 }
 
-function requireFirstRow() {
-  const row = expectedRows[0];
-  if (!row) {
-    throw new Error("3rdPartyLicenses.json has no rows");
-  }
-  return row;
-}
-
 describe("third-party licenses layout", () => {
   it("renders the three-column table on wide viewports", () => {
-    viewport.phone = false;
     const { container } = renderSection();
 
     expect(screen.getByRole("table")).toBeTruthy();
@@ -77,27 +53,7 @@ describe("third-party licenses layout", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("drops the table for a card list on phones", () => {
-    viewport.phone = true;
-    const { container } = renderSection();
-
-    expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.getByPlaceholderText("Search dependencies")).toBeTruthy();
-    const cards = container.querySelectorAll("div[data-index]");
-    // Expected rows follow the generated asset, so a dependency change cannot
-    // fail this test without any code change.
-    expect(cards.length).toBe(expectedRows.length);
-    // Each card carries the module, its version and the resolved license label.
-    const first = requireFirstRow();
-    expect(cards[0].textContent).toContain(first.moduleName);
-    expect(cards[0].textContent).toContain(first.moduleVersion);
-    expect(cards[0].textContent).toContain(
-      resolveLicenseDisplay(first.moduleLicense, first.moduleName).short,
-    );
-  });
-
   it("clears the search from the field when nothing matches", () => {
-    viewport.phone = false;
     renderSection();
 
     const search = screen.getByPlaceholderText(
@@ -119,7 +75,6 @@ describe("third-party licenses layout", () => {
   });
 
   it("widens and wraps the version column instead of clipping it", () => {
-    viewport.phone = false;
     const { container } = renderSection();
 
     const versionHeader = screen.getByRole("columnheader", { name: "Version" });

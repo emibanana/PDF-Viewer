@@ -32,13 +32,11 @@ import {
 } from "@editor/types/workbenchBar";
 import WorkbenchBarDesktopActions from "@editor/components/shared/workbenchBar/WorkbenchBarDesktopActions";
 import WorkbenchBarMobileActions from "@editor/components/shared/workbenchBar/WorkbenchBarMobileActions";
-import WorkbenchBarToolbarHandle from "@editor/components/shared/workbenchBar/WorkbenchBarToolbarHandle";
 import OverflowToolbar, {
   type OverflowItem,
 } from "@editor/components/shared/workbenchBar/OverflowToolbar";
 import { renderWithTooltip } from "@editor/components/shared/workbenchBar/workbenchBarTooltip";
 import { WorkbenchBarActionsProps } from "@editor/components/shared/workbenchBar/types";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import "@editor/components/shared/WorkbenchBar.css";
 import { useWorkbenchSave } from "@editor/hooks/useWorkbenchSave";
 import { useNavigationState } from "@editor/contexts/NavigationContext";
@@ -69,9 +67,7 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   const disableForFullscreen =
     toolPanelMode === "fullscreen" && leftPanelView === "toolPicker";
   const viewerContext = React.useContext(ViewerContext);
-  const isMobile = useIsMobile();
   // Below this width the rail, and the bell it carries, is hidden.
-  const [mobileToolsExpanded, setMobileToolsExpanded] = useState(false);
   const [compactGlobals, setCompactGlobals] = useState(false);
 
   const { actions: fileActions } = useFileActions();
@@ -100,8 +96,8 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
       : undefined;
   const totalItems = activeFiles.length;
   // The tool icons share the top row with the search and the file actions. A
-  // title-bar strip or a narrow window keeps the separate tool row.
-  const singleRow = !isMobile && !strip.enabled;
+  // title-bar strip keeps the separate tool row.
+  const singleRow = !strip.enabled;
 
   // Registered into the bar's own row rather than the tool row below it. Already
   // sorted by order when registered.
@@ -184,7 +180,7 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   const actionsDisabled =
     totalItems === 0 || allButtonsDisabled || disableForFullscreen;
 
-  // Shared by the mobile overflow menu and the desktop icon cluster so the two
+  // Shared by the narrow-bar overflow menu and the desktop icon cluster so the two
   // stay in step; each renders the same actions in its own shape.
   const globalActionProps: WorkbenchBarActionsProps = {
     currentView,
@@ -203,11 +199,6 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
     onSaveAs: () => void workbenchSave.saveCopy(),
     onClose: handleClose,
   };
-
-  const toggleMobileTools = useCallback(
-    () => setMobileToolsExpanded((v) => !v),
-    [],
-  );
 
   const renderButton = useCallback(
     (btn: WorkbenchBarButtonConfig) => {
@@ -343,18 +334,12 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
     );
   };
 
-  // The edge groups and the centred lanes. A desktop row holds them in one
-  // element its layout can rearrange; a phone's row scrolls them as one strip.
   const lanes = (
     <>
-      {!isMobile && (
-        <div className="workbench-bar-row-start">
-          {rowStartButtons.map(renderRowButton)}
-        </div>
-      )}
+      <div className="workbench-bar-row-start">
+        {rowStartButtons.map(renderRowButton)}
+      </div>
       <div className="workbench-bar-center-scroll">
-        {/* A phone's row scrolls, so its edge controls scroll with it. */}
-        {isMobile && rowStartButtons.map(renderRowButton)}
         {sectionsWithButtons.map(
           ({ section, buttons: sectionButtons }, idx) => (
             <React.Fragment key={section}>
@@ -363,9 +348,8 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
             </React.Fragment>
           ),
         )}
-        {isMobile && rowEndButtons.map(renderRowButton)}
       </div>
-      {!isMobile && !singleRow && (
+      {!singleRow && (
         <div className="workbench-bar-row-end">
           {rowEndButtons.map(renderRowButton)}
         </div>
@@ -399,15 +383,8 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
   ) : sectionsWithButtons.length > 0 ||
     rowStartButtons.length > 0 ||
     rowEndButtons.length > 0 ? (
-    <div
-      className={`workbench-bar-center${isMobile && mobileToolsExpanded ? " workbench-bar-center--expanded" : ""}`}
-    >
-      {isMobile ? lanes : <div className="workbench-bar-lanes">{lanes}</div>}
-      <WorkbenchBarToolbarHandle
-        isMobile={isMobile}
-        expanded={mobileToolsExpanded}
-        onToggleExpanded={toggleMobileTools}
-      />
+    <div className="workbench-bar-center">
+      <div className="workbench-bar-lanes">{lanes}</div>
     </div>
   ) : null;
 
@@ -427,7 +404,7 @@ export default function WorkbenchBar({ currentView }: WorkbenchBarProps) {
       {barRowButtons.length > 0 && (
         <div className="workbench-bar-divider workbench-bar-globals-sep" />
       )}
-      {isMobile || compactGlobals ? (
+      {compactGlobals ? (
         <WorkbenchBarMobileActions {...globalActionProps} />
       ) : (
         <WorkbenchBarDesktopActions

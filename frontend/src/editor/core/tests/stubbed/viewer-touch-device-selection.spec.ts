@@ -224,10 +224,11 @@ test("pan button state is not left stale after switching files", async ({
 
 test.describe("touch-primary device", () => {
   test.use({
-    viewport: { width: 394, height: 915 },
+    // A touch laptop: both panels docked.
+    viewport: { width: 1280, height: 900 },
     isMobile: true,
     hasTouch: true,
-    deviceScaleFactor: 3,
+    deviceScaleFactor: 2,
   });
 
   test.skip(

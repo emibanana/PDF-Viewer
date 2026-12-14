@@ -29,10 +29,3 @@
   /* No inline padding: the bar is one target wide and would squeeze the buttons. */
   padding: var(--quicknav-surface-pad) 0;
 }
-
-/* Below this width the sidebar is an off-canvas drawer, and the rail is just noise. */
-@media (max-width: 48rem) {
-  .quick-nav-rail-container {
-    display: none;
-  }
-}

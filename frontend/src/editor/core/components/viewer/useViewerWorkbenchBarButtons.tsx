@@ -9,7 +9,6 @@ import {
   WorkbenchBarButtonWithAction,
 } from "@editor/hooks/useWorkbenchBarButtons";
 import { Icon, type IconName } from "@editor/ui/Icon";
-import { useIsPhone } from "@editor/hooks/useIsMobile";
 import { BarButton } from "@editor/components/viewer/ViewerBarControls";
 import { ViewerDocumentMenu } from "@editor/components/viewer/ViewerDocumentMenu";
 import { ViewerPageViewMenu } from "@editor/components/viewer/ViewerPageViewMenu";
@@ -36,7 +35,6 @@ export function useViewerWorkbenchBarButtons() {
   const { isLayerSidebarVisible, hasLayers, registerImmediatePanUpdate } =
     viewer;
   const [isPanning, setIsPanning] = useState<boolean>(false);
-  const isPhone = useIsPhone();
   const { sidebarRefs } = useSidebarContext();
   const { position: tooltipPosition } = useWorkbenchBarTooltipSide(
     sidebarRefs,
@@ -129,14 +127,13 @@ export function useViewerWorkbenchBarButtons() {
     // Pan, measure and read aloud work through the document in view, so they
     // sit in the page bar below it. The side panels and how the pages are
     // shown get a menu each, and the modes that work on the pages are named.
-    // A phone's page bar has no room, so there they join the tool row.
     // Search is not here: the rail's Search tab is its one home.
-    const pageSection = isPhone ? ("top" as const) : ("page-bar" as const);
-    const pageTooltip = isPhone ? tooltipPosition : ("top" as const);
-    const pageButtonSize = isPhone ? undefined : ("sm" as const);
+    const pageSection = "page-bar" as const;
+    const pageTooltip = "top" as const;
+    const pageButtonSize = "sm" as const;
     // A narrow page bar folds these into a menu, which acts through the
     // registered action and shows the registered icon.
-    const foldsIntoMenu = pageSection === "page-bar";
+    const foldsIntoMenu = true;
     const togglePan = () =>
       leaveTextEditThen(() => {
         viewer.panActions.togglePan();
@@ -388,7 +385,6 @@ export function useViewerWorkbenchBarButtons() {
     panLabel,
     applyRedactionsLabel,
     layersLabel,
-    isPhone,
     pageViewLabel,
     printLabel,
     canPrint,

@@ -13,7 +13,6 @@ import { Button } from "@editor/ui/Button";
 import { Chip } from "@editor/ui/Chip";
 import { TextInput } from "@editor/components/shared/TextInput";
 import { isMacLike } from "@editor/utils/hotkeys";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import {
   useSuperSearch,
   SuperSearchResult,
@@ -398,7 +397,6 @@ export default function SuperSearch({
     }
   };
 
-  const isMobile = useIsMobile();
   const shortcutHint = useMemo(() => (isMacLike() ? "⌘K" : "Ctrl+K"), []);
 
   const toggleScope = useCallback(
@@ -654,11 +652,7 @@ export default function SuperSearch({
           className={privateContentClassName}
           value={query}
           onChange={setQuery}
-          placeholder={
-            isMobile
-              ? t("superSearch.placeholderShort", "Search")
-              : t("superSearch.placeholder", "Search Stirling")
-          }
+          placeholder={t("superSearch.placeholder", "Search Stirling")}
           icon={<Icon name="search" size="1.1rem" />}
           autoComplete="off"
           role="combobox"

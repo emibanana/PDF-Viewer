@@ -12,7 +12,6 @@ import {
   computePageLayoutMetrics,
 } from "@editor/components/tools/compare/compare";
 import CompareNavigationDropdown from "@editor/components/tools/compare/CompareNavigationDropdown";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { truncateCenter } from "@editor/utils/textUtils";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
@@ -48,7 +47,6 @@ const CompareDocumentPane = ({
   altLabel,
   onVisiblePageChange,
 }: CompareDocumentPaneProps) => {
-  const isMobileViewport = useIsMobile();
   const pairedPageMap = useMemo(() => {
     const map = new Map<number, PagePreview>();
     pairedPages.forEach((item) => {
@@ -214,7 +212,6 @@ const CompareDocumentPane = ({
               page,
               peerPage: peerPage ?? null,
               layout,
-              isMobileViewport,
               scrollRefWidth: scrollRef.current?.clientWidth ?? null,
               viewportWidth,
               zoom,

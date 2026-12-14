@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from "react";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { usePreferences } from "@editor/contexts/PreferencesContext";
 import { useWorkbenchBar } from "@editor/contexts/WorkbenchBarContext";
 import FullscreenToolSurface from "@editor/components/tools/FullscreenToolSurface";
@@ -10,11 +9,9 @@ import type { ToolPanelGeometry } from "@editor/hooks/tools/useToolPanelGeometry
 /** Derives whether the fullscreen tool picker is currently expanded. */
 export function useIsFullscreenExpanded(): boolean {
   const { toolPanelMode, leftPanelView, readerMode } = useToolWorkflow();
-  const isMobile = useIsMobile();
   return (
     toolPanelMode === "fullscreen" &&
     leftPanelView === "toolPicker" &&
-    !isMobile &&
     !readerMode
   );
 }
@@ -42,14 +39,12 @@ export function FullscreenToolPanel({ geometry }: FullscreenToolPanelProps) {
     selectedToolKey,
     handleToolSelect,
   } = useToolWorkflow();
-  const isMobile = useIsMobile();
   const { setAllButtonsDisabled } = useWorkbenchBar();
   const { preferences, updatePreference } = usePreferences();
 
   const fullscreenExpanded =
     toolPanelMode === "fullscreen" &&
     leftPanelView === "toolPicker" &&
-    !isMobile &&
     !readerMode;
 
   useEffect(() => {

@@ -63,10 +63,6 @@ const prefs = vi.hoisted(() => ({
 vi.mock("@editor/contexts/PreferencesContext", () => ({
   usePreferences: () => prefs,
 }));
-vi.mock("@editor/hooks/useIsMobile", () => ({
-  useIsMobile: () => false,
-}));
-
 // jsdom lays nothing out, so the menu would read its zero-size button as
 // scrolled away and hide itself once positioning settles.
 const KEEP_MENU_SHOWN = {

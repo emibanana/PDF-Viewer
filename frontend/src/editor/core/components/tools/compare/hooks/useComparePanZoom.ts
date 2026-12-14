@@ -30,7 +30,6 @@ const DEFAULT_ROW_GAP = 8;
 export const useComparePanZoom = ({
   basePages,
   comparisonPages,
-  prefersStacked,
 }: UseComparePanZoomOptions): UseComparePanZoomReturn => {
   const baseScrollRef = useRef<HTMLDivElement>(null);
   const comparisonScrollRef = useRef<HTMLDivElement>(null);
@@ -84,7 +83,7 @@ export const useComparePanZoom = ({
   const [rowGapPx, setRowGapPx] = useState(DEFAULT_ROW_GAP);
 
   const [layout, setLayoutState] = useState<"side-by-side" | "stacked">(
-    prefersStacked ? "stacked" : "side-by-side",
+    "side-by-side",
   );
   const setLayout = useCallback((next: "side-by-side" | "stacked") => {
     setLayoutState(next);
@@ -94,12 +93,6 @@ export const useComparePanZoom = ({
       prev === "side-by-side" ? "stacked" : "side-by-side",
     );
   }, []);
-
-  useEffect(() => {
-    setLayoutState((prev) =>
-      prefersStacked ? "stacked" : prev === "stacked" ? "side-by-side" : prev,
-    );
-  }, [prefersStacked]);
 
   const getPagesForPane = useCallback(
     (pane: Pane) => (pane === "base" ? basePages : comparisonPages),

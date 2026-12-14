@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PdfViewerToolbar } from "@editor/components/viewer/PdfViewerToolbar";
 
-const device = vi.hoisted(() => ({ isPhone: false }));
 const prefs = vi.hoisted(() => ({ defaultViewerZoom: "fitWidth" as string }));
 const pageTool = vi.hoisted(() => ({ open: false }));
 
@@ -91,10 +90,6 @@ vi.mock("@editor/contexts/WorkbenchBarContext", () => ({
 vi.mock("@editor/contexts/PreferencesContext", () => ({
   usePreferences: () => ({ preferences: prefs, updatePreference: vi.fn() }),
 }));
-vi.mock("@editor/hooks/useIsMobile", () => ({
-  useIsPhone: () => device.isPhone,
-}));
-
 const renderToolbar = () =>
   render(
     <MantineProvider>
@@ -104,7 +99,6 @@ const renderToolbar = () =>
 
 describe("PdfViewerToolbar rotate controls", () => {
   beforeEach(() => {
-    device.isPhone = false;
     pageTool.open = false;
     vi.clearAllMocks();
   });
@@ -139,7 +133,6 @@ describe("PdfViewerToolbar rotate controls", () => {
 
 describe("PdfViewerToolbar registered controls", () => {
   beforeEach(() => {
-    device.isPhone = false;
     bar.buttons = [];
     bar.actions = {};
   });
@@ -216,7 +209,6 @@ describe("PdfViewerToolbar registered controls", () => {
 
 describe("PdfViewerToolbar zoom controls", () => {
   beforeEach(() => {
-    device.isPhone = false;
     prefs.defaultViewerZoom = "fitWidth";
     viewer.zoom.percent = 100;
     viewer.scroll.currentPage = 1;

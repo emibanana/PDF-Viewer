@@ -5,7 +5,10 @@ import { Icon } from "@editor/ui/Icon";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useAllFiles, useFileActions } from "@editor/contexts/FileContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
-import { useNavigationActions, useNavigationGuard } from "@editor/contexts/NavigationContext";
+import {
+  useNavigationActions,
+  useNavigationGuard,
+} from "@editor/contexts/NavigationContext";
 import { useSidebarDock } from "@editor/contexts/SidebarContext";
 import { useFileHandler } from "@editor/hooks/useFileHandler";
 import { pendingFilePathMappings } from "@editor/services/pendingFilePathMappings";
@@ -22,7 +25,8 @@ interface SiblingPdf {
   path: string;
 }
 
-const samePath = (a?: string | null, b?: string | null) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+const samePath = (a?: string | null, b?: string | null) =>
+  !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
 /**
  * The reader's left panel: recent files above a divider, the other PDFs in the
@@ -43,7 +47,9 @@ export function ReaderLeftPanel({ recent }: { recent: ReactNode }) {
   const viewer = useViewer();
   const { activeFileId, setActiveFileId } = viewer;
 
-  const activeStub = fileStubs.find((stub) => (stub.id as string) === activeFileId);
+  const activeStub = fileStubs.find(
+    (stub) => (stub.id as string) === activeFileId,
+  );
   const activePath = activeStub?.localFilePath ?? null;
 
   const [nearby, setNearby] = useState<SiblingPdf[]>([]);
@@ -115,11 +121,14 @@ export function ReaderLeftPanel({ recent }: { recent: ReactNode }) {
   // The layers toggle in the viewer bar docks here too, whichever tab is showing.
   const showMeasure = open && tab === "measure";
   const showSearch = open && tab === "search";
-  const showDock = !showMeasure && !showSearch && (tab !== "files" || isLayerSidebarVisible);
+  const showDock =
+    !showMeasure && !showSearch && (tab !== "files" || isLayerSidebarVisible);
 
   const openPathNow = useCallback(
     async (path: string) => {
-      const existing = fileStubs.find((stub) => samePath(stub.localFilePath, path));
+      const existing = fileStubs.find((stub) =>
+        samePath(stub.localFilePath, path),
+      );
       if (existing) {
         setActiveFileId(existing.id);
         navActions.setWorkbench("viewer");
@@ -132,7 +141,10 @@ export function ReaderLeftPanel({ recent }: { recent: ReactNode }) {
         const key = createQuickKey(file);
         for (const stirlingFile of added) {
           if (stirlingFile.quickKey === key) {
-            actions.updateStirlingFileStub(stirlingFile.fileId, { localFilePath: path, isDirty: false });
+            actions.updateStirlingFileStub(stirlingFile.fileId, {
+              localFilePath: path,
+              isDirty: false,
+            });
             setActiveFileId(stirlingFile.fileId);
           }
         }
@@ -174,56 +186,89 @@ export function ReaderLeftPanel({ recent }: { recent: ReactNode }) {
   };
 
   return (
-    <aside className="reader-panel" data-testid="reader-left-panel" hidden={!open} {...dropHandlers}>
-      <div className="reader-panel__header">
-        <span className="reader-panel__title">{titles[tab]}</span>
-        <ActionIcon
-          variant="tertiary"
-          accent="neutral"
-          size="sm"
-          onClick={() => setReaderNavOpen(false)}
-          aria-label={t("readerPanel.retract", "Hide panel")}
-          title={t("readerPanel.retract", "Hide panel")}
-        >
-          <Icon name="chevron-left" size="1.1rem" />
-        </ActionIcon>
-      </div>
+    <>
+      {!open && (
+        <div className="side-panel-strip side-panel-strip--start">
+          <ActionIcon
+            variant="tertiary"
+            accent="neutral"
+            size="sm"
+            onClick={() => setReaderNavOpen(true)}
+            aria-label={t("readerPanel.expand", "Show panel")}
+            title={t("readerPanel.expand", "Show panel")}
+          >
+            <Icon name="chevron-right" size="1.1rem" />
+          </ActionIcon>
+        </div>
+      )}
+      <aside
+        className="reader-panel"
+        data-testid="reader-left-panel"
+        hidden={!open}
+        {...dropHandlers}
+      >
+        <div className="reader-panel__header">
+          <span className="reader-panel__title">{titles[tab]}</span>
+          <ActionIcon
+            variant="tertiary"
+            accent="neutral"
+            size="sm"
+            onClick={() => setReaderNavOpen(false)}
+            aria-label={t("readerPanel.retract", "Hide panel")}
+            title={t("readerPanel.retract", "Hide panel")}
+          >
+            <Icon name="chevron-left" size="1.1rem" />
+          </ActionIcon>
+        </div>
 
-      {/* Bookmarks, comments and attachments portal their sidebar in here. */}
-      <div ref={dock?.setElement} className="reader-panel__dock" data-empty={!showDock || undefined} />
+        {/* Bookmarks, comments and attachments portal their sidebar in here. */}
+        <div
+          ref={dock?.setElement}
+          className="reader-panel__dock"
+          data-empty={!showDock || undefined}
+        />
 
-      {/* The file cards stay mounted while another tab shows: they own opening and
+        {/* The file cards stay mounted while another tab shows: they own opening and
           dropping files. */}
-      {showMeasure && (
-        <div className="reader-panel__measure">
-          <MeasurePanel />
-        </div>
-      )}
+        {showMeasure && (
+          <div className="reader-panel__measure">
+            <MeasurePanel />
+          </div>
+        )}
 
-      {showSearch && (
-        <div className="reader-panel__search">
-          <SearchPanel />
-        </div>
-      )}
+        {showSearch && (
+          <div className="reader-panel__search">
+            <SearchPanel />
+          </div>
+        )}
 
-      <div className="reader-panel__files" hidden={showDock || showMeasure || showSearch}>
-        <section className="reader-panel__recent">
-          <div className="reader-panel__recent-list">{recent}</div>
-        </section>
-        <hr className="reader-panel__separator" />
-        <section className="reader-panel__section reader-panel__nearby">
-          <h3 className="reader-panel__heading">{t("readerPanel.nearby", "In this folder")}</h3>
-          {nearby.length === 0 ? (
-            <p className="reader-panel__empty">
-              {activePath
-                ? t("readerPanel.noNearby", "No other PDFs in this folder.")
-                : t("readerPanel.noFolder", "Open a file from disk to see its folder.")}
-            </p>
-          ) : (
-            nearby.map(renderRow)
-          )}
-        </section>
-      </div>
-    </aside>
+        <div
+          className="reader-panel__files"
+          hidden={showDock || showMeasure || showSearch}
+        >
+          <section className="reader-panel__recent">
+            <div className="reader-panel__recent-list">{recent}</div>
+          </section>
+          <hr className="reader-panel__separator" />
+          <section className="reader-panel__section reader-panel__nearby">
+            <h3 className="reader-panel__heading">
+              {t("readerPanel.nearby", "In this folder")}
+            </h3>
+            {nearby.length === 0 ? (
+              <p className="reader-panel__empty">
+                {activePath
+                  ? t("readerPanel.noNearby", "No other PDFs in this folder.")
+                  : t(
+                      "readerPanel.noFolder",
+                      "Open a file from disk to see its folder.",
+                    )}
+              </p>
+            ) : (
+              nearby.map(renderRow)
+            )}
+          </section>
+        </div>
+      </aside>
+    </>
   );
 }

@@ -10,9 +10,6 @@ import type {
 import type { SelectionState } from "@editor/tools/pdfTextEditor/types";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { EditorTopBar } from "@editor/tools/pdfTextEditor/components/EditorTopBar";
-import { MobileEditorTopBar } from "@editor/tools/pdfTextEditor/components/MobileEditorTopBar";
-import { MobileActionBar } from "@editor/tools/pdfTextEditor/components/MobileActionBar";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { FindBar } from "@editor/tools/pdfTextEditor/components/FindBar";
 import { MarqueeSelector } from "@editor/tools/pdfTextEditor/components/MarqueeSelector";
 import { QuickTagCard } from "@editor/tools/pdfTextEditor/components/review/QuickTagCard";
@@ -35,7 +32,6 @@ export function ViewerEditToolbar() {
   const selection = useEditorSelection(store);
   // Deferred so the typed letter is drawn before the bars, which a burst of typing outdates.
   const bars = useDeferredPanelView(state, selection);
-  const isMobile = useIsMobile();
   const reviewing = useReviewing();
 
   // A review only tags: an armed insert or an open find-and-replace would edit.
@@ -68,7 +64,6 @@ export function ViewerEditToolbar() {
           store={store}
           state={bars.state}
           selection={bars.selection}
-          mobile={isMobile}
           editing={!reviewing}
         />
         {state.findOpen && state.hasDocument && !reviewing && (
@@ -135,18 +130,9 @@ const TopBar = memo(function TopBar({
   store,
   state,
   selection,
-  mobile,
   editing,
-}: BarProps & { mobile: boolean; editing: boolean }) {
+}: BarProps & { editing: boolean }) {
   const controller = useToolbarController(store, state, selection);
-  if (mobile)
-    return (
-      <MobileEditorTopBar
-        controller={controller}
-        hasDocument={state.hasDocument}
-        dirty={state.dirty}
-      />
-    );
   return (
     <EditorTopBar
       controller={controller}
@@ -161,35 +147,6 @@ const TopBar = memo(function TopBar({
       onShowHelp={() => store.setHelpOpen(true)}
       editing={editing}
       trail={editing ? undefined : <EditorTrailControls state={state} />}
-    />
-  );
-});
-
-/** The editing actions a small screen shows below the pages. */
-export function ViewerEditActionBar() {
-  const { store, state } = useEditorStoreView();
-  const selection = useEditorSelection(store);
-  const bars = useDeferredPanelView(state, selection);
-  const reviewing = useReviewing();
-  if (!state.hasDocument || reviewing) return null;
-  return (
-    <ActionBar store={store} state={bars.state} selection={bars.selection} />
-  );
-}
-
-const ActionBar = memo(function ActionBar({
-  store,
-  state,
-  selection,
-}: BarProps) {
-  const controller = useToolbarController(store, state, selection);
-  return (
-    <MobileActionBar
-      store={store}
-      controller={controller}
-      addTextArmed={state.mode === "addText"}
-      addTableArmed={state.mode === "addTable"}
-      findOpen={state.findOpen}
     />
   );
 });

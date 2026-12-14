@@ -27,7 +27,6 @@ import {
   clearEditorSession,
   setEditorSession,
 } from "@editor/tools/pdfTextEditor/store/EditorSession";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import {
   useDocumentLoader,
   ensureAllPagesRead,
@@ -62,13 +61,9 @@ import {
 } from "@editor/tools/pdfTextEditor/store/reviewMode";
 import { reviewLanguage } from "@editor/tools/pdfTextEditor/store/reviewLanguage";
 import { REVIEW_COLUMN_REM } from "@editor/tools/pdfTextEditor/components/review/QuickTagCard";
-import { MobileEditorSheets } from "@editor/tools/pdfTextEditor/components/MobileEditorSheets";
 import { EditorFileInputs } from "@editor/tools/pdfTextEditor/components/EditorFileInputs";
 import { ViewerEditLayer } from "@editor/tools/pdfTextEditor/components/ViewerEditLayer";
-import {
-  ViewerEditActionBar,
-  ViewerEditToolbar,
-} from "@editor/tools/pdfTextEditor/components/ViewerEditToolbar";
+import { ViewerEditToolbar } from "@editor/tools/pdfTextEditor/components/ViewerEditToolbar";
 import { useRegisterViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
 import {
   centredImageRect,
@@ -101,7 +96,6 @@ type SaveTarget = "workbench" | "disk" | "download";
 
 export default function PdfTextEditor(_props: BaseToolProps) {
   const { t } = useTranslation();
-  const isMobile = useIsMobile();
   const { store, state } = useEditorStore();
   const load = useDocumentLoader(store);
   const { activeFileId, setActiveFileId, scrollActions } = useViewer();
@@ -400,17 +394,12 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         fileId: sourceFileId,
         PageLayer: ViewerEditLayer,
         Toolbar: ViewerEditToolbar,
-        // Small screens trade the viewer's page bar for the editing actions,
-        // once there is a document to act on.
-        BottomBar:
-          isMobile && state.hasDocument ? ViewerEditActionBar : undefined,
         onDiscard: discardEdits,
         onSave: saveBeforeLeaving,
-        rightInsetRem: reviewing && !isMobile ? REVIEW_COLUMN_REM : undefined,
+        rightInsetRem: reviewing ? REVIEW_COLUMN_REM : undefined,
         hidesFormNotice: reviewing,
       }),
       [
-        isMobile,
         reviewing,
         state.hasDocument,
         sourceFileId,
@@ -720,10 +709,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     (show: boolean) => store.setShowRulers(show),
     [store],
   );
-  const onOpenFind = useCallback(() => {
-    if (store.toggleFindOpen()) pinWorkbench();
-  }, [store, pinWorkbench]);
-  const onShowHelp = useCallback(() => store.setHelpOpen(true), [store]);
 
   // Deferred so the typed letter is drawn before the panel, which a burst of typing outdates.
   const panel = useDeferredPanelView(state, selection);
@@ -833,32 +818,9 @@ export default function PdfTextEditor(_props: BaseToolProps) {
           cancelSwitch();
         }}
       />
-      {isMobile ? (
-        <>
-          <MobileEditorSheets {...sidebarProps} />
-          <Text
-            size="sm"
-            c="dimmed"
-            p="md"
-            data-testid="pdf-editor-mobile-hint"
-          >
-            {t(
-              "pdfTextEditor.mobile.panelHint",
-              "Editing happens in the Workspace view. Tap text on the page to change it.",
-            )}
-          </Text>
-        </>
-      ) : (
-        selectedTool === "pdfTextEditor" && <EditorSidebar {...sidebarProps} />
-      )}
+      {selectedTool === "pdfTextEditor" && <EditorSidebar {...sidebarProps} />}
       {state.hasDocument && (
-        <EditorPanelActions
-          compact={isMobile}
-          onSave={handleSave}
-          onDownload={handleDownload}
-          onOpenFind={onOpenFind}
-          onShowHelp={onShowHelp}
-        />
+        <EditorPanelActions onSave={handleSave} onDownload={handleDownload} />
       )}
     </Stack>
   );

@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Anchor,
-  Box,
   Group,
   Modal,
   Paper,
@@ -15,7 +14,6 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
-import { useIsPhone } from "@editor/hooks/useIsMobile";
 import frontendLicenses from "../../../../../../assets/3rdPartyLicenses.json"; // oxlint-disable-line no-restricted-imports -- asset lives outside @editor alias root
 import {
   dedupeDependencies,
@@ -50,7 +48,6 @@ interface LicensesSectionBodyProps {
 
 function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
   const { t } = useTranslation();
-  const isPhone = useIsPhone();
   const sortedDependencies = useMemo(
     () => dedupeDependencies(dependencies),
     [dependencies],
@@ -93,7 +90,7 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
 
   return (
     <Stack gap="lg">
-      <Paper withBorder p={isPhone ? "sm" : "md"} radius="md">
+      <Paper withBorder p="md" radius="md">
         <Stack gap="md">
           <Group justify="space-between" align="center">
             <div>
@@ -148,29 +145,67 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
             ref={scrollRef}
             style={{
               // An empty result hugs its message; a populated list keeps the
-              // fixed scroll height. A phone card is taller than a table row,
-              // so the phone list uses a viewport-relative height instead.
-              height: isEmpty ? "auto" : isPhone ? "min(560px, 62vh)" : 480,
+              // fixed scroll height.
+              height: isEmpty ? "auto" : 480,
               overflowY: "auto",
               overflowX: "auto",
             }}
           >
-            {isPhone ? (
-              <div>
+            <Table
+              highlightOnHover
+              withRowBorders
+              verticalSpacing="sm"
+              horizontalSpacing="md"
+              stickyHeader
+              // Collapsed borders disable thead stickiness, so the header
+              // scrolls away; separate with zero spacing renders identically.
+              // Fixed layout pins column widths to the header cells, so
+              // filtering and virtualization cannot shift them around.
+              style={{
+                borderCollapse: "separate",
+                borderSpacing: 0,
+                tableLayout: "fixed",
+              }}
+            >
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th style={{ width: "38%" }}>
+                    {t("settings.licenses.module", "Module")}
+                  </Table.Th>
+                  <Table.Th style={{ width: "20%" }}>
+                    {t("settings.licenses.version", "Version")}
+                  </Table.Th>
+                  <Table.Th style={{ width: "42%" }}>
+                    {t("settings.licenses.license", "License")}
+                  </Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {filteredDependencies.length === 0 ? (
-                  <Text ta="center" c="dimmed" py="xl">
-                    {emptyLabel}
-                  </Text>
+                  <Table.Tr>
+                    <Table.Td colSpan={3}>
+                      <Text ta="center" c="dimmed" py="xl">
+                        {emptyLabel}
+                      </Text>
+                    </Table.Td>
+                  </Table.Tr>
                 ) : (
                   <>
-                    {topPad > 0 && <div style={{ height: topPad }} />}
+                    {topPad > 0 && (
+                      <Table.Tr key="spacer-top">
+                        <Table.Td
+                          colSpan={3}
+                          style={{ height: topPad, padding: 0, border: 0 }}
+                        />
+                      </Table.Tr>
+                    )}
                     {virtualItems.map((virtualRow) => {
                       const dependency = filteredDependencies[virtualRow.index];
                       if (!dependency) {
                         return null;
                       }
                       return (
-                        <PhoneLicenseRow
+                        <VirtualLicenseRow
                           key={dependency.rowId}
                           dependency={dependency}
                           index={virtualRow.index}
@@ -179,88 +214,18 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
                         />
                       );
                     })}
-                    {bottomPad > 0 && <div style={{ height: bottomPad }} />}
+                    {bottomPad > 0 && (
+                      <Table.Tr key="spacer-bottom">
+                        <Table.Td
+                          colSpan={3}
+                          style={{ height: bottomPad, padding: 0, border: 0 }}
+                        />
+                      </Table.Tr>
+                    )}
                   </>
                 )}
-              </div>
-            ) : (
-              <Table
-                highlightOnHover
-                withRowBorders
-                verticalSpacing="sm"
-                horizontalSpacing="md"
-                stickyHeader
-                // Collapsed borders disable thead stickiness, so the header
-                // scrolls away; separate with zero spacing renders identically.
-                // Fixed layout pins column widths to the header cells, so
-                // filtering and virtualization cannot shift them around.
-                style={{
-                  borderCollapse: "separate",
-                  borderSpacing: 0,
-                  tableLayout: "fixed",
-                }}
-              >
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th style={{ width: "38%" }}>
-                      {t("settings.licenses.module", "Module")}
-                    </Table.Th>
-                    <Table.Th style={{ width: "20%" }}>
-                      {t("settings.licenses.version", "Version")}
-                    </Table.Th>
-                    <Table.Th style={{ width: "42%" }}>
-                      {t("settings.licenses.license", "License")}
-                    </Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {filteredDependencies.length === 0 ? (
-                    <Table.Tr>
-                      <Table.Td colSpan={3}>
-                        <Text ta="center" c="dimmed" py="xl">
-                          {emptyLabel}
-                        </Text>
-                      </Table.Td>
-                    </Table.Tr>
-                  ) : (
-                    <>
-                      {topPad > 0 && (
-                        <Table.Tr key="spacer-top">
-                          <Table.Td
-                            colSpan={3}
-                            style={{ height: topPad, padding: 0, border: 0 }}
-                          />
-                        </Table.Tr>
-                      )}
-                      {virtualItems.map((virtualRow) => {
-                        const dependency =
-                          filteredDependencies[virtualRow.index];
-                        if (!dependency) {
-                          return null;
-                        }
-                        return (
-                          <VirtualLicenseRow
-                            key={dependency.rowId}
-                            dependency={dependency}
-                            index={virtualRow.index}
-                            onSelect={setSelected}
-                            measureRef={virtualizer.measureElement}
-                          />
-                        );
-                      })}
-                      {bottomPad > 0 && (
-                        <Table.Tr key="spacer-bottom">
-                          <Table.Td
-                            colSpan={3}
-                            style={{ height: bottomPad, padding: 0, border: 0 }}
-                          />
-                        </Table.Tr>
-                      )}
-                    </>
-                  )}
-                </Table.Tbody>
-              </Table>
-            )}
+              </Table.Tbody>
+            </Table>
           </div>
           <LicenseModal
             dependency={selected}
@@ -464,59 +429,6 @@ function VirtualLicenseRow({
         <LicenseCell dependency={dependency} onSelect={onSelect} />
       </Table.Td>
     </Table.Tr>
-  );
-}
-
-// Narrow viewports get a card per dependency instead of the three-column
-// table: at phone widths the fixed 15% version column truncates to nothing and
-// the module and license labels collide.
-function PhoneLicenseRow({
-  dependency,
-  index,
-  onSelect,
-  measureRef,
-}: {
-  dependency: DependencyRow;
-  index: number;
-  onSelect: (dependency: DependencyRow) => void;
-  measureRef: (element: HTMLElement | null) => void;
-}) {
-  const moduleUrl = resolveModuleUrl(dependency);
-  return (
-    // The gap lives inside the measured element: the virtualizer stacks items
-    // edge to edge, so an outer margin would desync the offsets.
-    <div ref={measureRef} data-index={index} style={{ paddingBottom: 8 }}>
-      <Paper withBorder radius="sm" p="sm">
-        {moduleUrl ? (
-          <Anchor
-            href={moduleUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            fw={600}
-            size="sm"
-            title={dependency.moduleName || "-"}
-            style={{ display: "block", overflowWrap: "anywhere" }}
-          >
-            {dependency.moduleName || "-"}
-          </Anchor>
-        ) : (
-          <Text
-            fw={600}
-            size="sm"
-            title={dependency.moduleName || "-"}
-            style={{ overflowWrap: "anywhere" }}
-          >
-            {dependency.moduleName || "-"}
-          </Text>
-        )}
-        <Text size="xs" c="dimmed">
-          {dependency.moduleVersion || "-"}
-        </Text>
-        <Box mt={4}>
-          <LicenseCell dependency={dependency} onSelect={onSelect} wrap />
-        </Box>
-      </Paper>
-    </div>
   );
 }
 

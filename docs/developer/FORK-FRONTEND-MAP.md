@@ -45,6 +45,8 @@ The Java backend, Gradle, Docker and `app/` are gone. Font fixtures for the text
 
 `core/components/shared/quickNav/QuickNavRailBase.tsx` measures its entries and folds the ones that do not fit into a "More" dropdown (`useOverflowedIds`, testid `quick-nav-more`); a new entry needs no extra work for that. The reader/editor left panel has one fixed width, `--reader-panel-w` in `studio/components/viewer/readerPanel/ReaderLeftPanel.css`; panels inside it must fit that width. There is no documentation browser and no admin settings in this app: do not add them back.
 
+There is one desktop layout at every window size: no phone layout and no viewport hooks. Both side panels retract to a strip with a chevron; below 64rem an open panel covers the workbench (`core/components/layout/sidePanels.css`).
+
 ## Units
 
 Metric only: `POINT_TO_UNIT` in `core/utils/measurementUtils.ts` holds m, cm, mm and km, and `UNIT_OPTIONS`, the scale presets (`studio/services/markups/scalePresets.ts`) and `defaultExtent` follow it. Imperial units (ft, in, yd, mi), imperial presets and their locale keys were removed on purpose; do not add them back. A PDF whose `/VP` scale uses an imperial unit is read as having no scale (`parseScale` in `core/utils/pdfMeasurementExtraction.ts` drops units it does not know). The PDF point itself is defined as 1/72 inch, so that constant stays.

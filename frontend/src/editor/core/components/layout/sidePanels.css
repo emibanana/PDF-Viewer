@@ -1,0 +1,60 @@
+/* The left and right panels' retract controls and narrow-window behaviour. */
+
+.home-row {
+  position: relative;
+}
+
+.side-panel-strip,
+.tool-panel--collapsed {
+  flex: 0 0 auto;
+  width: 2rem;
+  background: var(--c-surface);
+}
+
+.side-panel-strip {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.5rem;
+}
+
+.side-panel-strip--start {
+  border-inline-end: 1px solid var(--c-border-subtle);
+}
+
+.tool-panel__retract {
+  flex-shrink: 0;
+  display: flex;
+  padding: 0.5rem 0.25rem 0;
+}
+
+/* On a narrow window an open panel covers the page rather than squeezing it. */
+@media (max-width: 64rem) {
+  .home-row .reader-panel:not([hidden]),
+  .home-row
+    .tool-panel:not(.tool-panel--collapsed, .tool-panel--fullscreen-active) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 60;
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.18);
+  }
+
+  .home-row .reader-panel:not([hidden]) {
+    inset-inline-start: 0;
+    height: auto;
+    background: var(--c-surface);
+  }
+
+  .home-row
+    .tool-panel:not(.tool-panel--collapsed, .tool-panel--fullscreen-active) {
+    inset-inline-end: 0;
+    height: auto;
+  }
+
+  /* The toolbar stays reachable above an open panel. */
+  .home-row:has(.workbench-bar) .reader-panel:not([hidden]),
+  .home-row:has(.workbench-bar)
+    .tool-panel:not(.tool-panel--collapsed, .tool-panel--fullscreen-active) {
+    top: 39px;
+  }
+}

@@ -55,10 +55,6 @@ vi.mock("@editor/contexts/PreferencesContext", () => ({
   }),
 }));
 
-vi.mock("@editor/hooks/useIsMobile", () => ({
-  useIsPhone: () => false,
-}));
-
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (_key: string, fallback?: string) => fallback ?? _key,

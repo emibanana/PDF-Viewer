@@ -263,27 +263,6 @@
   gap: 2px;
 }
 
-/* Expand handle for the mobile tool row. */
-.workbench-bar-toolbar-handle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--c-text-subtle);
-  cursor: pointer;
-  padding: 0;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
-}
-
-.workbench-bar-toolbar-handle:hover {
-  color: var(--c-text);
-  background: var(--c-hover);
-}
-
 /* Controls at the tool row's edges. */
 .workbench-bar-row-start,
 .workbench-bar-row-end {
@@ -415,86 +394,6 @@
   min-width: 2.5rem;
   text-align: right;
   white-space: nowrap;
-}
-
-/* ---- Mobile layout (matches useIsMobile's 1024px) ---- */
-@media (max-width: 64rem) {
-  .workbench-bar {
-    margin: var(--nav-gutter) var(--nav-gutter) 0;
-  }
-
-  .workbench-bar-action-icon {
-    width: 40px !important;
-    height: 40px !important;
-    min-width: 40px !important;
-    min-height: 40px !important;
-  }
-
-  .workbench-bar-views,
-  .workbench-bar-globals {
-    height: auto;
-    min-height: 44px;
-  }
-
-  .workbench-bar-center {
-    display: flex;
-    flex-basis: 100%;
-    max-width: 100%;
-    margin-inline: 0;
-    padding: 2px 4px 2px 8px;
-  }
-
-  .workbench-bar-center-scroll {
-    gap: 4px;
-  }
-
-  .workbench-bar[data-wrapped="true"] .workbench-bar-search {
-    order: 2;
-    flex: 1 1 0;
-    min-width: 0;
-    padding: 4px 0;
-  }
-
-  .workbench-bar[data-wrapped="true"] .workbench-bar-globals {
-    order: 3;
-  }
-
-  .workbench-bar[data-wrapped="true"] .workbench-bar-center-scroll {
-    scrollbar-width: none;
-    /* Wider than one 40px icon plus its gap: a 2rem fade always landed
-       mid-glyph, which read as a clipping bug rather than "scroll me". */
-    -webkit-mask-image: linear-gradient(
-      to right,
-      #000 calc(100% - 3.5rem),
-      transparent
-    );
-    mask-image: linear-gradient(
-      to right,
-      #000 calc(100% - 3.5rem),
-      transparent
-    );
-  }
-
-  .workbench-bar[data-wrapped="true"]
-    .workbench-bar-center--expanded
-    .workbench-bar-center-scroll {
-    flex-wrap: wrap;
-    justify-content: center;
-    overflow-x: visible;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-
-  .workbench-bar[data-wrapped="true"]
-    .workbench-bar-center--expanded
-    .workbench-bar-divider {
-    display: none;
-  }
-
-  .workbench-bar-toolbar-handle-expand {
-    flex-shrink: 0;
-    align-self: flex-start;
-  }
 }
 
 /* Changes not yet saved to where Save goes. */

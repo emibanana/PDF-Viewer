@@ -8,7 +8,6 @@ import { Tooltip } from "@editor/components/shared/Tooltip";
 import HoverActionMenu, {
   HoverAction,
 } from "@editor/components/shared/HoverActionMenu";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { FileId } from "@editor/types/file";
 import { TrackPage } from "@editor/components/pageTracks/types";
@@ -56,21 +55,14 @@ export interface TrackPageTileProps {
 interface ShiftButtonProps {
   direction: "left" | "right";
   label: string;
-  forceVisible: boolean;
   onShift: () => void;
 }
 
 /** Sits on the side of the page it moves towards. */
-function ShiftButton({
-  direction,
-  label,
-  forceVisible,
-  onShift,
-}: ShiftButtonProps) {
+function ShiftButton({ direction, label, onShift }: ShiftButtonProps) {
   return (
     <div
       className={`${styles.shiftButton} ${direction === "left" ? styles.shiftLeft : styles.shiftRight}`}
-      data-force-visible={forceVisible}
       // The tile is a drag source and a selection toggle; neither should fire.
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
@@ -112,7 +104,6 @@ function TrackPageTileImpl({
   onShift,
 }: TrackPageTileProps) {
   const { t } = useTranslation();
-  const isMobile = useIsMobile();
   const dragData = { type: "page", pageId: page.id, fileId: trackFileId };
   const {
     attributes,
@@ -269,7 +260,6 @@ function TrackPageTileImpl({
           <ShiftButton
             direction="left"
             label={t("pageTracks.moveLeft", "Move left")}
-            forceVisible={isMobile}
             onShift={() => onShift(page.id, -1)}
           />
         )}
@@ -277,13 +267,12 @@ function TrackPageTileImpl({
           <ShiftButton
             direction="right"
             label={t("pageTracks.moveRight", "Move right")}
-            forceVisible={isMobile}
             onShift={() => onShift(page.id, 1)}
           />
         )}
 
         <HoverActionMenu
-          show={isMobile}
+          show={false}
           actions={hoverActions}
           position="inside"
           visibility="cssHover"

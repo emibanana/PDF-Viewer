@@ -222,49 +222,6 @@
   display: none;
 }
 
-/* ---- Mobile: the two panes become two screens ---- */
-
-@media (max-width: 1024px) {
-  .settings-page .settings-page__nav {
-    width: 100%;
-    border-inline-end: none;
-  }
-
-  .settings-page .settings-page__mobile-bar {
-    display: flex;
-    justify-content: flex-start;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    background: var(--c-bg);
-    border-bottom: 1px solid var(--c-border-subtle);
-  }
-
-  .settings-page__mobile-bar-title {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--c-text-subtle);
-  }
-
-  .settings-page .modal-body {
-    padding-top: var(--space-5);
-  }
-
-  .settings-page__header {
-    margin-bottom: var(--space-6);
-  }
-
-  /* The bar above already names the group. */
-  .settings-page__eyebrow {
-    display: none;
-  }
-
-  .settings-page__title {
-    font-size: 1.5rem;
-  }
-}
-
 /* ── Cards of the open section, listed under its nav row ───────────────── */
 
 .settings-page__subnav {

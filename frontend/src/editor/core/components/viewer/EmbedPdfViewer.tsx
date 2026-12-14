@@ -82,7 +82,6 @@ import { useMarkupDockLayout } from "@editor/components/viewer/markups/useMarkup
 import { usePolicyFileBadges } from "@editor/hooks/usePolicyFileBadges";
 import { alert } from "@editor/components/toast";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
 import "@editor/tools/pdfTextEditor/components/EditorTopBar.css";
 import {
   PAGES_PAST_INSET_ATTR,
@@ -568,7 +567,6 @@ const EmbedPdfViewerContent = ({
   } = useNavigationGuard();
 
   const { selectedTool } = useNavigationState();
-  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (selectedTool !== "redact") {
@@ -2029,7 +2027,6 @@ const EmbedPdfViewerContent = ({
             <pageTool.Toolbar />
           ) : (
             selectedTool === "pdfTextEditor" &&
-            !isMobile &&
             !previewFile && (
               // Holds the editor bar's place while the editor loads, so the
               // bar shows at once and the pages do not shift when it lands.
@@ -2148,12 +2145,11 @@ const EmbedPdfViewerContent = ({
             </Box>
           </div>
           <MarkupsBottomDock />
-          {pageTool?.BottomBar && <pageTool.BottomBar />}
         </>
       )}
 
       {/* Bottom Toolbar Overlay; a split view draws one bar across both panes instead. */}
-      {effectiveFile && !pageTool?.BottomBar && !splitOpen && (
+      {effectiveFile && !splitOpen && (
         <div
           className="pdf-viewer-toolbar-dock"
           style={{

@@ -356,7 +356,6 @@ export interface PinchState {
 }
 
 export interface UseComparePanZoomOptions {
-  prefersStacked: boolean;
   basePages: PagePreview[];
   comparisonPages: PagePreview[];
 }
