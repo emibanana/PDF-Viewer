@@ -186,8 +186,8 @@
 .quick-nav-rail-item[aria-current="true"]:hover,
 .quick-nav-rail-item[aria-pressed="true"],
 .quick-nav-rail-item[aria-pressed="true"]:hover {
-  background: var(--c-text);
-  color: var(--c-surface);
+  background: var(--c-accent-solid);
+  color: var(--c-text-on-primary);
 }
 
 /* On a dark ground full ink is white, so mix the block back toward the surface. */

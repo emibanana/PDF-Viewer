@@ -19,7 +19,7 @@
     var(--c-btn-secondary) 92%,
     var(--c-btn-solid)
   );
-  --_on-2: var(--c-btn-solid);
+  --_on-2: var(--c-text);
   --_bd-2: var(--c-btn-secondary-border);
   --_tert-text: var(--c-text);
   --_tert-tint: var(--c-hover);

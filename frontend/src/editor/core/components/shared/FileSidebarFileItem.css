@@ -198,22 +198,22 @@
   top: 0;
   bottom: 0;
   z-index: 2;
-  /* solid base + green tint overlay so content behind doesn't bleed through */
+  /* solid base + accent tint overlay so content behind doesn't bleed through */
   background-color: var(--c-bg-raised);
   background-image: linear-gradient(
-    color-mix(in srgb, var(--c-success) 10%, transparent),
-    color-mix(in srgb, var(--c-success) 10%, transparent)
+    var(--c-primary-subtle),
+    var(--c-primary-subtle)
   );
 }
 
 .file-sidebar-file-item.viewed .file-sidebar-file-name {
-  color: var(--color-green-dark);
+  color: var(--c-accent-text);
 }
 
 /* Always show eye for the currently viewed file */
 .file-sidebar-file-item.viewed .file-sidebar-eye-btn {
   opacity: 1;
-  color: var(--color-green-dark);
+  color: var(--c-accent-text);
 }
 
 .file-sidebar-eye-btn:hover {
