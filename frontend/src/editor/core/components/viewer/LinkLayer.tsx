@@ -16,8 +16,10 @@ import { useAnnotation } from "@embedpdf/plugin-annotation/react";
 import {
   PdfAnnotationSubtype,
   PdfActionType,
+  type PdfDestinationObject,
   type PdfLinkAnnoObject,
 } from "@embedpdf/models";
+import { destinationTop } from "@editor/components/viewer/destinationScroll";
 import { Z_INDEX_VIEWER_FLOATING_MENU } from "@editor/styles/zIndex";
 import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
@@ -351,23 +353,28 @@ export const LinkLayer: React.FC<LinkLayerProps> = ({
         return;
       }
 
-      if (annotationLink.target.type === "destination" && scroll) {
-        scroll.scrollToPage({
-          pageNumber: annotationLink.target.destination.pageIndex + 1,
+      const goTo = (destination: PdfDestinationObject) => {
+        const pageHeight =
+          documentState?.document?.pages?.[destination.pageIndex]?.size.height;
+        const top = pageHeight
+          ? destinationTop(destination, pageHeight)
+          : undefined;
+        scroll?.scrollToPage({
+          pageNumber: destination.pageIndex + 1,
+          pageCoordinates: top === undefined ? undefined : { x: 0, y: top },
           behavior: "instant",
         });
+      };
+
+      if (annotationLink.target.type === "destination") {
+        goTo(annotationLink.target.destination);
       } else if (annotationLink.target.type === "action") {
         const action = annotationLink.target.action;
-        if (action.type === PdfActionType.Goto && scroll) {
-          scroll.scrollToPage({
-            pageNumber: action.destination.pageIndex + 1,
-            behavior: "instant",
-          });
-        } else if (action.type === PdfActionType.RemoteGoto && scroll) {
-          scroll.scrollToPage({
-            pageNumber: action.destination.pageIndex + 1,
-            behavior: "instant",
-          });
+        if (
+          action.type === PdfActionType.Goto ||
+          action.type === PdfActionType.RemoteGoto
+        ) {
+          goTo(action.destination);
         } else if (action.type === PdfActionType.URI) {
           const href = getExternalHref(action.uri);
           if (href) {
@@ -381,7 +388,7 @@ export const LinkLayer: React.FC<LinkLayerProps> = ({
       setHoveredLinkId(null);
       setToolbarPlacement(null);
     },
-    [scroll],
+    [scroll, documentState],
   );
 
   const handleDelete = useCallback(

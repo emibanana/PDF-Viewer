@@ -136,6 +136,10 @@ function setSnapMarker(next: SnapMarker | null): void {
   notify();
 }
 
+export function getSnapMarker(): SnapMarker | null {
+  return marker;
+}
+
 export function clearSnapMarker(): void {
   setSnapMarker(null);
 }

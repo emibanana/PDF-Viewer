@@ -184,6 +184,16 @@ export function clearMeasureDraft(pageIndex?: number): void {
 }
 
 /**
+ * Drops a measurement draft of `pageIndex` whose handler is gone. The plugin replaces a page's
+ * handlers when the page scrolls out of and back into view, or on zoom, without telling the old
+ * ones, so the points they held are lost while the indicator would stay frozen on the page and
+ * Esc would spend its first press clearing it. A calibration draft is the overlay's own and stays.
+ */
+export function clearOrphanedMeasureDraft(pageIndex: number): void {
+  if (draft?.kind !== "calibrate") clearMeasureDraft(pageIndex);
+}
+
+/**
  * Lets Esc reach a page's handler: each drafting handler registers how it forgets the points it
  * holds. Keyed by page and tool so a handler the plugin recreates (on zoom) replaces its
  * predecessor instead of piling up.

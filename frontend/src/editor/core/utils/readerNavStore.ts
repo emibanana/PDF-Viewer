@@ -39,6 +39,11 @@ export function selectReaderNavTab(tab: ReaderNavTab) {
   else set({ open: true, tab });
 }
 
+/** True while the panel is open on `tab`. */
+export function isReaderNavTabShowing(tab: ReaderNavTab): boolean {
+  return state.open && state.tab === tab;
+}
+
 /** Opens `tab` in the panel and leaves it open if it is already showing. */
 export function showReaderNavTab(tab: ReaderNavTab) {
   set({ open: true, tab });

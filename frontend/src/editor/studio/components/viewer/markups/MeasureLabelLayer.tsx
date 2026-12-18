@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useDocumentState } from "@embedpdf/core/react";
 import { useAnnotation } from "@embedpdf/plugin-annotation/react";
 import { markupExtrasFor } from "@editor/services/markups/fileMarkupExtras";
@@ -18,7 +18,7 @@ import {
   readMarkupCustom,
   type MarkupPoint,
 } from "@editor/services/markups/markupModel";
-import { draftShape, useMeasureDraft } from "@editor/services/markups/measureDraft";
+import { clearOrphanedMeasureDraft, draftShape, useMeasureDraft } from "@editor/services/markups/measureDraft";
 import { DEFAULT_PRECISION } from "@editor/services/markups/measureMath";
 import { normalizeTurns } from "@editor/services/markups/pageGeometry";
 import { useActiveFileKey, usePageScale } from "@editor/services/markups/pageScaleStore";
@@ -117,6 +117,8 @@ interface PlacedLabel {
 function MeasureDraftOverlay({ pageIndex, zoom, turns }: { pageIndex: number; zoom: number; turns: number }) {
   const draft = useMeasureDraft();
   const pageScale = usePageScale(useActiveFileKey(), pageIndex);
+  // The page's handler goes with the page, so a half-drawn measurement cannot outlive it.
+  useEffect(() => () => clearOrphanedMeasureDraft(pageIndex), [pageIndex]);
   const shape = useMemo(
     () =>
       draft?.pageIndex === pageIndex

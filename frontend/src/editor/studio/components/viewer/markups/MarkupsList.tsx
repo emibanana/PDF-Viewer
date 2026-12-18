@@ -17,6 +17,7 @@ import {
   type Updater,
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { showContextMenu } from "@editor/utils/suppressWebviewMenu";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { Dropdown } from "@editor/ui/Dropdown";
 import type { MarkupsListSource } from "@editor/services/markups/listSource";
@@ -482,6 +483,32 @@ export function MarkupsList({
     send({ type: "hidden", ids: selectedRows.map((row) => row.id), hidden: hide });
   };
 
+  /** Right-click: the clicked row joins the selection unless it is in it, and the menu acts on the selection. */
+  const openRowMenu = (event: MouseEvent, row: MarkupRow) => {
+    event.preventDefault();
+    const inSelection = selectedSet.has(row.id);
+    if (!inSelection) {
+      anchorRef.current = row.id;
+      send({ type: "select", pageIndex: row.pageIndex, id: row.id });
+    }
+    const targets = inSelection ? selectedRows : [row];
+    const hide = !targets.every((target) => target.hidden);
+    showContextMenu(
+      [
+        {
+          label: hide ? t("markups.list.hideSelected", "Hide selected") : t("markups.list.showSelected", "Show selected"),
+          run: () => send({ type: "hidden", ids: targets.map((target) => target.id), hidden: hide }),
+        },
+        {
+          label: t("markups.list.deleteSelected", "Delete selected"),
+          run: () => send({ type: "delete", targets: targets.map((target) => ({ pageIndex: target.pageIndex, id: target.id })) }),
+        },
+      ],
+      event.clientX,
+      event.clientY,
+    );
+  };
+
   const deleteSelection = () =>
     send({ type: "delete", targets: selectedRows.map((row) => ({ pageIndex: row.pageIndex, id: row.id })) });
 
@@ -716,6 +743,7 @@ export function MarkupsList({
                     if (event.shiftKey) event.preventDefault();
                   }}
                   onClick={(event) => selectRow(event, row)}
+                  onContextMenu={(event) => openRowMenu(event, row)}
                   onDoubleClick={() => send({ type: "showProperties" })}
                 >
                   {visibleIds.map((id) => {

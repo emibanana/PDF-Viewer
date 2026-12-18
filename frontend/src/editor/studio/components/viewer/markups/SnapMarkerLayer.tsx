@@ -5,7 +5,7 @@ import { isMeasureToolArmed } from "@editor/services/markups/markupController";
 import { useMarkupsUi } from "@editor/services/markups/markupsUiStore";
 import type { SnapKind } from "@editor/services/markups/snapGeometry";
 import { useNodeEditSnapping } from "@editor/services/markups/nodeEditSnap";
-import { setSnapZoom, useSnapMarker, warmSnapPage } from "@editor/services/markups/snapStore";
+import { clearSnapMarker, getSnapMarker, setSnapZoom, useSnapMarker, warmSnapPage } from "@editor/services/markups/snapStore";
 
 const SHAPES: Record<SnapKind, string> = {
   endpoint: "M3 3H13V13H3Z",
@@ -37,6 +37,13 @@ export function SnapMarkerLayer({ documentId, pageIndex }: { documentId: string;
   useEffect(() => {
     if (active) warmSnapPage(pageIndex);
   }, [active, pageIndex]);
+  // A marker left on a page that scrolled away would reappear, frozen, when it scrolls back.
+  useEffect(
+    () => () => {
+      if (getSnapMarker()?.pageIndex === pageIndex) clearSnapMarker();
+    },
+    [pageIndex],
+  );
 
   if (!marker || marker.pageIndex !== pageIndex || !active) return null;
   const x = marker.point.x * zoom;

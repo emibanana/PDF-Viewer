@@ -532,7 +532,10 @@ export const useToolOperation = <TParams>(
           // format (e.g. compress, rotate, redact: 1→1 or N→N same extension).
           // Everything else — format conversions (ext change), merges (N→1), splits (1→N) —
           // produces outputs that have no meaningful parent-child relationship with the inputs.
+          // Extracted pages are a new document: the source stays as it was and is never overwritten.
+          const keepsSources = config.operationType === "extractPages";
           const isVersionOp =
+            !keepsSources &&
             processedFiles.length > 0 &&
             successSourceIds.length === processedFiles.length &&
             successSourceIds.every((id, i) => {
@@ -674,9 +677,9 @@ export const useToolOperation = <TParams>(
                   ),
               );
 
-            const toConsumeInputIds = successSourceIds.filter((id) =>
-              inputFileIds.includes(id),
-            );
+            const toConsumeInputIds = keepsSources
+              ? []
+              : successSourceIds.filter((id) => inputFileIds.includes(id));
             console.debug("[useToolOperation] Consuming files (independent)", {
               inputCount: inputFileIds.length,
               toConsume: toConsumeInputIds.length,
@@ -699,12 +702,15 @@ export const useToolOperation = <TParams>(
             );
 
             navActions.setWorkbench("viewer");
+            if (keepsSources && outputFileIds.length === 1)
+              setActiveFileId(outputFileIds[0]);
 
+            // Nothing was consumed, so undoing only removes the outputs.
             lastOperationRef.current = {
-              inputFiles: extractFiles(validFiles),
-              inputStirlingFileStubs: inputStirlingFileStubs.map((record) => ({
-                ...record,
-              })),
+              inputFiles: keepsSources ? [] : extractFiles(validFiles),
+              inputStirlingFileStubs: keepsSources
+                ? []
+                : inputStirlingFileStubs.map((record) => ({ ...record })),
               outputFileIds,
             };
 
@@ -809,7 +815,10 @@ export const useToolOperation = <TParams>(
       lastOperationRef.current;
 
     // Validate that we have data to undo
-    if (inputFiles.length === 0 || inputStirlingFileStubs.length === 0) {
+    if (
+      outputFileIds.length === 0 ||
+      (inputFiles.length === 0) !== (inputStirlingFileStubs.length === 0)
+    ) {
       actions.setError(
         t("invalidUndoData", "Cannot undo: invalid operation data"),
       );

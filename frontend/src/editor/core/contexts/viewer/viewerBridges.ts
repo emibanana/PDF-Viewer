@@ -1,5 +1,9 @@
 import { SpreadMode } from "@embedpdf/plugin-spread/react";
-import { PdfBookmarkObject, PdfAttachmentObject } from "@embedpdf/models";
+import {
+  PdfBookmarkObject,
+  PdfAttachmentObject,
+  PdfDestinationObject,
+} from "@embedpdf/models";
 import { ZoomLevel, Point } from "@embedpdf/plugin-zoom";
 import { FormattedSelection } from "@embedpdf/plugin-selection";
 
@@ -42,6 +46,8 @@ export interface ScrollAPIWrapper {
   }) => void;
   scrollToPreviousPage: () => void;
   scrollToNextPage: () => void;
+  /** Scrolls to the spot a PDF destination names, not just to its page. */
+  scrollToDestination?: (destination: PdfDestinationObject) => void;
 }
 
 export interface ZoomAPIWrapper {

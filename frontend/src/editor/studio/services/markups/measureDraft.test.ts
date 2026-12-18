@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cancelMeasureDraft,
   clearMeasureDraft,
+  clearOrphanedMeasureDraft,
   draftShape,
   getMeasureDraft,
   orthogonalFrom,
@@ -139,5 +140,27 @@ describe("cancelMeasureDraft", () => {
     expect(getMeasureDraft()).not.toBeNull();
     clearMeasureDraft(2);
     expect(getMeasureDraft()).toBeNull();
+  });
+});
+
+describe("clearOrphanedMeasureDraft", () => {
+  const live = draft({ pageIndex: 2, kind: "length", placed: [{ x: 1, y: 1 }], cursor: { x: 5, y: 5 } });
+
+  it("drops the draft of a page whose handler is gone", () => {
+    setMeasureDraft(live);
+    clearOrphanedMeasureDraft(2);
+    expect(getMeasureDraft()).toBeNull();
+  });
+
+  it("leaves another page's draft alone", () => {
+    setMeasureDraft(live);
+    clearOrphanedMeasureDraft(3);
+    expect(getMeasureDraft()).not.toBeNull();
+  });
+
+  it("leaves a calibration draft, which the overlay owns", () => {
+    setMeasureDraft({ ...live, kind: "calibrate" });
+    clearOrphanedMeasureDraft(2);
+    expect(getMeasureDraft()).not.toBeNull();
   });
 });

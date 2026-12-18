@@ -94,7 +94,12 @@ pub fn focus_window(app: &AppHandle, label: &str) -> bool {
     let Some(window) = app.get_webview_window(label) else {
         return false;
     };
+    let _ = window.show();
     let _ = window.unminimize();
+    // Windows only lets the foreground process take focus; a brief topmost flip raises the
+    // window past that when a second launch or another window asks for it.
+    let _ = window.set_always_on_top(true);
+    let _ = window.set_always_on_top(false);
     let _ = window.set_focus();
     true
 }

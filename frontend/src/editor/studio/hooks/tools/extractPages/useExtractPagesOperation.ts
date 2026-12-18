@@ -12,10 +12,14 @@ import { extractPages } from "@editor/services/pdfEdit/pages";
 export const extractPagesOperationConfig = defineCustomTool({
   validateParams: validateExtractPagesParameters,
   operationType: "extractPages",
-  customProcessor: async (parameters: ExtractPagesParameters, files: File[]) => ({
-    files: await extractPages(parameters.pageNumbers, files),
-    consumedAllInputs: false,
-  }),
+  customProcessor: async (parameters: ExtractPagesParameters, files: File[]) => {
+    const extracted = await extractPages(parameters.pageNumbers, files);
+    return {
+      // A new document beside its source, never a replacement of it.
+      files: extracted.map((file) => new File([file], file.name.replace(/(\.pdf)?$/i, " - extracted pages.pdf"), { type: file.type })),
+      consumedAllInputs: false,
+    };
+  },
   defaultParameters,
 });
 

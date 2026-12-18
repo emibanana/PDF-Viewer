@@ -1,4 +1,4 @@
-import { Stack, TextInput } from "@mantine/core";
+import { Stack, Text, TextInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { ExtractPagesParameters } from "@editor/hooks/tools/extractPages/useExtractPagesParameters";
 import PageSelectionSyntaxHint from "@editor/components/shared/PageSelectionSyntaxHint";
@@ -40,6 +40,12 @@ const ExtractPagesSettings = ({
         input={parameters.pageNumbers || ""}
         variant="compact"
       />
+      <Text size="xs" c="dimmed">
+        {t(
+          "extractPages.newFileNote",
+          "The pages open as a new PDF. Your original file is not changed; use Save to choose where the new one goes.",
+        )}
+      </Text>
     </Stack>
   );
 };

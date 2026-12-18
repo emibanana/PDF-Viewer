@@ -40,14 +40,17 @@ describe("ScrollAPIBridge", () => {
     const { rerender, unmount } = render(<ScrollAPIBridge />);
     expect(bridge.registerBridge).toHaveBeenLastCalledWith("scroll", {
       state: { currentPage: 1, totalPages: 10 },
-      api: bridge.scrollApi,
+      api: expect.objectContaining({ scrollToPage: expect.any(Function) }),
     });
+    const { api } = bridge.registerBridge.mock.lastCall![1];
+    api.scrollToPage({ pageNumber: 4 });
+    expect(bridge.scrollApi.scrollToPage).toHaveBeenCalledWith({ pageNumber: 4 });
 
     bridge.scroll.currentPage = 2;
     rerender(<ScrollAPIBridge />);
     expect(bridge.registerBridge).toHaveBeenLastCalledWith("scroll", {
       state: { currentPage: 2, totalPages: 10 },
-      api: bridge.scrollApi,
+      api: expect.objectContaining({ scrollToPage: expect.any(Function) }),
     });
     expect(bridge.registerBridge).not.toHaveBeenCalledWith("scroll", null);
 

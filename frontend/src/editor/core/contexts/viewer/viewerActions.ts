@@ -5,7 +5,11 @@ import {
   ScrollState,
   ZoomState,
 } from "@editor/contexts/viewer/viewerBridges";
-import { PdfBookmarkObject, PdfAttachmentObject } from "@embedpdf/models";
+import {
+  PdfBookmarkObject,
+  PdfAttachmentObject,
+  PdfDestinationObject,
+} from "@embedpdf/models";
 import { ZoomLevel, Point } from "@embedpdf/plugin-zoom";
 import { FormattedSelection } from "@embedpdf/plugin-selection";
 import { finishViewerExport } from "@editor/services/viewerExportFinish";
@@ -13,6 +17,8 @@ import { withPendingFormValues } from "@editor/services/pendingFormValues";
 
 export interface ScrollActions {
   scrollToPage: (page: number, behavior?: "smooth" | "instant") => void;
+  /** The spot a bookmark or link points to; falls back to its page. */
+  scrollToDestination: (destination: PdfDestinationObject) => void;
   scrollToFirstPage: () => void;
   scrollToPreviousPage: () => void;
   scrollToNextPage: () => void;
@@ -141,6 +147,11 @@ export function createViewerActions({
           }
         }
       }
+    },
+    scrollToDestination: (destination: PdfDestinationObject) => {
+      const api = registry.current.scroll?.api;
+      if (api?.scrollToDestination) api.scrollToDestination(destination);
+      else scrollActions.scrollToPage(destination.pageIndex + 1);
     },
     scrollToFirstPage: () => {
       const api = registry.current.scroll?.api;

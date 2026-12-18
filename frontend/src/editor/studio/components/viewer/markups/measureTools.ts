@@ -26,6 +26,7 @@ import type { PageScale } from "@editor/services/markups/pageScaleStore";
 import { pageTurnsOf } from "@editor/services/markups/pageTurns";
 import {
   clearMeasureDraft,
+  clearOrphanedMeasureDraft,
   getMeasureDraft,
   rectangleCorners,
   registerDraftCanceller,
@@ -265,6 +266,7 @@ function draftedHandler(base: Handler, kind: MeasureToolSpec["kind"], toolId: st
   return {
     annotationType: base.annotationType,
     create(context) {
+      clearOrphanedMeasureDraft(context.pageIndex);
       const publish: typeof context.onPreview = (state) => {
         if (!state) {
           clearMeasureDraft(context.pageIndex);

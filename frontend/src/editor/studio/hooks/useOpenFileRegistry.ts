@@ -11,7 +11,7 @@ import type { StirlingFileStub } from "@editor/types/fileContext";
 
 /**
  * Tells the host which files this window has open, so opening one of them again,
- * from the OS or from another window, comes here and raises the prompt.
+ * from the OS or from another window, comes here and shows it.
  */
 export function useOpenFileRegistry(fileStubs: StirlingFileStub[]): void {
   const stubs = useRef(fileStubs);

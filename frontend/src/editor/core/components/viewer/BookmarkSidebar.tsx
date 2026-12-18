@@ -21,7 +21,11 @@ import {
 import { assertSignedPdfsEditable } from "@editor/services/pdfSessionUnlock";
 import { openExternalTab } from "@editor/platform/openExternalTab";
 import { getExternalHref } from "@editor/utils/externalUrl";
-import { PdfBookmarkObject, PdfActionType } from "@embedpdf/models";
+import {
+  PdfBookmarkObject,
+  PdfActionType,
+  PdfDestinationObject,
+} from "@embedpdf/models";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { SidebarBase } from "@editor/components/viewer/SidebarBase";
@@ -55,13 +59,13 @@ const createEntry = (
   ...overrides,
 });
 
-const resolvePageNumber = (bookmark: PdfBookmarkObject): number | null => {
+const resolveDestination = (
+  bookmark: PdfBookmarkObject,
+): PdfDestinationObject | null => {
   const target = bookmark.target;
   if (!target) return null;
 
-  if (target.type === "destination") {
-    return target.destination.pageIndex + 1;
-  }
+  if (target.type === "destination") return target.destination;
 
   if (target.type === "action") {
     const action = target.action;
@@ -70,12 +74,17 @@ const resolvePageNumber = (bookmark: PdfBookmarkObject): number | null => {
       action.type === PdfActionType.RemoteGoto
     ) {
       return action.destination?.pageIndex !== undefined
-        ? action.destination.pageIndex + 1
+        ? action.destination
         : null;
     }
   }
 
   return null;
+};
+
+const resolvePageNumber = (bookmark: PdfBookmarkObject): number | null => {
+  const destination = resolveDestination(bookmark);
+  return destination ? destination.pageIndex + 1 : null;
 };
 
 // Bookmark targets are PDF-supplied, so sanitise before opening. Local paths
@@ -533,10 +542,8 @@ export const BookmarkSidebar = ({
       }
     }
 
-    const pageNumber = resolvePageNumber(bookmark);
-    if (pageNumber) {
-      scrollActions.scrollToPage(pageNumber);
-    }
+    const destination = resolveDestination(bookmark);
+    if (destination) scrollActions.scrollToDestination(destination);
   };
 
   const filteredBookmarks = useMemo(() => {

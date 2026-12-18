@@ -213,12 +213,24 @@ export function scrollToMarkup(pageIndex: number, annotationId: string): void {
   }
 }
 
-/** Selects an annotation, and with `scroll` brings it into view. Selecting does not disarm a tool. */
+let scrollFrame = 0;
+
+/**
+ * Selects an annotation, and with `scroll` brings it into view. Selecting does not disarm a tool.
+ * The scroll waits for the next frame and only the latest request runs, so stepping quickly
+ * through the Markups List does not queue a page scroll and re-render per key press.
+ */
 export function selectMarkup(pageIndex: number, annotationId: string, options: { scroll?: boolean } = {}): void {
   if (!bound) return;
   bound.annotation.selectAnnotation(pageIndex, annotationId);
   setMarkupsUi({ selectedAnnotationId: annotationId, selectedPageIndex: pageIndex });
-  if (options.scroll) scrollToMarkup(pageIndex, annotationId);
+  if (!options.scroll) return;
+  if (typeof requestAnimationFrame !== "function") {
+    scrollToMarkup(pageIndex, annotationId);
+    return;
+  }
+  cancelAnimationFrame(scrollFrame);
+  scrollFrame = requestAnimationFrame(() => scrollToMarkup(pageIndex, annotationId));
 }
 
 export function deselectMarkup(): void {

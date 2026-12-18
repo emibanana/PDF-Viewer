@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { isReaderNavTabShowing } from "@editor/utils/readerNavStore";
 import { useEffect, useRef, useCallback, useMemo } from "react";
 import { useAnnotation } from "@embedpdf/plugin-annotation/react";
 import type { TrackedAnnotation } from "@embedpdf/plugin-annotation";
@@ -121,7 +122,8 @@ function AnnotationSelectionMenuInner({
     return false;
   }, [state, annotation?.object]);
 
-  // Auto-open the comments sidebar when a comment annotation is selected
+  // Follow a selected comment annotation in the comments panel, but only when the user has that
+  // panel open: selecting from the markups list or the page must not pull a panel open.
   useEffect(() => {
     const annObj = annotation?.object as AnnotationObject | undefined;
     const annId = annObj?.id;
@@ -133,7 +135,7 @@ function AnnotationSelectionMenuInner({
       annType === PdfAnnotationSubtype.TEXT ||
       annType === PdfAnnotationSubtype.CARET ||
       isInSidebar;
-    if (!isComment) return;
+    if (!isComment || !isReaderNavTabShowing("comments")) return;
     requestCommentFocus(
       documentId,
       pageIndex,

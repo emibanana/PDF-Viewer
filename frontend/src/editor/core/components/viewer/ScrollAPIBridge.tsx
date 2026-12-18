@@ -1,5 +1,9 @@
 import { useLayoutEffect, useRef } from "react";
 import { useScroll } from "@embedpdf/plugin-scroll/react";
+import { useDocumentState } from "@embedpdf/core/react";
+import type { PdfDestinationObject } from "@embedpdf/models";
+import { destinationTop } from "@editor/components/viewer/destinationScroll";
+import type { ScrollAPIWrapper } from "@editor/contexts/viewer/viewerBridges";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useActiveDocumentId } from "@editor/components/viewer/useActiveDocumentId";
 import { useDocumentReady } from "@editor/components/viewer/hooks/useDocumentReady";
@@ -34,6 +38,10 @@ function ScrollAPIBridgeInner({ documentId }: { documentId: string }) {
     scrollRef.current = scroll;
   }, [scroll]);
 
+  const documentState = useDocumentState(documentId);
+  const pagesRef = useRef(documentState?.document?.pages);
+  pagesRef.current = documentState?.document?.pages;
+
   // Extract primitive values to avoid dependency on object references
   const currentPage = scrollState?.currentPage;
   const totalPages = scrollState?.totalPages;
@@ -49,10 +57,24 @@ function ScrollAPIBridgeInner({ documentId }: { documentId: string }) {
       // Trigger immediate update for responsive UI
       triggerImmediateScrollUpdate(currentPage, totalPages);
 
-      registerBridge("scroll", {
-        state: { currentPage, totalPages },
-        api: currentScroll,
-      });
+      const api: ScrollAPIWrapper = {
+        scrollToPage: (options) => currentScroll.scrollToPage(options),
+        scrollToPreviousPage: () => currentScroll.scrollToPreviousPage(),
+        scrollToNextPage: () => currentScroll.scrollToNextPage(),
+        scrollToDestination: (destination: PdfDestinationObject) => {
+          const pageHeight =
+            pagesRef.current?.[destination.pageIndex]?.size.height;
+          const top = pageHeight
+            ? destinationTop(destination, pageHeight)
+            : undefined;
+          currentScroll.scrollToPage({
+            pageNumber: destination.pageIndex + 1,
+            pageCoordinates: top === undefined ? undefined : { x: 0, y: top },
+            behavior: "instant",
+          });
+        },
+      };
+      registerBridge("scroll", { state: { currentPage, totalPages }, api });
     }
   }, [currentPage, totalPages, registerBridge, triggerImmediateScrollUpdate]);
 

@@ -26,12 +26,14 @@ describe("webview right-click menu", () => {
     expect(hidden('<div contenteditable="false" data-hit></div>')).toBe(true);
   });
 
-  it("stays in text fields, to paste", () => {
-    expect(hidden("<input data-hit>")).toBe(false);
-    expect(hidden("<textarea data-hit></textarea>")).toBe(false);
-    expect(hidden('<div contenteditable="true"><b data-hit></b></div>')).toBe(
-      false,
-    );
+  it("is hidden in text fields too, which get the app's own menu", () => {
+    expect(hidden("<input data-hit>")).toBe(true);
+    expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    expect(
+      [...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent),
+    ).toEqual(["Cut", "Copy", "Paste", "Select all"]);
+    expect(hidden("<textarea data-hit></textarea>")).toBe(true);
+    expect(hidden('<div contenteditable="true"><b data-hit></b></div>')).toBe(true);
   });
 
   it("comes back after cleanup", () => {
