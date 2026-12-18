@@ -34,6 +34,7 @@ If the pointer is over a gap between pages there is no anchor and the plugin's o
 - Zoom keeps going through `zoomBy` on the zoom API, never `zoomIn`/`zoomOut`, which anchor on the viewport centre.
 - Each page element keeps `data-page-index` and its rect must scale with the zoom level. Wrapping pages in an element that does not resize with them, or removing the attribute, silently disables the pin.
 - The scroll container must stay the `data-viewer-viewport` element, and nothing may scroll a different ancestor.
+- The viewport keeps `overflow-anchor: none` (`viewerPages.css`). With browser scroll anchoring on, a link or bookmark jump to a far page lands correctly, then Chrome shifts `scrollTop` by a dozen pages as the page window remounts; the TOC link to page 18 ended on page 29.
 - Do not add a second wheel handler that calls `preventDefault` or sets scroll on the viewer, and do not add CSS `scroll-behavior: smooth` to the viewport: either one fights the re-pin.
 - Tiling (`ViewerTilingLayer.tsx`) must not change page element size. It keeps the previous zoom's tiles until the new ones decode; that is paint only.
 

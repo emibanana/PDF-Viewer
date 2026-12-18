@@ -1,5 +1,12 @@
 /* EmbedPDF pads the viewport inline with its gap (3.5rem, LocalEmbedPDF's viewportGap);
    the inset added here lets a zoomed page's right edge scroll out from under the tool. */
+/* Pages mount and unmount as a jump lands; with scroll anchoring on, Chrome shifts scrollTop to keep
+   its chosen anchor still, so a link or bookmark jump overshoots by a dozen pages. Scrolling here is
+   always explicit (scroll plugin, zoom re-pin), never the browser's. */
+[data-viewer-viewport] {
+  overflow-anchor: none;
+}
+
 [data-pages-past-inset] [data-viewer-viewport] {
   padding-right: calc(3.5rem + var(--viewer-right-inset)) !important;
 }
