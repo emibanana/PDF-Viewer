@@ -2003,30 +2003,6 @@ progressions = "Progressions: 3n, 4n+1"
 tags = "authenticate,PEM,P12,official,encrypt,sign,certificate,PKCS12,JKS,server,manual,auto"
 title = "Certificate Signing"
 
-[certSign.collab.signRequest]
-clearSignature = "Clear Signature"
-drawSignature = "Draw your signature below"
-fileTooLarge = "File size must be less than 5MB"
-fontBrushScript = "Brush Script MT (cursive)"
-fontFamily = "Font Family"
-fontSize = "Font Size: {{size}}px"
-invalidFileType = "Please select an image file"
-penColor = "Pen Color"
-penSize = "Pen Size: {{size}}px"
-removeImage = "Remove Image"
-selectFile = "Select Image File"
-signatureImageAlt = "Signature"
-signatureText = "Signature Text"
-signatureTextPlaceholder = "Enter your name..."
-textColor = "Text Color"
-typeSignature = "Type your name to create a signature"
-uploadSignature = "Upload your signature image"
-
-[certSign.collab.signRequest.signatureType]
-draw = "Draw"
-type = "Type"
-upload = "Upload"
-
 [changeCreds]
 title = "Change Credentials"
 

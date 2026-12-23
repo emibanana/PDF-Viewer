@@ -200,7 +200,7 @@ Not checked yet: an installed build, "Save PDF" on a file with no location on di
 | Item | Status | Notes |
 | --- | --- | --- |
 | Merge `editor/studio/` into `editor/core/` (one source tree) | **Open, next up** | 72 files exist in both trees; the app runs the studio copy and the `core` tests run the other. Merge them, move the rest of studio into core, then drop the studio-first aliasing and the two vitest projects. File-by-file plan: [developer/MERGE-STUDIO-INTO-CORE.md](developer/MERGE-STUDIO-INTO-CORE.md). Do this before the form-field and font work so neither adds new shadows |
-| Rework the browser tests (`frontend/src/editor/core/tests/stubbed/`) to fit the app as it is now | Done, full run pending | Reworked on 14 December 2026; tests of removed features were deleted. Only the affected specs have been run since the last changes. Playwright uses the installed Chrome (`channel: "chrome"`) |
+| Rework the browser tests (`frontend/src/editor/core/tests/stubbed/`) to fit the app as it is now | Done | Reworked on 14 December 2026; tests of removed features were deleted. Playwright uses the installed Chrome (`channel: "chrome"`) |
 | Responsive layout | Open | The phone layout is gone: there is one desktop layout, both side panels retract, and below 1024px an open panel covers the page. That handles most narrow windows; expect further fixes and tweaks (toolbar and page bar at small widths, very narrow windows where both panels overlap) |
 
 ---

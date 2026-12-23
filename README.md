@@ -44,7 +44,7 @@ Fully open source, no brand, no login required
 | _Markup_ | | | | |
 | Text markup, pen, notes, shapes, stamps, signatures | ✅ | ✅ | ✅ | ✅ |
 | Text boxes and proofreading marks | ✅ | 🟡 | ✅ | ✅ |
-| Line type, line endings and colour presets for pen, lines and shapes | ✅ | 🟡 | ✅ | ✅ |
+| Line type, line endings and a colour palette for pen, lines and shapes | ✅ | 🟡 | ✅ | ✅ |
 | Callouts, clouds and Cloud+ | 🟡 | ✅ | ✅ | 🟡 |
 | Tool Chest of reusable markup tools | 🗺️ | 🟡 | ✅ | ❌ |
 | Live properties panel and single-key tool shortcuts | ✅ | ✅ | ✅ | 🟡 |

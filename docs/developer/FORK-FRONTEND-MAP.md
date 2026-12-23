@@ -93,6 +93,8 @@ Everything the app remembers about the user lives in one file: `%APPDATA%\app.pd
 - GitHub's automatic asset `digest` (`sha256:...`) is checked after the download; the size is checked too. Upload the asset as-is (re-zipping or re-uploading under another name breaks the match).
 - Rust only downloads `https://github.com/emibanana/PDF-Viewer/releases/download/<tag>/<name>.msi`. If the repository is renamed or moved, change `RELEASE_URL_PREFIX` there and `LATEST_RELEASE_URL` in `appUpdate.ts` together.
 
+To release: `build-msi.ps1` raises the patch version itself (`-NoBump` keeps it), so build first, then commit the four version files, push, and run `gh release create vX.Y.Z` with both MSIs; the tag starts the Mac build, which attaches its `.dmg`. Run the browser tests against `dist/`, which that build leaves behind (`npx vite preview --mode studio`, `PLAYWRIGHT_BASE_URL`). To open the built app beside the installed one, build it with `-c` giving another `identifier`. The MSI cannot replace a running app cleanly, so ask the user to close it rather than ending the process.
+
 The installer is fetched with Windows' own `curl.exe` (no extra HTTP crate), saved under `%TEMP%\PDF-Viewer-update`, then started with `msiexec /i`; the app closes every window through the normal close path, so the unsaved-changes prompt still applies. The "Do not remind me about updates" checkbox is the same flag as the Settings switch "Check for updates when the app starts" (`pdfviewer.updates.autoCheck` in localStorage); a manual "Check for Updates" still works when it is off.
 
 ## Scanned pages and OCR
