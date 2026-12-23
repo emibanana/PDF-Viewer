@@ -347,12 +347,6 @@ title = "Adjusted PDF"
 tags = "resize,modify,dimension,adapt"
 title = "Adjust Page Scale"
 
-[admin.settings.unsavedChanges]
-cancel = "Keep Editing"
-discard = "Discard Changes"
-message = "You have unsaved changes. Do you want to discard them?"
-title = "Unsaved Changes"
-
 [alphabetOptions]
 arabic = "Arabic"
 chinese = "Chinese (Simplified)"
@@ -4310,10 +4304,7 @@ showLess = "Show less"
 showMore = "Show {{count}} more"
 
 [superSearch.group]
-docs = "Docs"
 files = "Files"
-pages = "Pages"
-processor = "Processor"
 settings = "Settings"
 tools = "Tools"
 

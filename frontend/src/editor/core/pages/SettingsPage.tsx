@@ -19,10 +19,6 @@ import SuperSearch from "@editor/components/shared/superSearch/SuperSearch";
 import { useEditorSearchScopes } from "@editor/hooks/useSuperSearch";
 import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
 import type { NavKey } from "@editor/components/shared/config/types";
-import {
-  UnsavedChangesProvider,
-  useUnsavedChanges,
-} from "@editor/contexts/UnsavedChangesContext";
 import { QuickNavHostBridge } from "@editor/components/shared/quickNav/QuickNavHostBridge";
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
 import { READER_PATH } from "@editor/routes/readerRoute";
@@ -41,12 +37,12 @@ function sectionFromPath(pathname: string): string | null {
   return match?.[1] ?? null;
 }
 
-const SettingsPageInner: React.FC = () => {
+/** Full-page settings. */
+export default function SettingsPage() {
   const { t } = useTranslation();
   const [contentRef, setContentRef] = useState<HTMLDivElement | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const { confirmIfDirty } = useUnsavedChanges();
   const { preferences } = usePreferences();
   const goToStartupView = () => {
     const view = preferences.defaultStartupView;
@@ -122,24 +118,6 @@ const SettingsPageInner: React.FC = () => {
     [navigate],
   );
 
-  const handleNavigation = useCallback(
-    async (key: NavKey) => {
-      if (!(await confirmIfDirty())) return;
-      switchSection(key);
-    },
-    [confirmIfDirty, switchSection],
-  );
-
-  // The rail sits beside the page, so its entries are exits too.
-  const requestNavigation = useCallback(
-    (go: () => void) => {
-      void confirmIfDirty().then((ok) => {
-        if (ok) go();
-      });
-    },
-    [confirmIfDirty],
-  );
-
   // Sections dispatch `appConfig:navigate` to send the user to a sibling tab.
   useEffect(() => {
     const handler = (ev: Event) => {
@@ -196,10 +174,7 @@ const SettingsPageInner: React.FC = () => {
 
   return (
     <div className="settings-page">
-      <QuickNavHostBridge
-        requestNavigation={requestNavigation}
-        onGoToStartupView={goToStartupView}
-      />
+      <QuickNavHostBridge onGoToStartupView={goToStartupView} />
 
       <aside
         className="settings-page__nav modal-nav"
@@ -239,7 +214,7 @@ const SettingsPageInner: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => {
-                          if (!isDisabled) void handleNavigation(item.key);
+                          if (!isDisabled) switchSection(item.key);
                         }}
                         className={`modal-nav-item ${isActive ? "active" : ""}`}
 
@@ -351,14 +326,5 @@ const SettingsPageInner: React.FC = () => {
 
       {overlay}
     </div>
-  );
-};
-
-/** Full-page settings: account, preferences and every server setting. */
-export default function SettingsPage() {
-  return (
-    <UnsavedChangesProvider>
-      <SettingsPageInner />
-    </UnsavedChangesProvider>
   );
 }

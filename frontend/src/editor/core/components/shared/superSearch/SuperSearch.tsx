@@ -51,8 +51,8 @@ interface SuperSearchSection {
 interface SuperSearchProps {
   /**
    * Results provider, called as a hook — it MUST be referentially stable for
-   * the component's lifetime. Defaults to the editor's files/tools/settings/
-   * Processor provider; the portal passes its own destinations provider.
+   * the component's lifetime. Defaults to the editor's files/tools/settings
+   * provider.
    */
   useResults?: (
     query: string,

@@ -4,12 +4,11 @@ import type { IconName } from "@editor/ui/Icon";
 /**
  * The super search's shared contract: what a results provider returns and the
  * shapes hosts exchange with the shared rankers. Pure types, kept apart from
- * the provider implementations so leaf modules (flavor seams, the portal's
- * entity search) can depend on the contract without importing a provider —
- * which would be a circular import.
+ * the provider implementation so other modules can depend on the contract
+ * without importing the provider.
  */
 
-export type SuperSearchGroupId = "files" | "tools" | "settings" | "processor";
+export type SuperSearchGroupId = "files" | "tools" | "settings";
 
 export interface SuperSearchResult {
   /** Stable unique key across all groups. */
@@ -54,76 +53,3 @@ export interface UseSuperSearchResult {
 export interface SuperSearchQueryOptions {
   scopeIds?: readonly string[];
 }
-
-/**
- * Visibility gates of the Processor sources. Hosts pass
- * `null` while the app config is still loading — the rankers treat that as
- * "most restrictive" so gated results can appear once config lands but never
- * flash open before it.
- */
-export interface SuperSearchGates {
-  isAdmin: boolean;
-  loginEnabled: boolean;
-  portalAccessible?: boolean;
-}
-
-/**
- * The Processor's entity lanes as scope definitions — ids, the portal view
- * each targets, chip labels and typed-prefix aliases. Both hosts' chip lists
- * and the portal's entity module derive from this one list, so the chips
- * can't drift apart; it lives in the types leaf because the editor's chip
- * list must not import portal code.
- */
-export interface PortalEntityScopeDef {
-  id:
-    | "portal-users"
-    | "portal-policies"
-    | "portal-pipelines"
-    | "portal-sources";
-  /** Portal view id the scope targets (visibility check vs the page index). */
-  viewId: string;
-  /** Set when the entities now live in a settings section rather than on that page. */
-  settingsKey?: string;
-  labelKey: string;
-  labelFallback: string;
-  aliases: readonly string[];
-}
-
-/**
- * The developer-docs scope. Separate from the entity defs above: docs are a
- * bundled full-text manifest, not a fetched entity list, so they don't ride
- * the fetch cache — but they get a chip and a results group like the rest.
- */
-export const PORTAL_DOCS_SCOPE_ID = "portal-docs";
-
-export const PORTAL_ENTITY_SCOPE_DEFS: readonly PortalEntityScopeDef[] = [
-  {
-    id: "portal-users",
-    viewId: "users",
-    settingsKey: "users",
-    labelKey: "portal.nav.users",
-    labelFallback: "Users",
-    aliases: ["user", "users", "member", "members"],
-  },
-  {
-    id: "portal-policies",
-    viewId: "policies",
-    labelKey: "portal.nav.policies",
-    labelFallback: "Policies",
-    aliases: ["policy", "policies"],
-  },
-  {
-    id: "portal-pipelines",
-    viewId: "pipelines",
-    labelKey: "portal.nav.pipelines",
-    labelFallback: "Pipelines",
-    aliases: ["pipeline", "pipelines"],
-  },
-  {
-    id: "portal-sources",
-    viewId: "sources",
-    labelKey: "portal.nav.sources",
-    labelFallback: "Sources",
-    aliases: ["source", "sources"],
-  },
-];
