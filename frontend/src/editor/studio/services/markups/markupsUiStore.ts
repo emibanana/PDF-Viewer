@@ -14,8 +14,6 @@ export const BOTTOM_DOCK_MAX_HEIGHT = 720;
 
 export interface MarkupsUiState {
   bottomDockOpen: boolean;
-  /** Goes up each time the Markups List is asked to show the selected markup. */
-  listReveals: number;
   /**
    * Value pills drawn on measurement markups; on unless the user turns them off. Persisted as
    * `measureLabels`: the earlier `showMeasureLabels` stored the old default (off), which would
@@ -109,7 +107,6 @@ function loadPersisted(): Partial<MarkupsUiState> {
 function defaultState(): MarkupsUiState {
   return {
     bottomDockOpen: false,
-    listReveals: 0,
     measureLabels: true,
     bottomDockHeight: 260,
     selectedAnnotationId: null,

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { Button } from "@editor/ui/Button";
-import { useShowInMarkupsList } from "@editor/components/viewer/markups/MarkupsBottomDock";
+import { useMarkupsListToggle } from "@editor/components/viewer/markups/MarkupsBottomDock";
 import { showReaderNavTab } from "@editor/utils/readerNavStore";
 import type { FirstLinkTarget } from "@editor/components/viewer/useAnnotationMenuHandlers";
 import "@editor/components/viewer/TextSelectionMenu.css";
@@ -44,17 +44,20 @@ export function EditTextButton({ onEdit }: { onEdit: () => void }) {
 /** Shows the markup's row in the Markups List, and its properties in the side panel. */
 export function MarkupPanelButtons() {
   const { t } = useTranslation();
-  const showInList = useShowInMarkupsList();
+  const list = useMarkupsListToggle();
   const propertiesLabel = t("annotation.properties", "Properties");
-  const listLabel = t("annotation.showInList", "Show in Markups List");
+  const listLabel = list?.open
+    ? t("annotation.closeList", "Close Markups List")
+    : t("annotation.showInList", "Show in Markups List");
   return (
     <>
-      {showInList && (
+      {list && (
         <Tooltip label={listLabel} withArrow>
           <button
             type="button"
-            className="embedpdf-floating-btn"
-            onClick={showInList}
+            className={`embedpdf-floating-btn ${list.open ? "embedpdf-floating-btn-active" : ""}`}
+            aria-pressed={list.open}
+            onClick={list.toggle}
             aria-label={listLabel}
           >
             <Icon name="table-of-contents" size={18} />

@@ -7,32 +7,28 @@ import {
 import { useSplitView } from "@editor/services/splitView/splitViewStore";
 import { useDockResize } from "@editor/components/viewer/markups/useDockResize";
 import { MarkupsList } from "@editor/components/viewer/markups/MarkupsList";
+import type { MarkupsListToggle } from "@editor-core/components/viewer/markups/MarkupsBottomDock";
 import { MarkupsPopoutHost } from "@editor/components/viewer/markups/MarkupsPopoutHost";
 import { openMarkupsPopout } from "@editor/services/markups/openPopout";
 import { useLocalListSource } from "@editor/services/markups/useLocalListSource";
 import "@editor/components/viewer/markups/MarkupsDocks.css";
 
 /**
- * Opens the Markups List at the selected markup's row; null while a comparison view hides the
- * list. A fresh list has no filter that could hide the row, and scrolls to the selection.
+ * Opens the Markups List at the selected markup's row, or closes it; null while a comparison view
+ * hides the list. A fresh list has no filter that could hide the row, and scrolls to the selection.
  */
-export function useShowInMarkupsList(): (() => void) | null {
+export function useMarkupsListToggle(): MarkupsListToggle | null {
   const splitOpen = useSplitView().open;
+  const open = useMarkupsUi((state) => state.bottomDockOpen);
   if (splitOpen) return null;
-  return () =>
-    setMarkupsUi({
-      bottomDockOpen: true,
-      listReveals: getMarkupsUiState().listReveals + 1,
-    });
+  return { open, toggle: () => setMarkupsUi({ bottomDockOpen: !open }) };
 }
 
 function DockList() {
   const { t } = useTranslation();
   const source = useLocalListSource();
-  const reveals = useMarkupsUi((state) => state.listReveals);
   return (
     <MarkupsList
-      key={reveals}
       source={source}
       onClose={() => setMarkupsUi({ bottomDockOpen: false })}
       onPopOut={() =>

@@ -1,8 +1,74 @@
 /* The selected markup's visual layer (first child of its container) gets a halo
    that traces its actual shape, so it stands out among neighbouring markups.
    Only a selected markup renders .markup-node handles. */
-[data-annotation-layer] [data-no-interaction]:has(.markup-node) > div:first-child {
+[data-annotation-layer]
+  [data-no-interaction]:has(.markup-node)
+  > div:first-child {
   filter: url(#markup-selection-glow);
+}
+
+/* The filter blurs the markup's whole box, which at every frame of a zoom costs more than the
+   frame. Meanwhile the shape's transparent hit area draws the halo as a plain wide line. */
+[data-annotation-layer][data-zooming]
+  [data-no-interaction]:has(.markup-node)
+  > div:first-child {
+  filter: none;
+}
+
+[data-annotation-layer][data-zooming]
+  [data-no-interaction]:has(.markup-node)
+  > div:first-child
+  svg
+  [style*="cursor: move"] {
+  stroke: rgba(45, 127, 198, 0.6);
+  stroke-width: 9px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A selected shape is moved by its own line or area, not by the box around it, so whatever else
+   lies in that box stays clickable; useSelectedMarkupPointer.ts passes the press on. A markup
+   whose hit area is an HTML box (text, stamp, callout) keeps the plugin's. */
+[data-no-interaction]:has(.markup-node):not(
+    :has(> div:first-child div[style*="cursor: move"])
+  ) {
+  & > div:first-child svg [style*="cursor: move"] {
+    pointer-events: visiblePainted !important;
+  }
+
+  &:has(> div:first-child svg [style*="cursor: move"])
+    > div:nth-child(2)
+    > div:last-child {
+    pointer-events: none !important;
+  }
+}
+
+/* The box around a shape that has nodes of its own says nothing. */
+[data-no-interaction] > div > div:has(> .markup-node--vertex) {
+  outline: none !important;
+}
+
+/* Handles stay above neighbouring markups. */
+[data-no-interaction]:has(.markup-node) > div:nth-child(2) {
+  z-index: 3 !important;
+}
+
+[data-markup-press="move"] {
+  cursor: move !important;
+}
+
+[data-markup-press="select"] {
+  cursor: pointer !important;
+}
+
+.markup-node--vertex {
+  cursor: move !important;
+}
+
+/* Easier to hit than it looks. */
+.markup-node::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
 }
 
 .markup-node {

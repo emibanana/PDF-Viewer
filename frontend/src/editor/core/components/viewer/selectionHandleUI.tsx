@@ -41,7 +41,7 @@ function sharp(
   return (
     <div
       {...rest}
-      className="markup-node"
+      className={round ? "markup-node markup-node--vertex" : "markup-node"}
       onPointerDown={(e) => {
         (onPointerDown as PointerHandler | undefined)?.(e);
         markNodeDrag(e);

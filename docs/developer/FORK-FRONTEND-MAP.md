@@ -74,7 +74,8 @@ Everything the app remembers about the user lives in one file: `%APPDATA%\app.pd
 - An unedited markup shows the file's own appearance. `useAppearanceStream: false` on a tool or renderer throws it away for every markup it matches, including other programs'.
 - Markups stack in the file's `/Annots` order. A `zIndex` on a renderer lifts every markup it matches above later ones, so Revu's filled callout boxes hid the photos and sketches drawn on them.
 
-- A selected markup's properties are edited in one place, the Measure panel (`PropertiesPanel.tsx`); the floating bar's Properties and Show in Markups List buttons only open panels. Line styles are the dash patterns in `core/components/annotation/shared/annotationStyle.ts`.
+- A selected markup's properties are edited in one place, the Measure panel (`PropertiesPanel.tsx`); the floating bar's Properties button only opens it, and its list button opens and closes the Markups List. Line styles are the dash patterns in `core/components/annotation/shared/annotationStyle.ts`.
+- A selected drawn shape is moved by its own line or area. The plugin moves it by its bounding box, which `selectionHandleUI.css` switches off; `useSelectedMarkupPointer.ts` hands presses on the shape to that box and puts the selected shape ahead of markups drawn above it. It finds the shape by the `cursor: move` style on the renderer's hit element, so a new renderer needs a transparent hit element with that cursor.
 - Every colour field uses `core/ui/ColorPalette.tsx` (a matrix, with the free picker under "More colors"): as a dropdown through `PaletteColorInput` or `ColorInput`, never Mantine's `ColorInput` or `ColorPicker` directly.
 
 ## Right-click and Shift

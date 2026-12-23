@@ -98,6 +98,7 @@ import { SETTLED_STAMP_RENDERER } from "@editor/components/viewer/SettledStampRe
 import { STUDIO_ANNOTATION_RENDERERS } from "@editor/components/viewer/studioAnnotationRenderers";
 import { VIEWER_VIEWPORT_ATTR } from "@editor/components/viewer/usePagesPastInset";
 import { useMiddleButtonPan } from "@editor/components/viewer/useMiddleButtonPan";
+import { useSelectedMarkupPointer } from "@editor/components/viewer/useSelectedMarkupPointer";
 import { Center, Loader, Stack, Text } from "@mantine/core";
 import { ScrollAPIBridge } from "@editor/components/viewer/ScrollAPIBridge";
 import { RenderFormsBridge } from "@editor/components/viewer/RenderFormsBridge";
@@ -920,6 +921,7 @@ function DocumentViewport({
 }: DocumentViewportProps) {
   const drawArmed = useDrawToolArmed();
   useMiddleButtonPan();
+  useSelectedMarkupPointer();
   return (
     <ViewerGlobalPointerProvider documentId={documentId}>
       <Viewport

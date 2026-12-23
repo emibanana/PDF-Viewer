@@ -56,6 +56,7 @@ export function ZoomSettledLayer({
   return (
     <div
       {...attributes}
+      data-zooming={ratio === 1 ? undefined : ""}
       style={{
         position: "absolute",
         left: 0,

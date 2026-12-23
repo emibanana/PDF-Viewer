@@ -71,12 +71,13 @@
 .reader-panel .mantine-ScrollArea-viewport::after {
   content: "";
   position: sticky;
-  bottom: 0;
+  /* Sticky and block layout both stop at the scroller's padding; the edge has to cover it. */
+  bottom: calc(-1 * var(--reader-panel-pad-end, 0px));
   z-index: 2;
   display: block;
   flex: none;
   height: 2.5rem;
-  margin-top: -2.5rem;
+  margin: -2.5rem calc(-1 * var(--reader-panel-pad, 0px)) 0;
   pointer-events: none;
   background: linear-gradient(transparent, var(--c-bg));
   backdrop-filter: blur(3px);
@@ -151,9 +152,10 @@
 
 /* Recent takes the top third, the folder listing the rest. */
 .reader-panel__recent {
+  --reader-panel-pad: 0.5rem;
   flex: 0 0 33%;
   min-height: 0;
-  padding: 0 0.5rem;
+  padding: 0 var(--reader-panel-pad);
   overflow-y: auto;
 }
 
@@ -166,11 +168,12 @@
 }
 
 .reader-panel__section {
+  --reader-panel-pad: 0.5rem;
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-height: 0;
-  padding: 0 0.5rem;
+  padding: 0 var(--reader-panel-pad);
   overflow-y: auto;
 }
 
@@ -233,9 +236,11 @@
 }
 
 .reader-panel__measure {
+  --reader-panel-pad: 0.75rem;
+  --reader-panel-pad-end: 0.75rem;
   flex: 1;
   min-height: 0;
-  padding: 0 0.75rem 0.75rem;
+  padding: 0 var(--reader-panel-pad) var(--reader-panel-pad-end);
   overflow-y: auto;
 }
 
