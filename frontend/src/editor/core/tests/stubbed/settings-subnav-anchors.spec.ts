@@ -3,16 +3,16 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 const SUBNAV = ".settings-page__subnav-item";
 const ACTIVE = `${SUBNAV}[aria-current="true"]`;
 
-async function openSystem(page: import("@playwright/test").Page) {
+async function openGeneral(page: import("@playwright/test").Page) {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/settings/adminGeneral");
+  await page.goto("/settings/general");
   await expect(page.locator(".settings-page")).toBeVisible({ timeout: 30_000 });
   await page.locator(".settings-card").first().waitFor({ timeout: 20_000 });
   await page.waitForTimeout(1400);
 }
 
 test("sub-headings are real #slug anchors", async ({ page }) => {
-  await openSystem(page);
+  await openGeneral(page);
   const hrefs = await page
     .locator(SUBNAV)
     .evaluateAll((els) => els.map((a) => a.getAttribute("href")));
@@ -21,7 +21,7 @@ test("sub-headings are real #slug anchors", async ({ page }) => {
 });
 
 test("the slug follows the reader down the page", async ({ page }) => {
-  await openSystem(page);
+  await openGeneral(page);
   // Short enough that General scrolls.
   await page.setViewportSize({ width: 1280, height: 500 });
   const top = await page.locator(ACTIVE).textContent();
@@ -40,7 +40,7 @@ test("the slug follows the reader down the page", async ({ page }) => {
 });
 
 test("clicking a sub-heading wins over the scroll spy", async ({ page }) => {
-  await openSystem(page);
+  await openGeneral(page);
   const target = page.locator(SUBNAV).nth(2);
   const href = await target.getAttribute("href");
   await target.click();
@@ -49,6 +49,6 @@ test("clicking a sub-heading wins over the scroll spy", async ({ page }) => {
 });
 
 test("the settings nav has no back control", async ({ page }) => {
-  await openSystem(page);
+  await openGeneral(page);
   await expect(page.locator('[data-testid="settings-back"]')).toHaveCount(0);
 });

@@ -1,67 +1,8 @@
 import type React from "react";
 import type { IconName } from "@editor/ui/Icon";
 
-// Single source of truth for all valid nav keys
-export const VALID_NAV_KEYS = [
-  "preferences",
-  "notifications",
-  "connections",
-  "account",
-  "general",
-  "people",
-  "teams",
-  "security",
-  "identity",
-  "plan",
-  "payments",
-  "requests",
-  "developer",
-  "api-keys",
-  "mcp",
-  "connectedAccounts",
-  "hotkeys",
-  "adminGeneral",
-  "adminSecurity",
-  "adminConnections",
-  "adminPrivacy",
-  "adminDatabase",
-  "adminAdvanced",
-  "adminLegal",
-  "adminPremium",
-  "adminFeatures",
-  "adminPlan",
-  "adminAudit",
-  "adminUsage",
-  "adminEndpoints",
-  "adminStorageSharing",
-  "adminFolderAccess",
-  "adminMcp",
-  "adminAiGeneral",
-  "adminAiModels",
-  "adminAiDocuments",
-  "adminAiLimits",
-  // Holds all four AI rows above; they stay listed so their deep links alias.
-  "adminAi",
-  "help",
-  "legal",
-  "backendThirdPartyLicenses",
-  "frontendThirdPartyLicenses",
-  // Holds all four of the rows above; they stay listed so their deep links alias.
-  "about",
-  "payg",
-  "account-link",
-  // Server administration moved off the processor's own nav (see
-  // portalSettingsSections).
-  "users",
-  "billing",
-  "audit",
-  "storage",
-] as const;
-
-// Derive the type from the array
-export type NavKey = (typeof VALID_NAV_KEYS)[number];
-
-// some of these are not used yet, but appear in figma designs
+/** The sections the settings page has. */
+export type NavKey = "general" | "about";
 
 // Nav structure of the settings page. Lives here (not configNavSections) so
 // consumers that only need the shape don't pull the whole section-component

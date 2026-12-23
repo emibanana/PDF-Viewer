@@ -1,24 +1,10 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
-
 /**
  * A `t()` call placed as JSX children instead of `{t()}` prints its own source.
  * The key still counts as referenced, so only the rendered page catches it.
  */
-const PAGES = [
-  "adminGeneral",
-  "adminAi",
-  "adminSecurity",
-  "adminConnections",
-  "adminLegal",
-  "adminAdvanced",
-  "adminDatabase",
-  "adminAudit",
-  "adminUsage",
-  "adminPlan",
-  "general",
-  "about",
-];
+const PAGES = ["general", "about"];
 
 for (const key of PAGES) {
   test(`${key} renders no raw translation calls`, async ({ page }) => {

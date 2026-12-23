@@ -33,6 +33,8 @@ Studio tests import their subject relatively (`./merge`). The studio vitest proj
 
 `public/locales/en-US/translation.toml` is the source. Two tests enforce it: `tests/missingTranslations.test.ts` (a key used in source must exist) and `tests/unusedTranslations.test.ts` (a key with no reference must be removed). Deleting a feature therefore means deleting its keys too; the test prints each as `Unused en-US translation: <dotted.key>`, and a table-with-a-value is stored as `_value`. Plural keys use `_one` / `_other`.
 
+Settings has two sections, General and About. Super search finds a setting only through its row in `core/data/settingsSearchIndex.ts`, so add one with every new setting; `settingsSectionTargets.test.ts` fails when a `setting-*` id has none.
+
 ## Removed features (stale code and tests)
 
 The "Wipe backend-only tools" commit removed the tool pages for compress, OCR, convert, repair, certSign, Automate and others. `types/toolId.ts` lists what is left; `OPERATION_ONLY_TOOL_IDS` are operations kept only because live features call them. Tests that still import a removed tool (for example `@editor/tools/Compress`) fail to resolve and should be rewritten or deleted along with the feature, not worked around.

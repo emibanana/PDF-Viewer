@@ -56,7 +56,7 @@ export interface SuperSearchQueryOptions {
 }
 
 /**
- * Visibility gates shared by the settings and Processor sources. Hosts pass
+ * Visibility gates of the Processor sources. Hosts pass
  * `null` while the app config is still loading — the rankers treat that as
  * "most restrictive" so gated results can appear once config lands but never
  * flash open before it.
@@ -65,19 +65,6 @@ export interface SuperSearchGates {
   isAdmin: boolean;
   loginEnabled: boolean;
   portalAccessible?: boolean;
-  /**
-   * Whether no-login mode keeps the read-only admin settings preview
-   * (`system.showSettingsWhenNoLogin`, default true). Mirrors the settings
-   * nav builder's admin gate: `isAdmin || (!loginEnabled && this)`.
-   */
-  showSettingsWhenNoLogin?: boolean;
-  /**
-   * True for a signed-out (anonymous) session. Gates account-bound sections
-   * on hosts where auth state, not the local backend config, is the truth
-   * (SaaS). Hosts whose users are always signed in may omit it.
-   */
-  isAnonymous?: boolean;
-  mcpEnabled?: boolean;
 }
 
 /**

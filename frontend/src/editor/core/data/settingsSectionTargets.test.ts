@@ -1,4 +1,6 @@
 // @vitest-environment node
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BASE_SECTION_ALIASES } from "@editor/data/settingsAliases";
 import { SETTINGS_SEARCH_INDEX } from "@editor/data/settingsSearchIndex";
@@ -37,5 +39,28 @@ describe("settings section targets", () => {
         `${e.anchor}: alias -> ${BASE_SECTION_ALIASES[e.anchor]}, index -> ${e.section}`,
     );
     expect(disagreeing).toEqual([]);
+  });
+
+  it("indexes every setting row and links only to ids that exist", () => {
+    const ids = ["core", "studio"].flatMap((layer) => {
+      const dir = path.resolve(
+        `src/editor/${layer}/components/shared/config/configSections`,
+      );
+      return fs
+        .readdirSync(dir, { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith(".tsx"))
+        .flatMap((file) => [
+          ...fs
+            .readFileSync(path.join(dir, file), "utf8")
+            .matchAll(/\bid="([\w-]+)"/g),
+        ])
+        .map((match) => match[1]);
+    });
+    const anchors = SETTINGS_SEARCH_INDEX.map((e) => e.anchor);
+
+    expect(anchors.filter((a) => !ids.includes(a))).toEqual([]);
+    expect(
+      ids.filter((id) => id.startsWith("setting-") && !anchors.includes(id)),
+    ).toEqual([]);
   });
 });

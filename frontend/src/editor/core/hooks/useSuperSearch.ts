@@ -21,11 +21,7 @@ import { FileDocIcon } from "@editor/components/shared/FileDocIcon";
 import { getFileDocVariant } from "@editor/components/shared/filePreview/getFileTypeIcon";
 import { detectFileExtension } from "@editor/utils/fileUtils";
 import { openExternalUrl } from "@editor/utils/safeNavigation";
-import {
-  rankByFuzzy,
-  idToWords,
-  FUZZY_MIN_SCORE,
-} from "@editor/utils/fuzzySearch";
+import { rankByFuzzy, idToWords } from "@editor/utils/fuzzySearch";
 import type { StirlingFileStub } from "@editor/types/fileContext";
 import type { ToolId } from "@editor/types/toolId";
 import {
@@ -34,10 +30,6 @@ import {
 } from "@editor/data/toolsTaxonomy";
 import { SETTINGS_SEARCH_INDEX } from "@editor/data/settingsSearchIndex";
 import { SETTINGS_SECTION_REGISTRY } from "@editor/data/settingsSectionRegistry";
-import {
-  buildMatchSnippet,
-  findSettingsContentMatch,
-} from "@editor/data/settingsContentSearch";
 import {
   PROCESSOR_SEARCH_INDEX,
   isPortalEntityScopeAccessible,
@@ -82,14 +74,11 @@ const GROUP_ORDER: SuperSearchGroupId[] = [
   "processor",
 ];
 
-/** The one local user: no login, no admin, no portal, no MCP. */
+/** The one local user: no login, no admin, no portal. */
 const LOCAL_USER_GATES: SuperSearchGates = {
   isAdmin: false,
   loginEnabled: false,
   portalAccessible: false,
-  isAnonymous: false,
-  showSettingsWhenNoLogin: true,
-  mcpEnabled: false,
 };
 
 export function useSuperSearchGates(): SuperSearchGates {
@@ -281,55 +270,25 @@ export function rankToolResults(
 export function rankSettingsResults(
   trimmed: string,
   t: TFunction,
-  gates: SuperSearchGates | null,
   openSettings: (section: string, anchor?: string) => void,
   limit = GROUP_RESULT_CEILING,
 ): SuperSearchResult[] {
   if (!trimmed) return [];
 
-  // Sections gated like the settings nav. The registry resolves per build
-  // (core / proprietary / saas / desktop), so this only ever sees sections
-  // the current build's settings page can actually show.
-  const visibleSections = SETTINGS_SECTION_REGISTRY.filter((s) => {
-    // Null gates (config still loading): hide every gated section.
-    // requiresLogin keys off the deployment's login *mode*, mirroring the nav
-    // builder: with login on the editor is login-walled (an unauthenticated
-    // visitor never reaches this code), and with login off those sections
-    // (account, API keys) have no meaning. Actual per-session auth state only
-    // matters on SaaS, where requiresAccount/isAnonymous carries it.
-    if (s.requiresLogin && !(gates?.loginEnabled ?? false)) return false;
-    // Admin-area sections mirror the builder's gate: admins always; no-login
-    // mode only while system.showSettingsWhenNoLogin keeps the admin preview.
-    const adminGateOpen =
-      !!gates &&
-      (gates.isAdmin ||
-        (!gates.loginEnabled && (gates.showSettingsWhenNoLogin ?? true)));
-    if (s.adminArea && !adminGateOpen) return false;
-    // Account-bound sections mirror the SaaS builder's `!isAnonymous` gate.
-    if (s.requiresAccount && (gates ? (gates.isAnonymous ?? false) : true))
-      return false;
-    // The processor's own sections mirror its nav builder's portalAccess gate.
-    if (s.requiresPortalAccess && gates?.portalAccessible !== true)
-      return false;
-    if (s.requiresMcp && gates?.mcpEnabled !== true) return false;
-    return true;
-  });
   // Row context: the display label of the section the row lives in.
   const sectionLabelFor = new Map(
-    visibleSections.map((s) => [s.key, t(s.labelKey, s.labelFallback)]),
+    SETTINGS_SECTION_REGISTRY.map((s) => [
+      s.key,
+      t(s.labelKey, s.labelFallback),
+    ]),
   );
 
-  // Row-level entries (deep-link by slug) take priority. Rows for
-  // sections this build/user can't open are dropped with them.
-  const rowMatches = rankByFuzzy(
-    SETTINGS_SEARCH_INDEX.filter((e) => sectionLabelFor.has(e.section)),
-    trimmed,
-    [
-      (e) => t(e.labelKey, e.labelFallback),
-      (e) => e.labelFallback,
-      (e) => e.keywords?.join(" ") ?? "",
-    ],
-  );
+  // Row-level entries (deep-link by slug) take priority.
+  const rowMatches = rankByFuzzy(SETTINGS_SEARCH_INDEX, trimmed, [
+    (e) => t(e.labelKey, e.labelFallback),
+    (e) => e.labelFallback,
+    (e) => e.keywords?.join(" ") ?? "",
+  ]);
   const rows: SuperSearchResult[] = rowMatches.map(({ item, score }) => ({
     key: `setting:${item.section}:${item.anchor}`,
     group: "settings",
@@ -339,14 +298,13 @@ export function rankSettingsResults(
     score: score + 1, // nudge rows above bare section matches
     onSelect: () => openSettings(item.section, item.anchor),
   }));
-  // The nav group a section lives under, shown as result context (joined to a
-  // content-match snippet with " · ").
+  // The nav group a section lives under, shown as result context.
   const groupTitle = (s: (typeof SETTINGS_SECTION_REGISTRY)[number]) =>
     s.groupLabelKey
       ? t(s.groupLabelKey, s.groupLabelFallback ?? "")
       : undefined;
 
-  const sectionMatches = rankByFuzzy(visibleSections, trimmed, [
+  const sectionMatches = rankByFuzzy(SETTINGS_SECTION_REGISTRY, trimmed, [
     (s) => t(s.labelKey, s.labelFallback),
     (s) => s.labelFallback,
     (s) => s.keywords?.join(" ") ?? "",
@@ -363,40 +321,7 @@ export function rankSettingsResults(
     }),
   );
 
-  // Content matches: sections whose rendered copy contains the query, so terms
-  // with no curated keyword ("SMTP", a field label) still find their section.
-  // Ranked below every label/keyword match; 3+ chars so a single letter doesn't
-  // match half the modal. Sections already surfaced by a label match — their
-  // own or a row's — are skipped so the same hit isn't listed twice.
-  const labelMatchedKeys = new Set<string>([
-    ...sectionMatches.map(({ item }) => item.key),
-    ...rowMatches.map(({ item }) => item.section),
-  ]);
-  const contentMatches: SuperSearchResult[] =
-    trimmed.length < 3
-      ? []
-      : visibleSections
-          .filter((s) => !labelMatchedKeys.has(s.key))
-          .flatMap((s) => {
-            const match = findSettingsContentMatch(s.key, trimmed, t);
-            if (!match) return [];
-            const snippet = buildMatchSnippet(match, trimmed);
-            const group = groupTitle(s);
-            return [
-              {
-                key: `setting-content:${s.key}`,
-                group: "settings",
-                title: t(s.labelKey, s.labelFallback),
-                subtitle: group ? `${group} · ${snippet}` : snippet,
-                iconName: "settings",
-                // Always below the weakest possible label/keyword match.
-                score: FUZZY_MIN_SCORE - 10,
-                onSelect: () => openSettings(s.key),
-              },
-            ];
-          });
-
-  return [...rows, ...sections, ...contentMatches]
+  return [...rows, ...sections]
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
 }
@@ -577,7 +502,7 @@ export function useSuperSearch(
           ? rankToolResults(toolRegistry, trimmed, openTool)
           : [],
         settings: scopeEnabled("settings")
-          ? rankSettingsResults(trimmed, t, gates, openSettings)
+          ? rankSettingsResults(trimmed, t, openSettings)
           : [],
         processor: scopeEnabled("processor")
           ? rankProcessorResults(trimmed, t, gates, selectProcessorEntry)
