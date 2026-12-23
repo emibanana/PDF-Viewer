@@ -12,9 +12,7 @@ import OperationButton, {
 } from "@editor/components/tools/shared/OperationButton";
 import { StirlingFile } from "@editor/types/fileContext";
 import { useAllFiles } from "@editor/contexts/FileContext";
-import { useViewer } from "@editor/contexts/ViewerContext";
 import { useNavigationState } from "@editor/contexts/NavigationContext";
-import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 export interface ScopedOperationButtonProps extends OperationButtonProps {
   selectedFiles: StirlingFile[];
@@ -22,11 +20,10 @@ export interface ScopedOperationButtonProps extends OperationButtonProps {
 }
 
 /**
- * Wraps OperationButton with scope-aware button text and a filename note.
+ * Wraps OperationButton with scope-aware button text.
  *
- * - Viewer mode (multiple files loaded): appends "(this file)" to button text and
- *   shows a note naming the exact file that will be processed.
- * - N>1 files loaded: appends "(N files)" to button text.
+ * - Running on N>1 files: appends "(N files)" to button text.
+ * - Viewer mode, running on one of several open files: appends "(this file)".
  * - All other cases: no change to button text or layout.
  */
 export function ScopedOperationButton({
@@ -36,7 +33,6 @@ export function ScopedOperationButton({
 }: ScopedOperationButtonProps) {
   const { t } = useTranslation();
   const { workbench } = useNavigationState();
-  const { activeFileIndex } = useViewer();
   const { files: allFiles, fileIds } = useAllFiles();
 
   // Disable until all files are hydrated — running early would silently skip unloaded files.
@@ -54,20 +50,12 @@ export function ScopedOperationButton({
 
   let scopedText = baseText;
   if (!disableScopeHints && !disabledForViewerMode) {
-    if (isViewerMode && hasMultipleFilesLoaded) {
-      scopedText = `${baseText} (${t("tool.scopeThisFile", "this file")})`;
-    } else if (!isViewerMode && selectedFiles.length > 1) {
+    if (selectedFiles.length > 1) {
       scopedText = `${baseText} (${selectedFiles.length} ${t("tool.scopeFiles", "files")})`;
+    } else if (isViewerMode && hasMultipleFilesLoaded) {
+      scopedText = `${baseText} (${t("tool.scopeThisFile", "this file")})`;
     }
   }
-
-  const viewerFileName =
-    !disableScopeHints &&
-    !disabledForViewerMode &&
-    isViewerMode &&
-    hasMultipleFilesLoaded
-      ? allFiles[activeFileIndex]?.name
-      : null;
 
   const pendingCount = fileIds.length - allFiles.length;
   const isBulkLoading = pendingCount > 1;
@@ -129,20 +117,6 @@ export function ScopedOperationButton({
           submitText={scopedText}
           disabledReason={effectiveDisabledReason}
         />
-      )}
-      {viewerFileName && (
-        <Text
-          size="xs"
-          c="dimmed"
-          ta="center"
-          mx="md"
-          mt={2}
-          className={privateContentClassName}
-        >
-          {t("tool.singleFileScope", "Only applying to: {{fileName}}", {
-            fileName: viewerFileName,
-          })}
-        </Text>
       )}
     </>
   );

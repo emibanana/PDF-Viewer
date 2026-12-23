@@ -60,3 +60,5 @@ export * from "@editor/ui/Slider";
 export * from "@editor/ui/MultiSelect";
 export * from "@editor/ui/NumberInput";
 export * from "@editor/ui/ColorInput";
+export * from "@editor/ui/ColorPalette";
+export * from "@editor/ui/PaletteColorInput";

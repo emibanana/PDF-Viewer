@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PdfAnnotationBorderStyle } from "@embedpdf/models";
-import { MEASURE_TOOL_SPECS, readMarkupCustom, type MeasureToolSpec } from "./markupModel";
+import {
+  MEASURE_TOOL_SPECS,
+  readMarkupCustom,
+  type MeasureToolSpec,
+} from "./markupModel";
 import {
   loadStoredToolDefaults,
   pluginPatchFor,
@@ -9,9 +13,13 @@ import {
   toolDefaultsFromPlugin,
 } from "./toolDefaults";
 
-const specOf = (kind: string): MeasureToolSpec => MEASURE_TOOL_SPECS.find((spec) => spec.kind === kind) as MeasureToolSpec;
+const specOf = (kind: string): MeasureToolSpec =>
+  MEASURE_TOOL_SPECS.find((spec) => spec.kind === kind) as MeasureToolSpec;
 
-function pluginDefaultsOf(kind: "wall" | "area" | "length", extra: Record<string, unknown> = {}) {
+function pluginDefaultsOf(
+  kind: "wall" | "area" | "length",
+  extra: Record<string, unknown> = {},
+) {
   const spec = specOf(kind);
   return {
     subject: spec.subject,
@@ -53,7 +61,12 @@ describe("sanitizeToolDefaults", () => {
         depth: 0.2,
         extra: 1,
       }),
-    ).toEqual({ subject: "Wall type A", strokeColor: "#112233", strokeWidth: 3, depth: 0.2 });
+    ).toEqual({
+      subject: "Wall type A",
+      strokeColor: "#112233",
+      strokeWidth: 3,
+      depth: 0.2,
+    });
   });
 
   it("returns nothing for data that is not an object", () => {
@@ -82,7 +95,10 @@ describe("stored defaults", () => {
   });
 
   it("ignores tools it does not know", () => {
-    localStorage.setItem("markups.toolDefaults", JSON.stringify({ measureNothing: { strokeWidth: 4 } }));
+    localStorage.setItem(
+      "markups.toolDefaults",
+      JSON.stringify({ measureNothing: { strokeWidth: 4 } }),
+    );
     expect(loadStoredToolDefaults()).toEqual({});
   });
 
@@ -93,13 +109,17 @@ describe("stored defaults", () => {
         throw new Error("quota");
       },
     });
-    expect(() => saveToolDefaults("measureLength", { strokeWidth: 4 })).not.toThrow();
+    expect(() =>
+      saveToolDefaults("measureLength", { strokeWidth: 4 }),
+    ).not.toThrow();
   });
 });
 
 describe("toolDefaultsFromPlugin", () => {
   it("reads the plugin's defaults", () => {
-    expect(toolDefaultsFromPlugin(specOf("area"), pluginDefaultsOf("area"))).toEqual({
+    expect(
+      toolDefaultsFromPlugin(specOf("area"), pluginDefaultsOf("area")),
+    ).toEqual({
       subject: "Area",
       strokeColor: "#e53935",
       fillColor: "#ff8a80",
@@ -110,32 +130,52 @@ describe("toolDefaultsFromPlugin", () => {
   });
 
   it("reads a stored wall height", () => {
-    const defaults = pluginDefaultsOf("wall", { custom: { markup: { v: 1, kind: "wall", height: 2.4 } } });
+    const defaults = pluginDefaultsOf("wall", {
+      custom: { markup: { v: 1, kind: "wall", height: 2.4 } },
+    });
     expect(toolDefaultsFromPlugin(specOf("wall"), defaults).height).toBe(2.4);
   });
 });
 
 describe("pluginPatchFor", () => {
   it("maps the fill colour to `color` on closed shapes only", () => {
-    expect(pluginPatchFor(specOf("area"), pluginDefaultsOf("area"), { fillColor: "#123456" })).toEqual({ color: "#123456" });
-    expect(pluginPatchFor(specOf("length"), pluginDefaultsOf("length"), { fillColor: "#123456" })).toEqual({});
+    expect(
+      pluginPatchFor(specOf("area"), pluginDefaultsOf("area"), {
+        fillColor: "#123456",
+      }),
+    ).toEqual({ color: "#123456" });
+    expect(
+      pluginPatchFor(specOf("length"), pluginDefaultsOf("length"), {
+        fillColor: "#123456",
+      }),
+    ).toEqual({});
   });
 
   it("puts a wall height into the custom fields a new markup starts with", () => {
-    const patch = pluginPatchFor(specOf("wall"), pluginDefaultsOf("wall"), { height: 2.7 });
-    expect(readMarkupCustom(patch.custom)).toMatchObject({ kind: "wall", height: 2.7 });
+    const patch = pluginPatchFor(specOf("wall"), pluginDefaultsOf("wall"), {
+      height: 2.7,
+    });
+    expect(readMarkupCustom(patch.custom)).toMatchObject({
+      kind: "wall",
+      height: 2.7,
+    });
   });
 
   it("ignores a depth on a wall and a height on a volume", () => {
-    expect(pluginPatchFor(specOf("wall"), pluginDefaultsOf("wall"), { depth: 1 })).toEqual({});
+    expect(
+      pluginPatchFor(specOf("wall"), pluginDefaultsOf("wall"), { depth: 1 }),
+    ).toEqual({});
   });
 
   it("sets a dashed pattern from the line width", () => {
-    const patch = pluginPatchFor(specOf("length"), pluginDefaultsOf("length"), { lineStyle: "dashed", strokeWidth: 4 });
+    const patch = pluginPatchFor(specOf("length"), pluginDefaultsOf("length"), {
+      lineStyle: "dashed",
+      strokeWidth: 4,
+    });
     expect(patch).toMatchObject({
       strokeStyle: PdfAnnotationBorderStyle.DASHED,
       strokeWidth: 4,
-      strokeDashArray: [12, 4],
+      strokeDashArray: [12, 8],
     });
   });
 });

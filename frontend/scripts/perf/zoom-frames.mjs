@@ -1,33 +1,57 @@
 // Frame times and main-thread hot spots of a Ctrl+wheel zoom glide in the viewer.
 //
 //   npx vite build --mode studio --outDir <dir> && npx vite preview --mode studio --outDir <dir>
-//   node scripts/perf/zoom-frames.mjs http://localhost:4173 <file.pdf> [pageIndex]
+//   node scripts/perf/zoom-frames.mjs http://localhost:4173 <file.pdf> [pageIndex] [toolId]
 //
+// A tool id (pdfTextEditor, formFill, redact...) opens that tool first, so its page layer zooms too.
 // Profile a production build: the dev build renders twice under StrictMode and runs React's dev
 // checks, which roughly doubles every React cost. Runs the installed Edge, the engine WebView2
 // uses. A smooth glide has p90 near 16.7 ms and no long tasks.
 import { chromium } from "playwright";
 
-const [url, pdf, pageArg = "1"] = process.argv.slice(2);
+const [url, pdf, pageArg = "1", toolId] = process.argv.slice(2);
 if (!url || !pdf) {
-  console.error("usage: node scripts/perf/zoom-frames.mjs <viewer url> <pdf> [pageIndex]");
+  console.error(
+    "usage: node scripts/perf/zoom-frames.mjs <viewer url> <pdf> [pageIndex] [toolId]",
+  );
   process.exit(2);
 }
 const pageIndex = Number(pageArg);
 
 const browser = await chromium.launch({ headless: true, channel: "msedge" });
-const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1.5 });
+const page = await browser.newPage({
+  viewport: { width: 1600, height: 1000 },
+  deviceScaleFactor: 1.5,
+});
 await page.goto(url);
-await page.waitForSelector('input[type="file"]', { state: "attached", timeout: 240_000 });
+await page.waitForSelector('input[type="file"]', {
+  state: "attached",
+  timeout: 240_000,
+});
 await page.locator('input[type="file"]').first().setInputFiles(pdf);
-await page.waitForSelector(`[data-page-index="${pageIndex}"]`, { timeout: 120_000 });
+await page.waitForSelector(`[data-page-index="${pageIndex}"]`, {
+  timeout: 120_000,
+});
 await page.waitForTimeout(4000);
 await page.evaluate((index) => {
   const target = document.querySelector(`[data-page-index="${index}"]`);
   const viewport = document.querySelector("[data-viewer-viewport]");
-  viewport.scrollTop += target.getBoundingClientRect().top - viewport.getBoundingClientRect().top + 40;
+  viewport.scrollTop +=
+    target.getBoundingClientRect().top -
+    viewport.getBoundingClientRect().top +
+    40;
 }, pageIndex);
 await page.waitForTimeout(3000);
+if (toolId) {
+  await page
+    .getByRole("button", { name: "Editor", exact: true })
+    .first()
+    .click();
+  await page.locator(`[data-tour="tool-button-${toolId}"]`).first().click();
+  if (toolId === "pdfTextEditor")
+    await page.waitForSelector("[data-run-id]", { timeout: 60_000 });
+  await page.waitForTimeout(4000);
+}
 const box = await (await page.$("[data-viewer-viewport]")).boundingBox();
 await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.5);
 
@@ -37,7 +61,11 @@ await cdp.send("Profiler.setSamplingInterval", { interval: 200 });
 
 async function glide(direction, notches) {
   await page.evaluate(() => {
-    const probe = (window.__zoomProbe = { frames: [], long: [], running: true });
+    const probe = (window.__zoomProbe = {
+      frames: [],
+      long: [],
+      running: true,
+    });
     let last = performance.now();
     const tick = (time) => {
       probe.frames.push(time - last);
@@ -62,7 +90,8 @@ async function glide(direction, notches) {
     probe.running = false;
     probe.observer.disconnect();
     const frames = probe.frames.slice(1).sort((a, b) => a - b);
-    const at = (q) => frames[Math.min(frames.length - 1, Math.floor(q * frames.length))];
+    const at = (q) =>
+      frames[Math.min(frames.length - 1, Math.floor(q * frames.length))];
     return {
       frames: frames.length,
       p50: +at(0.5).toFixed(1),

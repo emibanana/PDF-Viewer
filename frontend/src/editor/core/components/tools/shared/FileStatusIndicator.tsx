@@ -5,18 +5,18 @@ import { Icon } from "@editor/ui/Icon";
 import { useFilesModalContext } from "@editor/contexts/FilesModalContext";
 import { useAllFiles } from "@editor/contexts/FileContext";
 import { useFileManager } from "@editor/hooks/useFileManager";
-import { StirlingFile, StirlingFileStub } from "@editor/types/fileContext";
-import { PrivateContent } from "@editor/components/shared/PrivateContent";
+import type { StirlingFileStub } from "@editor/types/fileContext";
 import { ProtectedPdfToolNotice } from "@editor/components/tools/shared/ProtectedPdfToolNotice";
 
 export interface FileStatusIndicatorProps {
-  selectedFiles?: StirlingFile[];
+  /** Asks for files and offers the picker. */
+  needsFiles: boolean;
   minFiles?: number;
   unavailableFiles?: readonly StirlingFileStub[];
 }
 
 const FileStatusIndicator = ({
-  selectedFiles = [],
+  needsFiles,
   minFiles = 1,
   unavailableFiles = [],
 }: FileStatusIndicatorProps) => {
@@ -52,7 +52,6 @@ const FileStatusIndicator = ({
 
   if (hasRecentFiles === null) return null;
 
-  const needsFiles = selectedFiles.length < minFiles;
   const showPlaceholder =
     workbenchFiles.length > 0 && unavailableFiles.length === 0;
   const pickerLabel = hasRecentFiles
@@ -63,22 +62,6 @@ const FileStatusIndicator = ({
 
   return (
     <Stack gap="xs" data-testid="tool-file-list">
-      {selectedFiles.length > 0 && (
-        <Text size="sm" c="dimmed" style={{ overflowWrap: "anywhere" }}>
-          ✓{" "}
-          {selectedFiles.length === 1 ? (
-            <PrivateContent>
-              {t("fileSelected", "{{filename}}", {
-                filename: selectedFiles[0]?.name,
-              })}
-            </PrivateContent>
-          ) : (
-            t("filesSelected", "{{count}} files", {
-              count: selectedFiles.length,
-            })
-          )}
-        </Text>
-      )}
       <ProtectedPdfToolNotice files={unavailableFiles} />
       {needsFiles && (
         <Text size="sm" c="dimmed">

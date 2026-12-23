@@ -323,16 +323,6 @@
   width: 3.6rem;
 }
 
-.markups-rich__colour {
-  width: 1.8rem;
-  height: 1.6rem;
-  padding: 0;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
-  background: none;
-  cursor: pointer;
-}
-
 .markups-rich__body {
   box-sizing: border-box;
   min-height: 4.5rem;

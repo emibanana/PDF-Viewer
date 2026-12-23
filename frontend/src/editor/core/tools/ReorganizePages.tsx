@@ -82,6 +82,7 @@ const ReorganizePages = ({
 
   return createToolFlow({
     files: {
+      picker: "none",
       selectedFiles:
         operation.getEligibleFiles?.(params.parameters, selectedFiles) ??
         selectedFiles,

@@ -41,8 +41,8 @@ const { selection, operation, flow, inspectAccess } = vi.hoisted(() => ({
 vi.mock("@editor/components/tools/shared/createToolFlow", () => ({
   createToolFlow: flow,
 }));
-vi.mock("@editor/hooks/tools/shared/useViewScopedFiles", () => ({
-  useViewScopedFiles: () => selection.files,
+vi.mock("@editor/hooks/tools/shared/useToolFiles", () => ({
+  useToolFiles: () => selection.files,
 }));
 vi.mock("@editor/hooks/tools/addPassword/useAddPasswordOperation", () => ({
   useAddPasswordOperation: () => operation,

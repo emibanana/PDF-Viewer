@@ -126,30 +126,6 @@ test("switching to the reader leaves an active pan mode alone", async ({
     .toBeGreaterThan(0);
 });
 
-test("switching the redact tool back to automatic leaves redaction mode", async ({
-  page,
-}) => {
-  test.setTimeout(120_000);
-  await loadViewer(page);
-
-  const redactButton = page.getByRole("button", { name: /redact/i }).first();
-  await expect(redactButton).toBeVisible({ timeout: 10_000 });
-  await redactButton.click();
-
-  await expect
-    .poll(async () => (await viewerMode(page)).cursor, { timeout: 15_000 })
-    .toBe("crosshair");
-
-  // The panel is lazy: the mode selector appears once the tool has loaded.
-  const automatic = page.getByText("Automatic", { exact: true }).first();
-  await expect(automatic).toBeVisible({ timeout: 20_000 });
-  await automatic.click();
-
-  await expect
-    .poll(async () => (await viewerMode(page)).touchScroll, { timeout: 10_000 })
-    .toBe("on");
-});
-
 test("redacting from the text selection menu queues a pending redaction", async ({
   page,
 }) => {

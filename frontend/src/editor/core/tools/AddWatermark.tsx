@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEndpointEnabled } from "@editor/hooks/useEndpointConfig";
-import { useViewScopedFiles } from "@editor/hooks/tools/shared/useViewScopedFiles";
+import { useToolFiles } from "@editor/hooks/tools/shared/useToolFiles";
 
 import { createToolFlow } from "@editor/components/tools/shared/createToolFlow";
 
@@ -28,7 +28,7 @@ const AddWatermark = ({
   onError,
 }: BaseToolProps) => {
   const { t } = useTranslation();
-  const selectedFiles = useViewScopedFiles();
+  const selectedFiles = useToolFiles();
 
   const [collapsedType, setCollapsedType] = useState(false);
   const [collapsedStyle, setCollapsedStyle] = useState(true);

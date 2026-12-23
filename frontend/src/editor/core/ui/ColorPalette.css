@@ -1,0 +1,50 @@
+.sui-palette {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 13rem;
+  max-width: 100%;
+}
+
+.sui-palette__grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.sui-palette__swatch {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--c-text) 22%, transparent);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.sui-palette__swatch:hover,
+.sui-palette__swatch:focus-visible,
+.sui-palette__swatch[aria-pressed="true"] {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 1px;
+}
+
+/* Sets the vivid row apart from the tints and shades of it, as Office does. */
+.sui-palette__swatch:nth-child(n + 11):nth-child(-n + 20) {
+  margin-bottom: 4px;
+}
+
+.sui-palette__more {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.sui-palette__more:hover {
+  color: var(--c-primary);
+}

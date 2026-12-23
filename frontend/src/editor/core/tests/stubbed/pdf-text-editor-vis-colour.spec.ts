@@ -202,11 +202,11 @@ async function waitForInk(
 }
 
 /**
- * The colour picker leaves a full-screen saturation dropdown open over the
+ * The colour picker leaves its palette dropdown open over the
  * page, which would swallow the next click on a run.
  */
 async function closePickerDropdown(page: import("@playwright/test").Page) {
-  const overlay = page.locator(".mantine-ColorInput-saturationOverlay").first();
+  const overlay = page.locator(".sui-palette").first();
   if (!(await overlay.isVisible().catch(() => false))) return;
   await page.getByTestId("pdf-editor-colour").blur();
   await expect(

@@ -6,7 +6,8 @@ All paths are under `frontend/src/editor/core/` unless noted.
 
 - **Workbench** = the set of files currently open. State lives in `contexts/file/` (`FileReducer`, `fileActions`, hooks in `fileHooks.ts`; use `useFileState`, `useFileActions`, `useAllFiles`). Files not in the workbench still exist in the library (IndexedDB, `services/fileStorage`, read with `loadLeafMetadata()` as `StirlingFileStub`s).
 - **Views** (`types/workbench.ts`): `viewer`, `pageEditor`, `signing`, and `custom:<id>`. The top bar has no view tabs: the viewer is the default, and the page editor opens from the Multi-Tool entry in the tool panel (the rail's Reader entry returns to the viewer). There is no Active Files grid; open files are listed in the sidebar and the viewer shows one at a time. Switch with `useNavigationActions().actions.setWorkbench`.
-- **Tools act on every open file.** `hooks/tools/shared/useViewScopedFiles.ts` returns all workbench files, or only the viewed file in `viewer` mode (unless the tool passes `ignoreViewerScope`, as Merge does). There is no per-file "selected" scope: `useBaseTool` comments mention a selection, but the code returns all files. So a tick next to a file means nothing to tools; to include or exclude a file, open or close it.
+- **Which files a tool runs on** is `hooks/tools/shared/useToolFiles.ts`. In the viewer a tool starts with the file on screen and adds the open files ticked in its Files list; Merge (`ignoreViewerScope`) starts with every open file, less the unticked ones. Outside the viewer it is every open file. Ticks last until the tool closes or runs. `useViewScopedFiles.ts` is the file on screen only, for previews and for tools tied to one page view (Annotate, Redact, Reorganize Pages).
+- **The Files list** (`components/tools/shared/FilesToolStep.tsx`) shows only when there is a choice: with one file open there is just an "Apply to more files…" link, which opens and ticks files without moving the viewer. A tool sets `files.picker` to `"all"` or `"none"` in `createToolFlow` to change this.
 - Adding a library file to the workbench by stub (`fileActions.addStirlingFileStubs([stub], { selectFiles: true })`) keeps its id. `addFiles(File[])` makes a new id and a new library entry, so use it only for new bytes.
 - `contexts/FilesModalContext.tsx` `openFilesModal` is only the OS file dialog now (the in-app library modal was removed). It is not a library picker.
 
@@ -24,7 +25,7 @@ It is the "PDF Library": every stored file, newest first, with a per-row menu (v
 
 ## Merge
 
-`tools/Merge.tsx` needs two or more open files and merges every open file, in the order the Sort Files step leaves them. Files are added through drag and drop, the sidebar's menu, or its Add from recent files.
+`tools/Merge.tsx` needs two or more ticked files and merges them in the order the Sort Files step leaves them. Files are added through drag and drop, the sidebar's menu, or its Add from recent files.
 
 ## Save, not Download
 

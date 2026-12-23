@@ -468,6 +468,7 @@ const Compare = (props: BaseToolProps) => {
 
   return createToolFlow({
     files: {
+      picker: "none",
       selectedFiles: base.selectedFiles,
       isCollapsed: false,
     },

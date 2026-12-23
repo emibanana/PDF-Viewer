@@ -3,7 +3,6 @@ import type { TrackedAnnotation } from "@embedpdf/plugin-annotation";
 import type { PdfAnnotationObject } from "@embedpdf/models";
 import { OpacityControl } from "@editor/components/annotation/shared/OpacityControl";
 import { WidthControl } from "@editor/components/annotation/shared/WidthControl";
-import { PropertiesPopover } from "@editor/components/annotation/shared/PropertiesPopover";
 import { ColorControl } from "@editor/components/annotation/shared/ColorControl";
 import { FreeTextStyleControls } from "@editor/components/annotation/shared/FreeTextStyleControls";
 import {
@@ -12,6 +11,7 @@ import {
   AttachCommentButton,
   CommentButton,
   LinkButton,
+  MarkupPanelButtons,
 } from "@editor/components/viewer/AnnotationMenuButtons";
 import type {
   AnnotationMenuState,
@@ -41,7 +41,6 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
     isInSidebar,
     firstLinkTarget,
     obj,
-    annotation,
     onDelete,
     onEdit,
     onColorChange,
@@ -78,6 +77,7 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
             label={t("annotation.changeColor", "Change Colour")}
           />
           <OpacityControl value={currentOpacity} onChange={onOpacityChange} />
+          <MarkupPanelButtons />
           <DeleteButton onDelete={onDelete} />
         </>
       );
@@ -97,11 +97,7 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
             min={1}
             max={12}
           />
-          <PropertiesPopover
-            annotationType="ink"
-            annotation={annotation}
-            onUpdate={onPropertiesUpdate}
-          />
+          <MarkupPanelButtons />
           <DeleteButton onDelete={onDelete} />
         </>
       );
@@ -122,11 +118,7 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
             max={20}
           />
           <OpacityControl value={currentOpacity} onChange={onOpacityChange} />
-          <PropertiesPopover
-            annotationType="inkHighlighter"
-            annotation={annotation}
-            onUpdate={onPropertiesUpdate}
-          />
+          <MarkupPanelButtons />
           <DeleteButton onDelete={onDelete} />
         </>
       );
@@ -151,11 +143,7 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
             label={t("annotation.backgroundColor", "Background colour")}
           />
           <EditTextButton onEdit={onEdit} />
-          <PropertiesPopover
-            annotationType={annotationType}
-            annotation={annotation}
-            onUpdate={onPropertiesUpdate}
-          />
+          <MarkupPanelButtons />
           <DeleteButton onDelete={onDelete} />
         </>
       );
@@ -178,6 +166,7 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
             onGoToLink={onGoToLink}
             onAddLink={onAddLink}
           />
+          <MarkupPanelButtons />
           <DeleteButton onDelete={onDelete} />
         </>
       );
@@ -196,11 +185,7 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
             onChange={(color) => onColorChange(color, "fill")}
             label={t("annotation.fillColor", "Fill Colour")}
           />
-          <PropertiesPopover
-            annotationType="shape"
-            annotation={annotation}
-            onUpdate={onPropertiesUpdate}
-          />
+          <MarkupPanelButtons />
           <DeleteButton onDelete={onDelete} />
         </>
       );
@@ -220,11 +205,7 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
             min={1}
             max={12}
           />
-          <PropertiesPopover
-            annotationType="line"
-            annotation={annotation}
-            onUpdate={onPropertiesUpdate}
-          />
+          <MarkupPanelButtons />
           <DeleteButton onDelete={onDelete} />
         </>
       );
@@ -233,6 +214,7 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
       return (
         <>
           {attachCommentButton}
+          <MarkupPanelButtons />
           <DeleteButton onDelete={onDelete} />
         </>
       );
@@ -251,6 +233,7 @@ export function AnnotationTypeButtons(props: AnnotationTypeButtonsProps) {
             onChange={(color) => onColorChange(color, "main")}
             label={t("annotation.changeColor", "Change Colour")}
           />
+          <MarkupPanelButtons />
           <DeleteButton onDelete={onDelete} />
         </>
       );

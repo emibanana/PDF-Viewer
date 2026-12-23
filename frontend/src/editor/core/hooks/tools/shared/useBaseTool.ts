@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useRef } from "react";
 import { useEndpointEnabled } from "@editor/hooks/useEndpointConfig";
-import { useViewScopedFiles } from "@editor/hooks/tools/shared/useViewScopedFiles";
+import { useToolFiles } from "@editor/hooks/tools/shared/useToolFiles";
 import { BaseToolProps } from "@editor/types/tool";
 import { ToolOperationHook } from "@editor/hooks/tools/shared/useToolOperation";
 import { BaseParametersHook } from "@editor/hooks/tools/shared/useBaseParameters";
@@ -47,7 +47,7 @@ export function useBaseTool<
   props: BaseToolProps,
   options?: {
     minFiles?: number;
-    /** When true, uses the full file selection rather than the viewer-scoped single file. */
+    /** When true, starts from every open file rather than the one on screen. */
     ignoreViewerScope?: boolean;
     /**
      * When true, skips the "reset params on 0→N files" effect. Tools that
@@ -64,12 +64,7 @@ export function useBaseTool<
     options?.skipResetParamsOnFirstFiles ?? false;
   const { onPreviewFile, onComplete, onError } = props;
 
-  const viewerScopedFiles = useViewScopedFiles(ignoreViewerScope);
-
-  // In viewer mode: scope to the single displayed file (unless ignoreViewerScope).
-  // In fileEditor with a selection: scope to the selected files.
-  // All other cases (pageEditor, custom, no selection): use all loaded files.
-  const effectiveFiles = viewerScopedFiles;
+  const effectiveFiles = useToolFiles(ignoreViewerScope ? "all" : "viewed");
 
   const previousFileCount = useRef(effectiveFiles.length);
 

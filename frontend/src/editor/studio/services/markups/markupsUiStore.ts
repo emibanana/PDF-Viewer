@@ -1,12 +1,21 @@
 import { useSyncExternalStore } from "react";
-import { isCountSymbol, type CountSymbol } from "@editor/services/markups/markupModel";
-import { DEFAULT_SNAP_MODES, type SnapKind, type SnapModes } from "@editor/services/markups/snapGeometry";
+import {
+  isCountSymbol,
+  type CountSymbol,
+} from "@editor/services/markups/markupModel";
+import {
+  DEFAULT_SNAP_MODES,
+  type SnapKind,
+  type SnapModes,
+} from "@editor/services/markups/snapGeometry";
 
 export const BOTTOM_DOCK_MIN_HEIGHT = 140;
 export const BOTTOM_DOCK_MAX_HEIGHT = 720;
 
 export interface MarkupsUiState {
   bottomDockOpen: boolean;
+  /** Goes up each time the Markups List is asked to show the selected markup. */
+  listReveals: number;
   /**
    * Value pills drawn on measurement markups; on unless the user turns them off. Persisted as
    * `measureLabels`: the earlier `showMeasureLabels` stored the old default (off), which would
@@ -39,33 +48,57 @@ const PERSISTED_KEYS = [
   "toolLock",
   "countSymbol",
 ] as const;
-const SNAP_KINDS: readonly SnapKind[] = ["endpoint", "intersection", "midpoint", "centre", "nearest"];
+const SNAP_KINDS: readonly SnapKind[] = [
+  "endpoint",
+  "intersection",
+  "midpoint",
+  "centre",
+  "nearest",
+];
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
 
 function loadPersisted(): Partial<MarkupsUiState> {
   try {
-    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(STORAGE_KEY);
+    const raw =
+      typeof localStorage === "undefined"
+        ? null
+        : localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return {};
     const source = parsed as Record<string, unknown>;
     const result: Partial<MarkupsUiState> = {};
-    if (typeof source.bottomDockOpen === "boolean") result.bottomDockOpen = source.bottomDockOpen;
-    if (typeof source.measureLabels === "boolean") result.measureLabels = source.measureLabels;
-    if (typeof source.snapEnabled === "boolean") result.snapEnabled = source.snapEnabled;
+    if (typeof source.bottomDockOpen === "boolean")
+      result.bottomDockOpen = source.bottomDockOpen;
+    if (typeof source.measureLabels === "boolean")
+      result.measureLabels = source.measureLabels;
+    if (typeof source.snapEnabled === "boolean")
+      result.snapEnabled = source.snapEnabled;
     if (typeof source.toolLock === "boolean") result.toolLock = source.toolLock;
-    if (isCountSymbol(source.countSymbol)) result.countSymbol = source.countSymbol;
+    if (isCountSymbol(source.countSymbol))
+      result.countSymbol = source.countSymbol;
     if (typeof source.snapModes === "object" && source.snapModes !== null) {
       const stored = source.snapModes as Record<string, unknown>;
       result.snapModes = Object.fromEntries(
-        SNAP_KINDS.map((kind) => [kind, typeof stored[kind] === "boolean" ? stored[kind] : DEFAULT_SNAP_MODES[kind]]),
+        SNAP_KINDS.map((kind) => [
+          kind,
+          typeof stored[kind] === "boolean"
+            ? stored[kind]
+            : DEFAULT_SNAP_MODES[kind],
+        ]),
       ) as SnapModes;
       // Saved before Centre existed, Nearest was only ever the default, not a choice.
-      if (typeof stored.centre !== "boolean") result.snapModes.nearest = DEFAULT_SNAP_MODES.nearest;
+      if (typeof stored.centre !== "boolean")
+        result.snapModes.nearest = DEFAULT_SNAP_MODES.nearest;
     }
     if (typeof source.bottomDockHeight === "number") {
-      result.bottomDockHeight = clamp(source.bottomDockHeight, BOTTOM_DOCK_MIN_HEIGHT, BOTTOM_DOCK_MAX_HEIGHT);
+      result.bottomDockHeight = clamp(
+        source.bottomDockHeight,
+        BOTTOM_DOCK_MIN_HEIGHT,
+        BOTTOM_DOCK_MAX_HEIGHT,
+      );
     }
     return result;
   } catch {
@@ -76,6 +109,7 @@ function loadPersisted(): Partial<MarkupsUiState> {
 function defaultState(): MarkupsUiState {
   return {
     bottomDockOpen: false,
+    listReveals: 0,
     measureLabels: true,
     bottomDockHeight: 260,
     selectedAnnotationId: null,
@@ -97,7 +131,9 @@ const listeners = new Set<() => void>();
 
 function persist(): void {
   try {
-    const subset = Object.fromEntries(PERSISTED_KEYS.map((key) => [key, state[key]]));
+    const subset = Object.fromEntries(
+      PERSISTED_KEYS.map((key) => [key, state[key]]),
+    );
     localStorage.setItem(STORAGE_KEY, JSON.stringify(subset));
   } catch {
     // Storage can be full or blocked; the layout then simply is not remembered.
@@ -118,10 +154,18 @@ export function subscribeMarkupsUi(listener: () => void): () => void {
 /** Applies `patch` (sizes are clamped) and notifies subscribers when something changed. */
 export function setMarkupsUi(patch: Partial<MarkupsUiState>): void {
   const next: MarkupsUiState = { ...state, ...patch };
-  next.bottomDockHeight = clamp(next.bottomDockHeight, BOTTOM_DOCK_MIN_HEIGHT, BOTTOM_DOCK_MAX_HEIGHT);
-  const changed = (Object.keys(next) as (keyof MarkupsUiState)[]).some((key) => next[key] !== state[key]);
+  next.bottomDockHeight = clamp(
+    next.bottomDockHeight,
+    BOTTOM_DOCK_MIN_HEIGHT,
+    BOTTOM_DOCK_MAX_HEIGHT,
+  );
+  const changed = (Object.keys(next) as (keyof MarkupsUiState)[]).some(
+    (key) => next[key] !== state[key],
+  );
   if (!changed) return;
-  const persistedChanged = PERSISTED_KEYS.some((key) => next[key] !== state[key]);
+  const persistedChanged = PERSISTED_KEYS.some(
+    (key) => next[key] !== state[key],
+  );
   state = next;
   if (persistedChanged) persist();
   for (const listener of [...listeners]) listener();
@@ -136,7 +180,9 @@ export function toggleSnap(): void {
 }
 
 export function toggleSnapMode(kind: SnapKind): void {
-  setMarkupsUi({ snapModes: { ...state.snapModes, [kind]: !state.snapModes[kind] } });
+  setMarkupsUi({
+    snapModes: { ...state.snapModes, [kind]: !state.snapModes[kind] },
+  });
 }
 
 export function toggleToolLock(): void {

@@ -59,7 +59,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | --- | --- | --- | --- |
 | Highlight, underline, strikeout, squiggly | Both | ✅ | |
 | Pen and highlighter pen | Both | ✅ | |
-| Line type (solid, dashed, dotted), line start/end styles and colour presets, set before drawing and edited in the hover bar Properties popover | Both | ✅ | Pen, line, shapes |
+| Line type (solid and eight dash patterns), line start/end styles and a colour matrix, set before drawing and edited in the Properties panel | Both | ✅ | Pen, line, shapes |
 | Sticky notes and comments | Both | ✅ | Author is the Windows user |
 | Text box with font, size, colour | Both | 🟡 | Latin text only; any Windows font and non-Latin text need font embedding (P1). Text boxes and notes read upright on rotated pages (`/Rotate` 90, 180, 270) |
 | Proofreading: insert and replace text | Both | ✅ | |
@@ -75,7 +75,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Clouds (rectangle, polygon, ellipse) and Cloud+ | Revu | 🟡 | M3. Rectangle, ellipse, polygon and Cloud+ ship in the Measure panel; scallop size is Off, Small or Large in Appearance, and a cloud from Revu keeps its own size when edited here. Cloud+ is written the way Revu writes it (a four-corner cloud polygon and a callout text box, linked by `/IRT` with `/RT /Group`, `/GroupNesting` and `/ITEx /PolyText`) and drawn in three steps: drag the cloud, move to pull the leader, click to place the box and type. A saved Cloud+ reopens in the app as one grouped pair, and copy and paste keeps the pair. Open: checking a saved Cloud+ in Revu, a Tool Chest home. Acrobat has a basic cloud only |
 | Image markup with border, opacity, crop, replace | Revu | ✅ | M4. Select an image markup: Properties has border width and colour, opacity, crop per side (in %) and Replace image. Crop on page puts eight drag handles on the picture with the cut-away part dimmed (Enter keeps, Esc restores, the numeric fields follow live). Each change redraws the picture and swaps in a new markup, so it shows in every viewer; the original is kept for the session only, so after a save and reopen the baked picture is the new starting point. Dragging outward to restore cropped area shows no preview until release |
 | Custom and dynamic stamps (date, user, status fields) | Both | P3 | |
-| Copy and paste markups across pages and files | Revu | ✅ | Ctrl+C, Ctrl+X, Ctrl+V or the Copy, Cut and Paste buttons in Properties. Pastes onto the page in view, in the same place (offset on the page it came from); a Cloud+ stays one grouped pair, stamps keep their picture. Works between files, also between app windows |
+| Copy and paste markups across pages and files | Revu | ✅ | Ctrl+C, Ctrl+X, Ctrl+V. Pastes onto the page in view, in the same place (offset on the page it came from); a Cloud+ stays one grouped pair, stamps keep their picture. Works between files, also between app windows |
 | Align, distribute, group, lock, flatten one markup | Revu | P3 | M6 |
 | Layers (assign markups, show/hide, export) | Revu | P3 | Optional content groups |
 | Legends (auto-built from the markups on a page) | Revu | P3 | |
@@ -168,7 +168,7 @@ Every phase below has to keep these budgets. A feature that makes the viewer slo
 | Explorer thumbnails for PDFs on the Desktop and in any folder | Both | ✅ | A small COM thumbnail provider (`IThumbnailProvider`, `Windows.Data.Pdf`) registered by the MSI under `HKCU` in the per-user installer, so no UAC prompt. Without it only OneDrive folders show previews. Folders Explorer has already cached may need reopening |
 | Set as the default PDF app | Both | ✅ | Settings, Preferences: a button opens Windows Settings on Default apps, where the user picks PDF Viewer. Windows protects that choice, so the app cannot set it silently |
 | Workspace profiles (panel layout, toolbars, shortcuts) | Revu | P3 | |
-| Batch: apply a tool (flatten, stamp, header, sign) to many files | Both | Open question | Automate was removed on purpose; a simple "run this tool on N files" may come back |
+| Batch: apply a tool (flatten, stamp, header, sign) to many files | Both | 🟡 | A tool starts with the file on screen; "Apply to more files…" or the Files list in the tool panel adds others. Chaining several tools (Automate) was removed on purpose |
 | Document sets (a drawing package as one navigable set) | Revu | P6 | |
 | Slip sheets (replace revised sheets, carry markups over) | Revu | P6 | |
 | AI assistant | Acrobat | ➖ | Not without a local model; revisit later |

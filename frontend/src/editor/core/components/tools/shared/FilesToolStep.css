@@ -1,0 +1,74 @@
+.tool-files {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem;
+}
+
+.tool-files__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+/* Fixed, so the tool's own options stay put however many files are open. */
+.tool-files__list {
+  height: 9rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--c-input-bg);
+}
+
+.tool-files__row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: var(--radius-sm);
+}
+
+.tool-files__row:hover {
+  background: color-mix(in srgb, var(--c-text) 7%, transparent);
+}
+
+.tool-files__row .sui-check {
+  flex: 1;
+  min-width: 0;
+}
+
+.tool-files__row .sui-check__text,
+.tool-files__row .sui-check__text > * {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool-files__viewed {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  color: var(--c-text-muted);
+}
+
+.tool-files__link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.tool-files__link:hover {
+  color: var(--c-text);
+  text-decoration: underline;
+}

@@ -1,16 +1,9 @@
-import {
-  Tooltip,
-  Popover,
-  Stack,
-  ColorSwatch,
-  ColorPicker as MantineColorPicker,
-  Group,
-} from "@mantine/core";
+import { Tooltip, Popover, Stack, ColorSwatch, Group } from "@mantine/core";
 import { useState, useCallback, useEffect, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { ActionIcon } from "@editor/ui/ActionIcon";
-import { COLOR_PRESETS } from "@editor/components/annotation/shared/annotationStyle";
+import { ColorPalette } from "@editor/ui/ColorPalette";
 
 // safari and firefox do not support the eye dropper API, only edge, chrome and opera do.
 // the button is hidden in the UI if the API is not supported.
@@ -34,6 +27,8 @@ interface ColorControlProps {
   onChange: (color: string) => void;
   label: string;
   disabled?: boolean;
+  /** Off where "no colour" has no meaning, such as text. */
+  allowTransparent?: boolean;
 }
 
 export function ColorControl({
@@ -41,6 +36,7 @@ export function ColorControl({
   onChange,
   label,
   disabled = false,
+  allowTransparent = true,
 }: ColorControlProps) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
@@ -90,38 +86,34 @@ export function ColorControl({
       </Popover.Target>
       <Popover.Dropdown>
         <Stack gap="xs">
-          <MantineColorPicker
-            format="hex"
+          <ColorPalette
             value={localColor}
-            onChange={setLocalColor}
-            onChangeEnd={onChange}
-            swatches={[...COLOR_PRESETS]}
-            swatchesPerRow={6}
-            size="sm"
+            onPreview={setLocalColor}
+            onPick={onChange}
           />
-          {/* Outside the picker's swatches: in hex format Mantine strips the
-              alpha channel, so a "transparent" swatch there emits #000000. */}
-          <Group justify="space-between">
-            <Tooltip label={t("colorPicker.transparent", "Transparent")}>
-              <ColorSwatch
-                component="button"
-                type="button"
-                color="transparent"
-                size={22}
-                aria-label={t("colorPicker.transparent", "Transparent")}
-                aria-pressed={localColor === "transparent"}
-                withShadow={false}
-                style={{
-                  ...LIGHT_CHECKERBOARD,
-                  cursor: "pointer",
-                  border: "1px solid var(--c-border-strong)",
-                }}
-                onClick={() => {
-                  setLocalColor("transparent");
-                  onChange("transparent");
-                }}
-              />
-            </Tooltip>
+          <Group justify={allowTransparent ? "space-between" : "flex-end"}>
+            {allowTransparent && (
+              <Tooltip label={t("colorPicker.transparent", "Transparent")}>
+                <ColorSwatch
+                  component="button"
+                  type="button"
+                  color="transparent"
+                  size={22}
+                  aria-label={t("colorPicker.transparent", "Transparent")}
+                  aria-pressed={localColor === "transparent"}
+                  withShadow={false}
+                  style={{
+                    ...LIGHT_CHECKERBOARD,
+                    cursor: "pointer",
+                    border: "1px solid var(--c-border-strong)",
+                  }}
+                  onClick={() => {
+                    setLocalColor("transparent");
+                    onChange("transparent");
+                  }}
+                />
+              </Tooltip>
+            )}
             {supportsEyeDropper && (
               <Tooltip
                 label={t("color.eyeDropper.tooltip", "Pick colour from screen")}

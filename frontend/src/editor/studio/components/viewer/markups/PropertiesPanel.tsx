@@ -1,20 +1,35 @@
 import { useTranslation } from "react-i18next";
-import type { PdfAnnotationObject } from "@embedpdf/models";
+import {
+  PdfAnnotationLineEnding,
+  PdfAnnotationSubtype,
+  type PdfAnnotationObject,
+} from "@embedpdf/models";
+import { LineEndingFields } from "@editor/components/annotation/shared/AnnotationStyleFields";
 import { Button } from "@editor/ui/Button";
 import { FormField } from "@editor/ui/FormField";
 import { Input } from "@editor/ui/Input";
-import { copySelectedMarkups, cutSelectedMarkups, pasteMarkups, useHasMarkupClipboard } from "@editor/services/markups/markupClipboard";
+import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { isImageMarkup } from "@editor/services/markups/imageMarkup";
 import { updateMarkup } from "@editor/services/markups/markupController";
-import { markupKindOf, readMarkupCustom } from "@editor/services/markups/markupModel";
-import { DEFAULT_PRECISION, computeMeasurement } from "@editor/services/markups/measureMath";
-import { useActiveFileKey, usePageScale } from "@editor/services/markups/pageScaleStore";
+import {
+  markupKindOf,
+  readMarkupCustom,
+} from "@editor/services/markups/markupModel";
+import {
+  DEFAULT_PRECISION,
+  computeMeasurement,
+} from "@editor/services/markups/measureMath";
+import {
+  useActiveFileKey,
+  usePageScale,
+} from "@editor/services/markups/pageScaleStore";
 import {
   appearancePatch,
   commentPatch,
   dimensionPatch,
   extentPatch,
   labelPatch,
+  minWidthOf,
   readAppearance,
   resetCommentPatch,
   subjectPatch,
@@ -30,8 +45,14 @@ import {
 } from "@editor/components/viewer/markups/MarkupExtraFields";
 import { DimensionFields } from "@editor/components/viewer/markups/DimensionFields";
 import { ImageFields } from "@editor/components/viewer/markups/ImageFields";
-import { RichTextField, supportsRichText } from "@editor/components/viewer/markups/RichTextField";
-import { ExtentField, MeasurementValues } from "@editor/components/viewer/markups/MeasurementValues";
+import {
+  RichTextField,
+  supportsRichText,
+} from "@editor/components/viewer/markups/RichTextField";
+import {
+  ExtentField,
+  MeasurementValues,
+} from "@editor/components/viewer/markups/MeasurementValues";
 import { useBufferedValue } from "@editor/components/viewer/markups/useBufferedValue";
 
 function formatDate(date: Date | undefined, locale: string): string {
@@ -67,7 +88,15 @@ function BufferedText({
   );
 }
 
-function BufferedComments({ label, value, onCommit }: { label: string; value: string; onCommit: (value: string) => void }) {
+function BufferedComments({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string;
+  value: string;
+  onCommit: (value: string) => void;
+}) {
   const [shown, change, flush] = useBufferedValue(value, onCommit, 600);
   return (
     <FormField label={label}>
@@ -91,21 +120,31 @@ function ReadOnlyText({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ClipboardButtons() {
+/** Paragraph alignment of a text box, as PDF's `/Q`: 0 left, 1 centre, 2 right. */
+function TextAlignField({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+}) {
   const { t } = useTranslation();
-  const canPaste = useHasMarkupClipboard();
+  const label = t("annotation.textAlignment", "Text Alignment");
   return (
-    <div className="markups-dock__tools" data-testid="markups-clipboard">
-      <Button size="sm" variant="secondary" onClick={() => void copySelectedMarkups()} data-testid="markups-copy">
-        {t("markups.clipboard.copy", "Copy")}
-      </Button>
-      <Button size="sm" variant="secondary" onClick={() => void cutSelectedMarkups()} data-testid="markups-cut">
-        {t("markups.clipboard.cut", "Cut")}
-      </Button>
-      <Button size="sm" variant="secondary" disabled={!canPaste} onClick={() => pasteMarkups()} data-testid="markups-paste">
-        {t("markups.clipboard.paste", "Paste on this page")}
-      </Button>
-    </div>
+    <FormField label={label}>
+      <SegmentedControl<string>
+        size="sm"
+        fullWidth
+        ariaLabel={label}
+        value={String(value)}
+        onChange={(next) => onChange(Number(next))}
+        options={[
+          { value: "0", label: t("markups.props.alignLeft", "Left") },
+          { value: "1", label: t("markups.props.alignCentre", "Center") },
+          { value: "2", label: t("markups.props.alignRight", "Right") },
+        ]}
+      />
+    </FormField>
   );
 }
 
@@ -115,26 +154,39 @@ function ClipboardButtons() {
  * Annotations that are not measurements show the subject, status, custom columns, comments and
  * appearance only. Key it by annotation id so a field's unsaved edit is committed to the markup it was typed for.
  */
-export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObject }) {
+export function PropertiesPanel({
+  annotation,
+}: {
+  annotation: PdfAnnotationObject;
+}) {
   const { t, i18n } = useTranslation();
   const markup = annotation as PropertyAnnotation;
   const pageScale = usePageScale(useActiveFileKey(), annotation.pageIndex);
   const custom = readMarkupCustom(markup.custom);
   const kind = markupKindOf(markup);
-  const measurement = kind ? computeMeasurement(markup, pageScale?.scale ?? null) : null;
+  const measurement = kind
+    ? computeMeasurement(markup, pageScale?.scale ?? null)
+    : null;
   const imageMarkup = isImageMarkup(markup);
   const appearance = imageMarkup ? {} : readAppearance(markup);
 
   const apply = (patch: Record<string, unknown> | null) => {
-    if (patch && Object.keys(patch).length > 0) updateMarkup(annotation.pageIndex, annotation.id, patch);
+    if (patch && Object.keys(patch).length > 0)
+      updateMarkup(annotation.pageIndex, annotation.id, patch);
   };
-  const onAppearance = (change: AppearanceValues) => apply(appearancePatch(markup, change));
+  const onAppearance = (change: AppearanceValues) =>
+    apply(appearancePatch(markup, change));
 
   return (
-    <div className="markups-properties" data-testid="markups-properties" data-no-interaction>
+    <div
+      className="markups-properties"
+      data-testid="markups-properties"
+      data-no-interaction
+    >
       <section className="markups-section">
-        <h3 className="markups-section__title">{t("markups.props.markup", "Markup")}</h3>
-        <ClipboardButtons />
+        <h3 className="markups-section__title">
+          {t("markups.props.markup", "Markup")}
+        </h3>
         <div className="markups-fields">
           <BufferedText
             label={t("markups.props.subject", "Subject")}
@@ -152,7 +204,15 @@ export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObjec
           )}
           <StatusField annotation={markup} onPatch={apply} />
           <CustomFields annotation={markup} onPatch={apply} />
-          {supportsRichText(annotation) && <RichTextField annotation={annotation} onPatch={apply} />}
+          {supportsRichText(annotation) && (
+            <RichTextField annotation={annotation} onPatch={apply} />
+          )}
+          {annotation.type === PdfAnnotationSubtype.FREETEXT && (
+            <TextAlignField
+              value={annotation.textAlign ?? 0}
+              onChange={(textAlign) => apply({ textAlign })}
+            />
+          )}
           <BufferedComments
             label={t("markups.props.comments", "Comments")}
             value={markup.contents ?? ""}
@@ -168,7 +228,10 @@ export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObjec
               {t("markups.props.resetComments", "Reset to measured value")}
             </Button>
           )}
-          <ReadOnlyText label={t("markups.props.author", "Author")} value={markup.author ?? ""} />
+          <ReadOnlyText
+            label={t("markups.props.author", "Author")}
+            value={markup.author ?? ""}
+          />
           <ReadOnlyText
             label={t("markups.props.date", "Date")}
             value={formatDate(markup.modified ?? markup.created, i18n.language)}
@@ -177,24 +240,50 @@ export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObjec
       </section>
       {measurement && (
         <section className="markups-section">
-          <h3 className="markups-section__title">{t("markups.props.measurement", "Measurement")}</h3>
+          <h3 className="markups-section__title">
+            {t("markups.props.measurement", "Measurement")}
+          </h3>
           {!measurement.scaled && (
-            <p className="markups-hint">{t("markups.props.paperUnits", "Scale not set: values are in paper units.")}</p>
+            <p className="markups-hint">
+              {t(
+                "markups.props.paperUnits",
+                "Scale not set: values are in paper units.",
+              )}
+            </p>
           )}
-          <MeasurementValues measurement={measurement} precision={pageScale?.precision ?? DEFAULT_PRECISION} />
-          {kind === "length" && <DimensionFields annotation={markup} onChange={(change) => apply(dimensionPatch(markup, change))} />}
+          <MeasurementValues
+            measurement={measurement}
+            precision={pageScale?.precision ?? DEFAULT_PRECISION}
+          />
+          {kind === "length" && (
+            <DimensionFields
+              annotation={markup}
+              onChange={(change) => apply(dimensionPatch(markup, change))}
+            />
+          )}
           {custom && measurement.scaled && kind === "wall" && (
             <ExtentField
               label={t("markups.props.height", "Height")}
               unit={measurement.unit}
               value={custom.height}
-              onCommit={(height) => apply(extentPatch(markup, "height", height))}
+              onCommit={(height) =>
+                apply(extentPatch(markup, "height", height))
+              }
             />
           )}
           {custom && (kind === "area" || kind === "volume") && (
-            <CutoutFields annotation={{ ...markup, id: annotation.id, pageIndex: annotation.pageIndex }} onPatch={apply} />
+            <CutoutFields
+              annotation={{
+                ...markup,
+                id: annotation.id,
+                pageIndex: annotation.pageIndex,
+              }}
+              onPatch={apply}
+            />
           )}
-          {custom && kind === "count" && <CountSymbolField annotation={markup} onPatch={apply} />}
+          {custom && kind === "count" && (
+            <CountSymbolField annotation={markup} onPatch={apply} />
+          )}
           {custom && measurement.scaled && kind === "volume" && (
             <ExtentField
               label={t("markups.props.depth", "Depth")}
@@ -207,14 +296,32 @@ export function PropertiesPanel({ annotation }: { annotation: PdfAnnotationObjec
       )}
       {imageMarkup && (
         <section className="markups-section">
-          <h3 className="markups-section__title">{t("markups.image.title", "Image")}</h3>
+          <h3 className="markups-section__title">
+            {t("markups.image.title", "Image")}
+          </h3>
           <ImageFields annotationId={annotation.id} />
         </section>
       )}
       {Object.keys(appearance).length > 0 && (
         <section className="markups-section">
-          <h3 className="markups-section__title">{t("markups.props.appearance", "Appearance")}</h3>
-          <AppearanceFields values={appearance} onChange={onAppearance} />
+          <h3 className="markups-section__title">
+            {t("markups.props.appearance", "Appearance")}
+          </h3>
+          <AppearanceFields
+            values={appearance}
+            onChange={onAppearance}
+            minWidth={minWidthOf(markup)}
+          />
+          {(annotation.type === PdfAnnotationSubtype.LINE ||
+            annotation.type === PdfAnnotationSubtype.POLYLINE) && (
+            <LineEndingFields
+              start={
+                annotation.lineEndings?.start ?? PdfAnnotationLineEnding.None
+              }
+              end={annotation.lineEndings?.end ?? PdfAnnotationLineEnding.None}
+              onChange={(lineEndings) => apply({ lineEndings })}
+            />
+          )}
         </section>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useDocumentState } from "@embedpdf/core/react";
 
 /** How long the zoom must hold still before an overlay is laid out at the new scale. */
@@ -9,13 +10,24 @@ export function useSettledScale(
   scale: number,
   delayMs: number = ZOOM_SETTLE_MS,
 ): number {
+  return useSettlingScale(scale, delayMs)[0];
+}
+
+/** As `useSettledScale`, plus a call that settles at once, re-rendered by the time it returns. */
+export function useSettlingScale(
+  scale: number,
+  delayMs: number = ZOOM_SETTLE_MS,
+): [settled: number, settleNow: () => void] {
   const [settled, setSettled] = useState(scale);
   useEffect(() => {
     if (scale === settled) return undefined;
     const timer = window.setTimeout(() => setSettled(scale), delayMs);
     return () => window.clearTimeout(timer);
   }, [scale, settled, delayMs]);
-  return settled;
+  const settleNow = () => {
+    if (scale !== settled) flushSync(() => setSettled(scale));
+  };
+  return [settled, settleNow];
 }
 
 /**

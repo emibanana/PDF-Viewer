@@ -300,9 +300,6 @@ test.describe("Encrypted PDF Unlock Modal", () => {
     );
     await removePassword.click();
     await expect(page).toHaveURL(/\/remove-password$/);
-    await expect(page.getByTestId("tool-file-list")).toContainText(
-      "encrypted.pdf",
-    );
     await expect(
       page.getByLabel("Password to open", { exact: true }),
     ).toBeVisible();

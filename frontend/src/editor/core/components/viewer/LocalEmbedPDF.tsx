@@ -91,6 +91,7 @@ import {
 import { CustomSearchLayer } from "@editor/components/viewer/CustomSearchLayer";
 import { useActiveUrlSource } from "@editor/components/viewer/useActiveUrlSource";
 import { ZoomAPIBridge } from "@editor/components/viewer/ZoomAPIBridge";
+import { RefitOnResizeBridge } from "@editor/components/viewer/RefitOnResizeBridge";
 import { ViewerTilingLayer } from "@editor/components/viewer/ViewerTilingLayer";
 import { ZoomSettledLayer } from "@editor/components/viewer/ZoomSettledLayer";
 import { SETTLED_STAMP_RENDERER } from "@editor/components/viewer/SettledStampRenderer";
@@ -1343,8 +1344,7 @@ export function LocalEmbedPDF({
           name,
           fileKey: contentKey,
           password: pdfAccess?.password,
-          honorOwnerPasswords:
-            pdfAccess?.honorOwnerPasswords,
+          honorOwnerPasswords: pdfAccess?.honorOwnerPasswords,
         });
         return;
       }
@@ -1353,8 +1353,7 @@ export function LocalEmbedPDF({
         name,
         fileKey: contentKey,
         password: pdfAccess?.password,
-        honorOwnerPasswords:
-          pdfAccess?.honorOwnerPasswords,
+        honorOwnerPasswords: pdfAccess?.honorOwnerPasswords,
       });
     };
     const fail = (source: string) => (err: unknown) => {
@@ -1895,6 +1894,7 @@ export function LocalEmbedPDF({
           />
           <RenderFormsBridge withForms={renderWithForms} />
           <ZoomAPIBridge />
+          <RefitOnResizeBridge />
           <ScrollAPIBridge />
           <SelectionAPIBridge
             canCopy={pdfAllows(pdfAccess, PdfPermissionFlag.CopyContents)}

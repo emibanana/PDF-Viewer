@@ -14,6 +14,7 @@ import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore"
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import type { ViewerPageLayerProps } from "@editor/contexts/viewer/ViewerPageTool";
 import { useViewer } from "@editor/contexts/ViewerContext";
+import { useSettlingScale } from "@editor/components/viewer/ZoomSettledLayer";
 import type { PdfRenderMode } from "@editor/services/preferencesService";
 
 /** Display aspect ratios further apart than this mean the two disagree on rotation. */
@@ -30,6 +31,11 @@ const NONE: readonly string[] = Object.freeze([]);
  * CSS transform, while the editor's page is already in display orientation. The
  * editor page is therefore sized to the turned box and turned back, so on
  * screen it is upright and pointer maths needs no rotation.
+ *
+ * A zoom stretches the page with a transform until it stops: laying out every
+ * text box and drawing the page with PDFium, both on the main thread, costs
+ * more than a frame. The first press or key ends the stretch, because the
+ * editor turns screen distances into page ones at the scale it is laid out at.
  */
 export function ViewerEditLayer({
   pageIndex,
@@ -55,6 +61,9 @@ export function ViewerEditLayer({
     !!page &&
     Math.abs(displayWidth / displayHeight - page.width / page.height) <=
       ASPECT_TOLERANCE * (page.width / page.height);
+  const scale = page ? displayWidth / page.width : 1;
+  const [settledScale, settleNow] = useSettlingScale(scale);
+  const zoomRatio = scale / settledScale;
   const covered = !!document && fits && paintedFor === document;
   useEffect(() => onCovered(covered), [covered, onCovered]);
   useEffect(() => () => onCovered(false), [onCovered]);
@@ -64,15 +73,29 @@ export function ViewerEditLayer({
     <div
       style={{
         position: "absolute",
-        left: (width - displayWidth) / 2,
-        top: (height - displayHeight) / 2,
-        width: displayWidth,
-        height: displayHeight,
+        left: (width - displayWidth / zoomRatio) / 2,
+        top: (height - displayHeight / zoomRatio) / 2,
+        width: displayWidth / zoomRatio,
+        height: displayHeight / zoomRatio,
         // Above the viewer's layers while they still show underneath.
         zIndex: 10,
-        transform: quarterTurns
-          ? `rotate(${-90 * quarterTurns}deg)`
-          : undefined,
+        transform:
+          [
+            quarterTurns && `rotate(${-90 * quarterTurns}deg)`,
+            zoomRatio !== 1 && `scale(${zoomRatio})`,
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined,
+      }}
+      onPointerDownCapture={(e) => {
+        settleNow();
+        if ((e.target as Element).isConnected) return;
+        e.stopPropagation();
+        pressAgain(e.nativeEvent);
+      }}
+      onKeyDownCapture={(e) => {
+        // Ctrl is held, and repeats, through a Ctrl+wheel zoom.
+        if (!e.ctrlKey && !e.metaKey) settleNow();
       }}
       onPointerDown={(e) => {
         // Shift extends a selection and Ctrl/Cmd+Shift starts the marquee;
@@ -84,7 +107,7 @@ export function ViewerEditLayer({
         store={store}
         document={document}
         page={page}
-        scale={displayWidth / page.width}
+        scale={settledScale}
         renderMode={pdfRenderMode}
         onPainted={onPainted}
       />
@@ -156,4 +179,30 @@ function useOwnIds(
 ): string[] {
   const key = selected.filter((id) => own.some((o) => o.id === id)).join("\n");
   return useMemo(() => (key ? key.split("\n") : (NONE as string[])), [key]);
+}
+
+/**
+ * Replays a press whose target was repainted away as it landed: such a press
+ * reaches no handler, and the browser takes focus back out of the text for it.
+ */
+function pressAgain(press: PointerEvent): void {
+  const at = [press.clientX, press.clientY] as const;
+  const accepted = window.document
+    .elementFromPoint(...at)
+    ?.dispatchEvent(new PointerEvent(press.type, press));
+  if (press.pointerType !== "mouse") return;
+  window.addEventListener(
+    "mousedown",
+    (e) => {
+      e.preventDefault();
+      const caret = accepted && window.document.caretRangeFromPoint(...at);
+      if (
+        !caret ||
+        !window.document.activeElement?.contains(caret.startContainer)
+      )
+        return;
+      window.getSelection()?.collapse(caret.startContainer, caret.startOffset);
+    },
+    { capture: true, once: true },
+  );
 }

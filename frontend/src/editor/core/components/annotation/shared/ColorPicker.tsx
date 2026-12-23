@@ -1,15 +1,8 @@
 import React from "react";
-import {
-  Modal,
-  Stack,
-  ColorPicker as MantineColorPicker,
-  Group,
-  ColorSwatch,
-  Slider,
-  Text,
-} from "@mantine/core";
+import { Modal, Stack, Group, ColorSwatch, Slider, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
+import { ColorPalette } from "@editor/ui/ColorPalette";
 interface ColorPickerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -47,29 +40,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
       centered
     >
       <Stack gap="md">
-        <MantineColorPicker
-          format="hex"
-          value={selectedColor}
-          onChange={onColorChange}
-          // The saturation area and hue bar are role="slider" divs; these are
-          // their only accessible names.
-          saturationLabel={t(
-            "colorPicker.saturation",
-            "Saturation and brightness",
-          )}
-          hueLabel={t("colorPicker.hue", "Hue")}
-          swatches={[
-            "#000000",
-            "#0066cc",
-            "#cc0000",
-            "#cc6600",
-            "#009900",
-            "#6600cc",
-          ]}
-          swatchesPerRow={6}
-          size="lg"
-          fullWidth
-        />
+        <ColorPalette value={selectedColor} onPick={onColorChange} />
         {showOpacity && onOpacityChange && opacity !== undefined && (
           <Stack gap="xs">
             <Text size="sm" fw={500}>

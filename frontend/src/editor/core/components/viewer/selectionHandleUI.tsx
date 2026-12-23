@@ -22,7 +22,8 @@ function markNodeDrag(e: PointerEvent<HTMLDivElement>) {
   const end = () => {
     node.removeAttribute("data-dragging");
     document.documentElement.classList.remove(DRAGGING_CLASS);
-    for (const type of DRAG_END_EVENTS) window.removeEventListener(type, end, true);
+    for (const type of DRAG_END_EVENTS)
+      window.removeEventListener(type, end, true);
   };
   for (const type of DRAG_END_EVENTS) window.addEventListener(type, end, true);
 }
@@ -67,7 +68,12 @@ function sharp(
  */
 export function SelectionGlowFilter() {
   return (
-    <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+    <svg
+      width="0"
+      height="0"
+      aria-hidden="true"
+      style={{ position: "absolute" }}
+    >
       <filter
         id="markup-selection-glow"
         x="-50%"
@@ -79,9 +85,27 @@ export function SelectionGlowFilter() {
         <feComponentTransfer in="SourceAlpha" result="footprint">
           <feFuncA type="linear" slope="50" />
         </feComponentTransfer>
-        <feMorphology in="footprint" operator="dilate" radius="3" result="grown" />
-        <feGaussianBlur in="grown" stdDeviation="1.5" result="soft" />
-        <feComposite in="soft" in2="footprint" operator="out" result="ring" />
+        {/* Blur then steepen, rather than dilate: feMorphology grows by whole
+            squares, which leaves stairs along a slanted line. */}
+        <feGaussianBlur in="footprint" stdDeviation="2" result="grown" />
+        <feComponentTransfer in="grown" result="outline">
+          <feFuncA type="linear" slope="6" intercept="-0.3" />
+        </feComponentTransfer>
+        <feGaussianBlur in="footprint" stdDeviation="4" result="spread" />
+        <feComponentTransfer in="spread" result="aura">
+          <feFuncA type="linear" slope="0.6" />
+        </feComponentTransfer>
+        <feMerge result="soft">
+          <feMergeNode in="aura" />
+          <feMergeNode in="outline" />
+        </feMerge>
+        {/* Cut the hole a pixel inside the edge, so the halo runs under the
+            markup's own antialiased rim instead of leaving a pale gap. */}
+        <feGaussianBlur in="footprint" stdDeviation="0.8" result="rim" />
+        <feComponentTransfer in="rim" result="inside">
+          <feFuncA type="linear" slope="3" intercept="-2" />
+        </feComponentTransfer>
+        <feComposite in="soft" in2="inside" operator="out" result="ring" />
         <feFlood floodColor={FILL_BLUE} />
         <feComposite in2="ring" operator="in" result="halo" />
         <feMerge>

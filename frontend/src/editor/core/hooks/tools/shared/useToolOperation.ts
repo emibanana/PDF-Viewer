@@ -108,6 +108,8 @@ export const useToolOperation = <TParams>(
   const { actions: navActions } = useNavigationActions();
   const viewerContext = useContext(ViewerContext);
   const setActiveFileId = viewerContext?.setActiveFileId ?? (() => {});
+  const viewedIdRef = useRef(viewerContext?.activeFileId);
+  viewedIdRef.current = viewerContext?.activeFileId;
 
   // Composed hooks
   const { state, actions } = useToolState();
@@ -610,6 +612,10 @@ export const useToolOperation = <TParams>(
               toConsume: toConsumeInputIds.length,
             });
             assertFilesNotBlocked(policyIds);
+            // Read before the inputs, and the viewer's id for one of them, are replaced.
+            const viewedIndex = successSourceIds.findIndex(
+              (id) => id === viewedIdRef.current,
+            );
             const outputFileIds = await consumeFiles(
               toConsumeInputIds,
               outputStirlingFiles,
@@ -617,7 +623,11 @@ export const useToolOperation = <TParams>(
             );
             // Tell the viewer to follow the replacement file — consumeFiles prepends the new file
             // to the list, so activeFileIndex would point to the wrong file without this.
-            if (outputFileIds.length === 1) setActiveFileId(outputFileIds[0]);
+            const viewedOutput =
+              outputFileIds.length === 1
+                ? outputFileIds[0]
+                : outputFileIds[viewedIndex];
+            if (viewedOutput) setActiveFileId(viewedOutput);
 
             // Notify on desktop when processing completes
             await notifyPdfProcessingComplete(outputFileIds.length);

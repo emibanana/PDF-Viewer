@@ -276,7 +276,7 @@ export const PageView = memo(function PageView({
     }
     let cancelled = false;
     let settleTimer = 0;
-    let cancelFirstPaint = () => {};
+    let cancelWait = () => {};
     if (!canvas) return;
     const live = document.page(page.pageIndex);
     const revision = page.revision;
@@ -302,6 +302,7 @@ export const PageView = memo(function PageView({
           canvas.height = image.height;
           const ctx = canvas.getContext("2d");
           if (ctx) ctx.putImageData(image, 0, 0);
+          liftAgain();
           setRenderError(null);
           markPainted();
           noteFirstRender();
@@ -349,12 +350,31 @@ export const PageView = memo(function PageView({
       // The viewer's own render shows under an unpainted, unedited page, so
       // its first paint can wait: drawing a scan mid-scroll drops frames.
       if (firstPaintedDocRef.current !== document && !page.dirty)
-        cancelFirstPaint = afterScrolling(paintFull);
-      else paintFull();
+        cancelWait = afterScrolling(paintFull);
+      else if (canvas.width > 0 && paintedRevisionRef.current === revision) {
+        // Only the zoom changed: the stretched bitmap stands in meanwhile, so
+        // the new one can be drawn between frames and dropped by the next notch.
+        const paintBands = () =>
+          renderInBands(document, live, deviceScale, () => cancelled)
+            .then((drawn) => {
+              if (!drawn || cancelled) return;
+              canvas.width = drawn.width;
+              canvas.height = drawn.height;
+              canvas.getContext("2d")?.drawImage(drawn, 0, 0);
+              liftAgain();
+            })
+            .catch(() => {
+              if (!cancelled) paintFull();
+            });
+        const timer = window.setTimeout(() => {
+          cancelWait = afterScrolling(() => void paintBands());
+        });
+        cancelWait = () => window.clearTimeout(timer);
+      } else paintFull();
     }
     return () => {
       cancelled = true;
-      cancelFirstPaint();
+      cancelWait();
       window.clearTimeout(settleTimer);
     };
   }, [
@@ -376,9 +396,20 @@ export const PageView = memo(function PageView({
     revision: number;
   } | null>(null);
 
+  const liftedImageRef = useRef<string | null>(null);
+
+  // A whole-page paint during a drag draws the lifted image back in.
+  function liftAgain(): void {
+    if (!liftedImageRef.current) return;
+    liftRef.current = null;
+    liftImage(liftedImageRef.current);
+  }
+
   // Paints the page under image `imageId` as it would be without it, so a
-  // drag shows only the moving picture. One area render per gesture.
+  // drag shows only the moving picture. One area render per gesture, unless the
+  // page is painted whole meanwhile.
   function liftImage(imageId: string): void {
+    liftedImageRef.current = imageId;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     const live = document.page(page.pageIndex);
@@ -412,6 +443,7 @@ export const PageView = memo(function PageView({
   function settleImage(committed: boolean): boolean {
     const lift = liftRef.current;
     liftRef.current = null;
+    liftedImageRef.current = null;
     if (!lift) return false;
     const repaints =
       committed && document.page(page.pageIndex).revision !== lift.revision;
@@ -670,6 +702,40 @@ function besideRun(
 
 // Long enough a typing pause to draw the page whole, repairing anything a partial redraw missed.
 const FULL_REDRAW_AFTER_TYPING_MS = 400;
+
+// About 10 ms of drawing and copying on a mid-range PC.
+const BAND_PIXELS = 1_500_000;
+
+/** Draws the whole page at `scale` band by band, yielding to input and frames in between; null once `cancelled`. */
+async function renderInBands(
+  document: EditorDocument,
+  page: Page,
+  scale: number,
+  cancelled: () => boolean,
+): Promise<HTMLCanvasElement | null> {
+  const { width, height } = PdfiumPageRenderer.rasterSize(
+    page.width,
+    page.height,
+    scale,
+  );
+  const buffer = window.document.createElement("canvas");
+  buffer.width = width;
+  buffer.height = height;
+  const ctx = buffer.getContext("2d");
+  if (!ctx) throw new Error("No 2D context");
+  const bandHeight = Math.max(64, Math.floor(BAND_PIXELS / width));
+  for (let y = 0; y < height; y += bandHeight) {
+    if (y > 0) await new Promise((resolve) => setTimeout(resolve));
+    if (cancelled()) return null;
+    const area = { x: 0, y, width, height: Math.min(bandHeight, height - y) };
+    ctx.putImageData(
+      await PdfiumPageRenderer.renderArea(document, page, scale, area),
+      0,
+      y,
+    );
+  }
+  return cancelled() ? null : buffer;
+}
 
 // The canvas pixels to redraw over a bitmap painted at revision `painted`, or null to draw the whole page.
 function changedPixels(

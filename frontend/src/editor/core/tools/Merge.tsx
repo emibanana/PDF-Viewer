@@ -115,6 +115,7 @@ const Merge = (props: BaseToolProps) => {
 
   return createToolFlow({
     files: {
+      picker: "all",
       selectedFiles: base.selectedFiles,
       isCollapsed: base.hasResults,
       minFiles: 2,

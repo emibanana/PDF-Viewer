@@ -37,9 +37,9 @@ import type { BuildToolOptionsExtras } from "@editor/tools/annotate/useAnnotatio
 
 import { Icon, type IconName } from "@editor/ui/Icon";
 import type { PdfAnnotationLineEnding } from "@embedpdf/models";
+import { ColorPalette } from "@editor/ui/ColorPalette";
 import type { LineStyleKind } from "@editor/components/annotation/shared/annotationStyle";
 import {
-  ColorPresetRow,
   LineEndingFields,
   LineStyleField,
 } from "@editor/components/annotation/shared/AnnotationStyleFields";
@@ -899,7 +899,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
               </>
             )}
 
-            <ColorPresetRow value={presetColor} onPick={pickPresetColor} />
+            <ColorPalette value={presetColor} onPick={pickPresetColor} />
 
             {hasLineType && (
               <LineStyleField value={lineStyle} onChange={setLineStyle} />

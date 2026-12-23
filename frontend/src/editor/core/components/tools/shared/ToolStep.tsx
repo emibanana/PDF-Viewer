@@ -4,8 +4,8 @@ import { Icon } from "@editor/ui/Icon";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { TooltipTip } from "@editor/types/tips";
 import {
-  createFilesToolStep,
-  FilesToolStepProps,
+  FilesToolStep,
+  type FilesToolStepProps,
 } from "@editor/components/tools/shared/FilesToolStep";
 import {
   createReviewToolStep,
@@ -202,9 +202,9 @@ export function createToolSteps() {
     return step;
   };
 
-  const createFilesStep = (props: FilesToolStepProps): React.ReactElement => {
-    return createFilesToolStep(create, props);
-  };
+  const createFilesStep = (props: FilesToolStepProps): React.ReactElement => (
+    <FilesToolStep key="files" {...props} />
+  );
 
   const createReviewStep = <TParams = unknown,>(
     props: ReviewToolStepProps<TParams>,

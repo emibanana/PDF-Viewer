@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from "react";
+import { VIEWER_VIEWPORT_ATTR } from "@editor/components/viewer/usePagesPastInset";
 
 export interface FloatingMenuPosition {
   top: number;
@@ -69,7 +70,15 @@ export function useFollowAnchor(
       const next = placeFloatingMenu(
         a,
         { width: m?.width ?? 0, height: m?.height ?? 0 },
-        { width: window.innerWidth, height: window.innerHeight },
+        {
+          width: window.innerWidth,
+          // A dock under the pages is not room for the menu.
+          height: Math.min(
+            window.innerHeight,
+            anchor.closest(`[${VIEWER_VIEWPORT_ATTR}]`)?.getBoundingClientRect()
+              .bottom ?? Infinity,
+          ),
+        },
         preferAbove,
       );
       const key = `${next.top},${next.left},${next.above}`;

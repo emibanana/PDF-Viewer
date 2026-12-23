@@ -1,17 +1,120 @@
+/* Slides between the retracted strip and the open panel, timed like the tool panel opposite. The
+   panel keeps its full width and hangs off the moving edge, so its content never reflows. */
+.reader-panel-slot {
+  --reader-panel-w: 15rem;
+  --reader-panel-slide: 300ms ease-out;
+  position: relative;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 100%;
+  overflow: hidden;
+  transition: width var(--reader-panel-slide);
+}
+
+.reader-panel-slot[data-open] {
+  width: var(--reader-panel-w);
+}
+
+.reader-panel-slot > .side-panel-strip {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  animation: reader-panel-strip-in var(--reader-panel-slide);
+}
+
+@keyframes reader-panel-strip-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* One width for every tab: the panel must not resize when the rail switches tabs.
    Measure and Search set the floor; the other tabs lay out inside it. */
 .reader-panel {
-  --reader-panel-w: 15rem;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   width: var(--reader-panel-w);
   min-width: var(--reader-panel-w);
   max-width: var(--reader-panel-w);
-  height: 100%;
   background: var(--c-bg);
   border-right: 1px solid var(--border-subtle, rgba(127, 127, 127, 0.25));
   overflow: hidden;
+}
+
+/* Hidden only once it has slid out. */
+.reader-panel-slot:not([data-open]) > .reader-panel {
+  visibility: hidden;
+  transition: visibility 0s 300ms;
+}
+
+/* The scrollers in the panel show no scrollbar: a blurred edge says there is more below. */
+.reader-panel__recent,
+.reader-panel__section,
+.reader-panel__measure,
+.reader-panel .file-sidebar-file-list,
+.reader-panel .search-panel__results {
+  scrollbar-width: none;
+}
+
+.reader-panel .mantine-ScrollArea-scrollbar {
+  display: none;
+}
+
+.reader-panel__recent::after,
+.reader-panel__section::after,
+.reader-panel__measure::after,
+.reader-panel .search-panel__results::after,
+.reader-panel .mantine-ScrollArea-viewport::after {
+  content: "";
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: block;
+  flex: none;
+  height: 2.5rem;
+  margin-top: -2.5rem;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--c-bg));
+  backdrop-filter: blur(3px);
+  mask-image: linear-gradient(transparent, #000 70%);
+  /* Without overflow the timeline is inactive and this base value holds. */
+  opacity: 0;
+  animation: reader-panel-more linear both;
+}
+
+/* Apart from the shorthand on purpose: the CSS minifier folds the timeline into it, which
+   Chromium then rejects whole. */
+@supports (animation-timeline: scroll()) {
+  .reader-panel__recent::after,
+  .reader-panel__section::after,
+  .reader-panel__measure::after,
+  .reader-panel .search-panel__results::after,
+  .reader-panel .mantine-ScrollArea-viewport::after {
+    animation-timeline: scroll(nearest);
+    animation-range: calc(100% - 2.5rem) 100%;
+  }
+}
+
+@keyframes reader-panel-more {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-panel-slot,
+  .reader-panel-slot > .side-panel-strip,
+  .reader-panel-slot:not([data-open]) > .reader-panel {
+    transition: none;
+    animation: none;
+  }
 }
 
 .reader-panel__header {
@@ -54,7 +157,6 @@
   overflow-y: auto;
 }
 
-.reader-panel[hidden],
 .reader-panel__files[hidden] {
   display: none;
 }

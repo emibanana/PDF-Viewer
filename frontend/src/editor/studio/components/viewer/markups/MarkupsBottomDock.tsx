@@ -1,5 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { getMarkupsUiState, setMarkupsUi, useMarkupsUi } from "@editor/services/markups/markupsUiStore";
+import {
+  getMarkupsUiState,
+  setMarkupsUi,
+  useMarkupsUi,
+} from "@editor/services/markups/markupsUiStore";
+import { useSplitView } from "@editor/services/splitView/splitViewStore";
 import { useDockResize } from "@editor/components/viewer/markups/useDockResize";
 import { MarkupsList } from "@editor/components/viewer/markups/MarkupsList";
 import { MarkupsPopoutHost } from "@editor/components/viewer/markups/MarkupsPopoutHost";
@@ -7,14 +12,32 @@ import { openMarkupsPopout } from "@editor/services/markups/openPopout";
 import { useLocalListSource } from "@editor/services/markups/useLocalListSource";
 import "@editor/components/viewer/markups/MarkupsDocks.css";
 
+/**
+ * Opens the Markups List at the selected markup's row; null while a comparison view hides the
+ * list. A fresh list has no filter that could hide the row, and scrolls to the selection.
+ */
+export function useShowInMarkupsList(): (() => void) | null {
+  const splitOpen = useSplitView().open;
+  if (splitOpen) return null;
+  return () =>
+    setMarkupsUi({
+      bottomDockOpen: true,
+      listReveals: getMarkupsUiState().listReveals + 1,
+    });
+}
+
 function DockList() {
   const { t } = useTranslation();
   const source = useLocalListSource();
+  const reveals = useMarkupsUi((state) => state.listReveals);
   return (
     <MarkupsList
+      key={reveals}
       source={source}
       onClose={() => setMarkupsUi({ bottomDockOpen: false })}
-      onPopOut={() => void openMarkupsPopout(t("markups.bar.list", "Markups List"))}
+      onPopOut={() =>
+        void openMarkupsPopout(t("markups.bar.list", "Markups List"))
+      }
     />
   );
 }
@@ -40,7 +63,10 @@ export function MarkupsBottomDock() {
           aria-label={t("markups.bar.list", "Markups List")}
           data-testid="markups-bottom-dock"
         >
-          <div className="markups-dock__resize markups-dock__resize--vertical" onPointerDown={startResize} />
+          <div
+            className="markups-dock__resize markups-dock__resize--vertical"
+            onPointerDown={startResize}
+          />
           <DockList />
         </section>
       )}

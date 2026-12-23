@@ -8,9 +8,17 @@ import { Select, type SelectOptionGroup } from "@editor/ui/Select";
 import { ScaleCalibrationDialog } from "@editor/components/viewer/ScaleCalibrationDialog";
 import type { MeasureScale } from "@editor/utils/measurementTypes";
 import { getUnitOptions } from "@editor/utils/measurementUtils";
-import { cancelCalibration, restartCalibration, useCalibration } from "@editor/services/markups/calibrateStore";
+import {
+  cancelCalibration,
+  restartCalibration,
+  useCalibration,
+} from "@editor/services/markups/calibrateStore";
 import { useMeasureActions } from "@editor/components/viewer/markups/useMeasureActions";
-import { setPagePrecision, setScaleForPages, usePageScale } from "@editor/services/markups/pageScaleStore";
+import {
+  setPagePrecision,
+  setScaleForPages,
+  usePageScale,
+} from "@editor/services/markups/pageScaleStore";
 import {
   METRIC_PRESETS,
   SCALE_PRESETS,
@@ -24,9 +32,11 @@ import {
 
 const PRECISIONS = [0, 1, 2, 3, 4] as const;
 
-const ratioToText = (ratio: number | null | undefined) => (ratio ? String(roundRatio(ratio)) : "");
+const ratioToText = (ratio: number | null | undefined) =>
+  ratio ? String(roundRatio(ratio)) : "";
 
-const range = (count: number) => Array.from({ length: count }, (_, index) => index);
+const range = (count: number) =>
+  Array.from({ length: count }, (_, index) => index);
 
 interface PageScaleSectionProps {
   fileKey: string | null;
@@ -38,7 +48,11 @@ interface PageScaleSectionProps {
  * The scale of one page: a preset, a typed ratio, or two clicked points of known length. With
  * "apply to all pages" ticked a change goes to every page of the file instead of just this one.
  */
-export function PageScaleSection({ fileKey, pageIndex, totalPages }: PageScaleSectionProps) {
+export function PageScaleSection({
+  fileKey,
+  pageIndex,
+  totalPages,
+}: PageScaleSectionProps) {
   const { t } = useTranslation();
   const entry = usePageScale(fileKey, pageIndex);
   const calibration = useCalibration();
@@ -54,7 +68,8 @@ export function PageScaleSection({ fileKey, pageIndex, totalPages }: PageScaleSe
     if (scale) setUnit(scale.unit);
   }, [scale]);
 
-  const pagesToChange = (page: number) => (applyToAll && totalPages > 0 ? range(totalPages) : [page]);
+  const pagesToChange = (page: number) =>
+    applyToAll && totalPages > 0 ? range(totalPages) : [page];
 
   const applyScale = (next: MeasureScale, page = pageIndex) => {
     if (fileKey) setScaleForPages(fileKey, pagesToChange(page), next);
@@ -71,7 +86,8 @@ export function PageScaleSection({ fileKey, pageIndex, totalPages }: PageScaleSe
   );
   const unitOptions = getUnitOptions(t);
   const parsedRatio = parseRatioInput(ratioText);
-  const typedScale = parsedRatio === null ? null : customScale(parsedRatio, unit);
+  const typedScale =
+    parsedRatio === null ? null : customScale(parsedRatio, unit);
   const label = describeScale(scale);
 
   const onApplyToAll = (checked: boolean) => {
@@ -83,19 +99,32 @@ export function PageScaleSection({ fileKey, pageIndex, totalPages }: PageScaleSe
   const onPrecision = (value: string | null) => {
     if (value === null || !fileKey || !entry) return;
     const precision = Number(value);
-    for (const page of pagesToChange(pageIndex)) setPagePrecision(fileKey, page, precision);
+    for (const page of pagesToChange(pageIndex))
+      setPagePrecision(fileKey, page, precision);
   };
 
   const span = calibration.span;
   const measurement = useMemo(
-    () => (span ? { start: span.start, end: span.end, pdfDistancePts: span.distancePts } : null),
+    () =>
+      span
+        ? { start: span.start, end: span.end, pdfDistancePts: span.distancePts }
+        : null,
     [span],
   );
 
   return (
-    <section className="markups-section" data-testid="markups-page-scale">
-      <h3 className="markups-section__title">{t("markups.scale.title", "Page scale")}</h3>
-      <p className="markups-scale__current" data-testid="markups-page-scale-label">
+    <section
+      className="markups-section"
+      data-testid="markups-page-scale"
+      data-no-interaction
+    >
+      <h3 className="markups-section__title">
+        {t("markups.scale.title", "Page scale")}
+      </h3>
+      <p
+        className="markups-scale__current"
+        data-testid="markups-page-scale-label"
+      >
         {t("markups.scale.page", "Page {{page}}", { page: pageIndex + 1 })}
         {": "}
         {label ?? t("markups.scale.notSet", "Scale not set")}
@@ -122,7 +151,9 @@ export function PageScaleSection({ fileKey, pageIndex, totalPages }: PageScaleSe
             placeholder={t("markups.scale.choose", "Choose a scale")}
             disabled={!fileKey}
             onChange={(id) => {
-              const chosen = SCALE_PRESETS.find((candidate) => candidate.id === id);
+              const chosen = SCALE_PRESETS.find(
+                (candidate) => candidate.id === id,
+              );
               if (chosen) applyScale(presetScale(chosen));
             }}
           />

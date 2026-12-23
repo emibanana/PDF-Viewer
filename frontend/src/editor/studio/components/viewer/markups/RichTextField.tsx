@@ -1,6 +1,12 @@
 import { useEffect, useRef, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { PdfAnnotationSubtype, PdfStandardFont, type PdfAnnotationObject, type PdfFreeTextAnnoObject } from "@embedpdf/models";
+import {
+  PdfAnnotationSubtype,
+  PdfStandardFont,
+  type PdfAnnotationObject,
+  type PdfFreeTextAnnoObject,
+} from "@embedpdf/models";
+import { ColorControl } from "@editor/components/annotation/shared/ColorControl";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { FormField } from "@editor/ui/FormField";
 import { Icon, type IconName } from "@editor/ui/Icon";
@@ -30,7 +36,9 @@ function toHtml(paragraphs: readonly RichParagraph[], base: RichBase): string {
       const spans = paragraph
         .map((run) => {
           const css = richRunStyle(run, base);
-          return css ? `<span style="${css}">${escapeXml(run.text)}</span>` : escapeXml(run.text);
+          return css
+            ? `<span style="${css}">${escapeXml(run.text)}</span>`
+            : escapeXml(run.text);
         })
         .join("");
       return `<div>${spans || "<br>"}</div>`;
@@ -45,22 +53,60 @@ const plainParagraphs = (text: string): RichParagraph[] =>
     .map((line) => (line ? [{ text: line }] : []));
 
 function familyOf(font: PdfStandardFont | undefined): string {
-  if (font !== undefined && font >= PdfStandardFont.Courier && font <= PdfStandardFont.Courier_Oblique) return "Courier";
-  if (font !== undefined && font >= PdfStandardFont.Times_Roman && font <= PdfStandardFont.Times_Italic) return "Times-Roman";
+  if (
+    font !== undefined &&
+    font >= PdfStandardFont.Courier &&
+    font <= PdfStandardFont.Courier_Oblique
+  )
+    return "Courier";
+  if (
+    font !== undefined &&
+    font >= PdfStandardFont.Times_Roman &&
+    font <= PdfStandardFont.Times_Italic
+  )
+    return "Times-Roman";
   return "Helvetica";
 }
 
-const COMMANDS: { command: string; icon: IconName; label: string; fallback: string }[] = [
-  { command: "bold", icon: "bold", label: "markups.rich.bold", fallback: "Bold" },
-  { command: "italic", icon: "italic", label: "markups.rich.italic", fallback: "Italic" },
-  { command: "underline", icon: "underline", label: "markups.rich.underline", fallback: "Underline" },
-  { command: "strikeThrough", icon: "strikethrough", label: "markups.rich.strike", fallback: "Strike through" },
+const COMMANDS: {
+  command: string;
+  icon: IconName;
+  label: string;
+  fallback: string;
+}[] = [
+  {
+    command: "bold",
+    icon: "bold",
+    label: "markups.rich.bold",
+    fallback: "Bold",
+  },
+  {
+    command: "italic",
+    icon: "italic",
+    label: "markups.rich.italic",
+    fallback: "Italic",
+  },
+  {
+    command: "underline",
+    icon: "underline",
+    label: "markups.rich.underline",
+    fallback: "Underline",
+  },
+  {
+    command: "strikeThrough",
+    icon: "strikethrough",
+    label: "markups.rich.strike",
+    fallback: "Strike through",
+  },
 ];
 
 /** Turns the font-size markers the browser leaves for size 7 into the point size the user picked. */
 function applySize(root: HTMLElement, points: number): void {
-  for (const node of root.querySelectorAll<HTMLElement>(`font[size="7"], span[style*="${MARKER_SIZE}"]`)) {
-    const span = node.tagName === "FONT" ? document.createElement("span") : node;
+  for (const node of root.querySelectorAll<HTMLElement>(
+    `font[size="7"], span[style*="${MARKER_SIZE}"]`,
+  )) {
+    const span =
+      node.tagName === "FONT" ? document.createElement("span") : node;
     if (span !== node) {
       span.append(...node.childNodes);
       node.replaceWith(span);
@@ -104,11 +150,22 @@ export function RichTextField({
     const html = bodyRef.current?.innerHTML ?? draft.current;
     draft.current = null;
     if (html === null) return;
-    const { annotation: current, onPatch: patch, base: defaults } = latest.current;
+    const {
+      annotation: current,
+      onPatch: patch,
+      base: defaults,
+    } = latest.current;
     const paragraphs = parseRichHtml(html, defaults);
     const stored = displayRuns(current);
-    if (sameRichText(stored ?? plainParagraphs(current.contents ?? ""), paragraphs)) return;
-    if (isStyled(paragraphs) || stored) patch(richTextPatch(current, paragraphs));
+    if (
+      sameRichText(
+        stored ?? plainParagraphs(current.contents ?? ""),
+        paragraphs,
+      )
+    )
+      return;
+    if (isStyled(paragraphs) || stored)
+      patch(richTextPatch(current, paragraphs));
     else patch({ contents: plainOf(paragraphs) });
   };
 
@@ -125,11 +182,13 @@ export function RichTextField({
   };
 
   // The editor shows the committed text; an undo or another panel's edit replaces it, but never while the user is typing.
-  const shown = displayRuns(annotation) ?? plainParagraphs(annotation.contents ?? "");
+  const shown =
+    displayRuns(annotation) ?? plainParagraphs(annotation.contents ?? "");
   const html = toHtml(shown, base);
   useEffect(() => {
     const body = bodyRef.current;
-    if (body && document.activeElement !== body && body.innerHTML !== html) body.innerHTML = html;
+    if (body && document.activeElement !== body && body.innerHTML !== html)
+      body.innerHTML = html;
   }, [html]);
   useEffect(
     () => () => {
@@ -191,16 +250,14 @@ export function RichTextField({
               </option>
             ))}
           </select>
-          <input
-            type="color"
-            className="markups-rich__colour"
-            aria-label={t("markups.rich.colour", "Colour")}
-            defaultValue={base.colour}
-            onChange={(event) => {
-              run("foreColor", event.target.value);
+          <ColorControl
+            label={t("markups.rich.colour", "Colour")}
+            value={base.colour}
+            allowTransparent={false}
+            onChange={(colour) => {
+              run("foreColor", colour);
               schedule();
             }}
-            data-testid="markups-rich-colour"
           />
         </div>
         <div
@@ -221,6 +278,8 @@ export function RichTextField({
 }
 
 /** Whether the Properties panel should offer styled text: text boxes and callouts. */
-export function supportsRichText(annotation: PdfAnnotationObject): annotation is PdfFreeTextAnnoObject {
+export function supportsRichText(
+  annotation: PdfAnnotationObject,
+): annotation is PdfFreeTextAnnoObject {
   return annotation.type === PdfAnnotationSubtype.FREETEXT;
 }

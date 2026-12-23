@@ -215,4 +215,25 @@ export async function setViewerZoom(
   await firstPage.evaluate((el) => el.scrollIntoView({ block: "start" }));
   await expect(firstPage).toBeInViewport();
   await expect(input).toHaveValue(`${percent}%`);
+  await waitForSettledPage(page);
+}
+
+/** Waits until page 0 is laid out and drawn at the current zoom, not stretched from the last one. */
+async function waitForSettledPage(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          '[data-testid="pdf-editor-page-0"] canvas',
+        );
+        if (!canvas) return false;
+        const shown = canvas.getBoundingClientRect().width;
+        const drawn = canvas.width / window.devicePixelRatio;
+        return (
+          Math.abs(shown - canvas.offsetWidth) < 1 &&
+          Math.abs(drawn - shown) < 2
+        );
+      }),
+    )
+    .toBe(true);
 }

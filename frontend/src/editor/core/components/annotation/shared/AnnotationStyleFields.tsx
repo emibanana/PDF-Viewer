@@ -1,50 +1,84 @@
-import { ColorSwatch, Group, Select, Text } from "@mantine/core";
+import { Group, Select, Text } from "@mantine/core";
 import { PdfAnnotationLineEnding } from "@embedpdf/models";
 import { useTranslation } from "react-i18next";
-import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import {
-  COLOR_PRESETS,
   LINE_ENDING_VALUES,
+  LINE_STYLE_DASHES,
+  LINE_STYLE_KINDS,
   type LineStyleKind,
 } from "@editor/components/annotation/shared/annotationStyle";
 
-/** One-click colours, so a common colour never needs the full picker. */
-export function ColorPresetRow({
-  value,
-  onPick,
-}: {
-  value: string;
-  onPick: (color: string) => void;
-}) {
+function useLineStyleLabels(): Record<LineStyleKind, string> {
   const { t } = useTranslation();
+  return {
+    solid: t("annotation.lineSolid", "Solid"),
+    dashed: t("annotation.lineDashed", "Dashed"),
+    shortDash: t("annotation.lineShortDash", "Short dash"),
+    longDash: t("annotation.lineLongDash", "Long dash"),
+    dotted: t("annotation.lineDotted", "Dotted"),
+    dashDot: t("annotation.lineDashDot", "Dash dot"),
+    dashDotDot: t("annotation.lineDashDotDot", "Dash dot dot"),
+    longDashDot: t("annotation.lineLongDashDot", "Long dash dot"),
+    longDashShortDash: t(
+      "annotation.lineLongDashShortDash",
+      "Long dash short dash",
+    ),
+  };
+}
+
+function LineSample({ style }: { style: LineStyleKind }) {
   return (
-    <Group
-      gap={4}
-      wrap="wrap"
-      role="group"
-      aria-label={t("annotation.colorPresets", "Preset colours")}
-    >
-      {COLOR_PRESETS.map((color) => (
-        <ColorSwatch
-          key={color}
-          component="button"
-          type="button"
-          color={color}
-          size={18}
-          withShadow={false}
-          aria-label={color}
-          aria-pressed={value.toLowerCase() === color}
-          onClick={() => onPick(color)}
-          style={{
-            cursor: "pointer",
-            border:
-              value.toLowerCase() === color
-                ? "2px solid var(--c-primary)"
-                : "1px solid var(--c-border-strong)",
-          }}
-        />
-      ))}
-    </Group>
+    <svg width="56" height="10" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <line
+        x1="0"
+        x2="56"
+        y1="5"
+        y2="5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeDasharray={LINE_STYLE_DASHES[style]
+          .map((length) => length * 2)
+          .join(" ")}
+      />
+    </svg>
+  );
+}
+
+/** Every line style, each shown as the line it draws. */
+export function LineStyleSelect({
+  value,
+  onChange,
+  ...rest
+}: {
+  value: LineStyleKind;
+  onChange: (style: LineStyleKind) => void;
+  id?: string;
+  label?: string;
+  "aria-label"?: string;
+}) {
+  const labels = useLineStyleLabels();
+  return (
+    <Select
+      size="xs"
+      data={LINE_STYLE_KINDS.map((kind) => ({
+        value: kind,
+        label: labels[kind],
+      }))}
+      value={value}
+      allowDeselect={false}
+      maxDropdownHeight={320}
+      leftSection={<LineSample style={value} />}
+      leftSectionWidth={72}
+      leftSectionPointerEvents="none"
+      renderOption={({ option }) => (
+        <Group gap="xs" wrap="nowrap">
+          <LineSample style={option.value as LineStyleKind} />
+          <Text size="xs">{option.label}</Text>
+        </Group>
+      )}
+      onChange={(next) => next && onChange(next as LineStyleKind)}
+      {...rest}
+    />
   );
 }
 
@@ -57,22 +91,11 @@ export function LineStyleField({
 }) {
   const { t } = useTranslation();
   return (
-    <div>
-      <Text size="xs" c="dimmed" mb={4}>
-        {t("annotation.lineStyleLabel", "Line type")}
-      </Text>
-      <SegmentedControl
-        size="xs"
-        fullWidth
-        value={value}
-        onChange={onChange}
-        options={[
-          { value: "solid", label: t("annotation.lineSolid", "Solid") },
-          { value: "dashed", label: t("annotation.lineDashed", "Dashed") },
-          { value: "dotted", label: t("annotation.lineDotted", "Dotted") },
-        ]}
-      />
-    </div>
+    <LineStyleSelect
+      label={t("annotation.lineStyleLabel", "Line type")}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 

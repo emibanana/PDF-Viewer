@@ -6,7 +6,10 @@ import { armMeasureTool } from "@editor/services/markups/markupController";
 import { measureSpecForToolId } from "@editor/services/markups/markupModel";
 import { useMarkupsUi } from "@editor/services/markups/markupsUiStore";
 import { useActiveFileKey } from "@editor/services/markups/pageScaleStore";
-import { MeasureToolbar, useToolLabels } from "@editor/components/viewer/markups/MeasureToolbar";
+import {
+  MeasureToolbar,
+  useToolLabels,
+} from "@editor/components/viewer/markups/MeasureToolbar";
 import { PageScaleSection } from "@editor/components/viewer/markups/PageScaleSection";
 import { PropertiesPanel } from "@editor/components/viewer/markups/PropertiesPanel";
 import { ToolDefaultsPanel } from "@editor/components/viewer/markups/ToolDefaultsPanel";
@@ -15,9 +18,9 @@ import "@editor/components/viewer/markups/MarkupsDocks.css";
 import "@editor/components/viewer/markups/MarkupsProperties.css";
 
 /**
- * The Measure panel of the left panel: the measurement tools, the scale of the page in view (or
- * of the selected markup's page), then the selected markup's properties, or the armed tool's
- * defaults when nothing is selected. Mount it only while it is shown: leaving it disarms the
+ * The Measure panel of the left panel: the measurement tools, the selected markup's properties,
+ * then the scale of its page. With nothing selected, the scale of the page in view comes first,
+ * then the armed tool's defaults. Mount it only while it is shown: leaving it disarms the
  * tool and ends a scale calibration, so the pages stop capturing clicks.
  */
 export function MeasurePanel() {
@@ -38,10 +41,18 @@ export function MeasurePanel() {
     [],
   );
 
+  const scaleSection = (
+    <PageScaleSection
+      fileKey={fileKey}
+      pageIndex={scalePage}
+      totalPages={viewerPage.totalPages}
+    />
+  );
+
   return (
     <div className="measure-panel" data-testid="markups-measure-panel">
       <MeasureToolbar />
-      <PageScaleSection fileKey={fileKey} pageIndex={scalePage} totalPages={viewerPage.totalPages} />
+      {!selected && scaleSection}
       {selected ? (
         <PropertiesPanel key={selected.id} annotation={selected} />
       ) : armedSpec ? (
@@ -52,8 +63,14 @@ export function MeasurePanel() {
           pageIndex={scalePage}
         />
       ) : (
-        <p className="markups-dock__empty">{t("markups.dock.noSelection", "Select a markup to see its properties.")}</p>
+        <p className="markups-dock__empty">
+          {t(
+            "markups.dock.noSelection",
+            "Select a markup to see its properties.",
+          )}
+        </p>
       )}
+      {selected && scaleSection}
     </div>
   );
 }

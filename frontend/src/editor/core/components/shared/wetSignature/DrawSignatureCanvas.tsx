@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState } from "react";
-import { Stack, Group, ColorPicker, Slider, Text } from "@mantine/core";
+import { Stack, Group, Slider, Text } from "@mantine/core";
+import { ColorPalette } from "@editor/ui/ColorPalette";
 import { Button } from "@editor/ui/Button";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
@@ -125,19 +126,7 @@ export const DrawSignatureCanvas: React.FC<DrawSignatureCanvasProps> = ({
           <Text size="xs" mb={4}>
             {t("certSign.collab.signRequest.penColor", "Pen Color")}
           </Text>
-          <ColorPicker
-            value={penColor}
-            onChange={setPenColor}
-            format="hex"
-            size="xs"
-            // The saturation area and hue bar are role="slider" divs; these are
-            // their only accessible names.
-            saturationLabel={t(
-              "colorPicker.saturation",
-              "Saturation and brightness",
-            )}
-            hueLabel={t("colorPicker.hue", "Hue")}
-          />
+          <ColorPalette value={penColor} onPick={setPenColor} />
         </div>
         <div style={{ flex: 2 }}>
           <Text size="xs" mb={4}>

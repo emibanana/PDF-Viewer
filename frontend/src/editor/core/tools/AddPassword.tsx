@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEndpointEnabled } from "@editor/hooks/useEndpointConfig";
-import { useViewScopedFiles } from "@editor/hooks/tools/shared/useViewScopedFiles";
+import { useToolFiles } from "@editor/hooks/tools/shared/useToolFiles";
 
 import { createToolFlow } from "@editor/components/tools/shared/createToolFlow";
 
@@ -22,7 +22,7 @@ import { usePdfAccess } from "@editor/hooks/usePdfAccess";
 
 const AddPassword = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
   const { t } = useTranslation();
-  const selectedFiles = useViewScopedFiles();
+  const selectedFiles = useToolFiles();
   const access = usePdfAccess(selectedFiles[0]);
 
   const [collapsedPermissions, setCollapsedPermissions] = useState(true);

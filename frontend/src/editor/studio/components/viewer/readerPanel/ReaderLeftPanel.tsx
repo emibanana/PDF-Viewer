@@ -186,7 +186,7 @@ export function ReaderLeftPanel({ recent }: { recent: ReactNode }) {
   };
 
   return (
-    <>
+    <div className="reader-panel-slot" data-open={open || undefined}>
       {!open && (
         <div className="side-panel-strip side-panel-strip--start">
           <ActionIcon
@@ -204,7 +204,7 @@ export function ReaderLeftPanel({ recent }: { recent: ReactNode }) {
       <aside
         className="reader-panel"
         data-testid="reader-left-panel"
-        hidden={!open}
+        inert={!open}
         {...dropHandlers}
       >
         <div className="reader-panel__header">
@@ -269,6 +269,6 @@ export function ReaderLeftPanel({ recent }: { recent: ReactNode }) {
           </section>
         </div>
       </aside>
-    </>
+    </div>
   );
 }

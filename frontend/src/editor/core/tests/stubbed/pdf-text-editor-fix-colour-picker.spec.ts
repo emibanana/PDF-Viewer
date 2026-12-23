@@ -9,7 +9,7 @@ import path from "path";
 //      clicking Undo re-dispatched SetColour after the undo landed and the text
 //      stayed recoloured (past the 600ms coalesce window).
 //  (B) that same re-emission made one committed pick cost two Ctrl+Z.
-//  (C) the saturation dropdown stayed portalled over the page, swallowing the
+//  (C) the dropdown stayed portalled over the page, swallowing the
 //      next click on a run, and Escape did not dismiss it.
 //
 // Judged on the page bitmap, the history depth and hit-testing - not on the
@@ -228,7 +228,7 @@ test.describe("PDF text editor - fill colour picker", () => {
     ).toBe(1);
   });
 
-  // (C) The saturation dropdown is portalled over the top of the page, so a
+  // (C) The dropdown is portalled over the top of the page, so a
   // committed pick has to close it or it eats the next click on a run.
   test("the picker does not sit over the page after a pick", async ({
     page,
@@ -243,7 +243,7 @@ test.describe("PDF text editor - fill colour picker", () => {
     expect(
       onTop,
       "nothing from the colour picker may cover the page after a pick",
-    ).not.toContain("ColorInput");
+    ).not.toContain("palette");
 
     // ...so one click - not a priming click - selects that run.
     await page
@@ -285,14 +285,11 @@ test.describe("PDF text editor - fill colour picker", () => {
       "#000000",
     );
 
-    // Open the picker and pick out of the saturation square itself.
+    // Open the picker and pick out of the free picker's saturation square.
     await page.getByTestId("pdf-editor-colour").click();
-    const overlay = page
-      .locator(".mantine-ColorInput-saturationOverlay")
-      .first();
-    await expect(overlay).toBeVisible({ timeout: 3_000 });
-    // The saturation area stacks three overlays; click the container itself.
-    const saturation = page.locator(".mantine-ColorInput-saturation").first();
+    await page.getByRole("button", { name: "More colors" }).click();
+    const saturation = page.locator(".mantine-ColorPicker-saturation").first();
+    await expect(saturation).toBeVisible({ timeout: 3_000 });
     const box = (await saturation.boundingBox())!;
     await saturation.click({ position: { x: box.width - 4, y: 4 } });
     await page.waitForTimeout(1500);
@@ -312,9 +309,7 @@ test.describe("PDF text editor - fill colour picker", () => {
     await openEditor(page, PARAGRAPH_PDF);
     await selectRun(page, HEADING);
 
-    const overlay = page
-      .locator(".mantine-ColorInput-saturationOverlay")
-      .first();
+    const overlay = page.locator(".sui-palette").first();
     await page.getByTestId("pdf-editor-colour").click();
     await expect(
       overlay,

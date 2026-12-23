@@ -46,6 +46,7 @@ const Redact = (_props: BaseToolProps) => {
 
   return createToolFlow({
     files: {
+      picker: "none",
       selectedFiles: scopedFiles,
       isCollapsed: false,
     },

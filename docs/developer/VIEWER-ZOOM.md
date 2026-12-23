@@ -68,4 +68,10 @@ Every glide frame is a synchronous React commit (`flushSync`) plus a forced layo
 
 Any new per-page overlay that draws per-annotation geometry should render inside a `ZoomSettledLayer` too.
 
-To measure, build for production and run `node frontend/scripts/perf/zoom-frames.mjs <preview url> <file.pdf> [pageIndex]`. It reports frame-time percentiles, long tasks and the main thread's top self-time functions for a 12-notch glide in and out. On the 277-markup A1 sheet, p90 went from 67 ms with 35 long tasks per glide to 16.7 ms with none.
+The PDF text editor's page layer (`ViewerEditLayer.tsx`) follows the same rule with `useSettlingScale`: it holds a text box per line and draws the page with PDFium **on the main thread**, so per-frame layout cost 3 to 4 s of blocked time per 12-notch glide (p90 97 to 139 ms). It is laid out at the settled zoom and stretched in between, and once the zoom stops `PageView` redraws the bitmap in bands (`renderInBands`), yielding between them so the next notch can cancel it. The editor converts screen distances at the scale it is laid out at, so a press or key during the stretch settles it at once; that repaints the text under the pointer, and `pressAgain` replays the press that landed on a removed node.
+
+## Refitting when the pages area changes width
+
+`RefitOnResizeBridge.tsx` answers the viewport plugin's resize event in the same frame (`flushSync`), so a side panel's width animation and the page's fit-width zoom are one movement. Keep it in step rather than debounced: the zoom plugin's own refit waits 150 ms and shows as a second jump. It reacts to the outer width only, because a refit can add or remove the scrollbar, and it holds the document's position at the viewport's top edge.
+
+To measure, build for production and run `node frontend/scripts/perf/zoom-frames.mjs <preview url> <file.pdf> [pageIndex] [toolId]` (a tool id such as `pdfTextEditor` opens that tool first). It reports frame-time percentiles, long tasks and the main thread's top self-time functions for a 12-notch glide in and out. On the 277-markup A1 sheet, p90 went from 67 ms with 35 long tasks per glide to 16.7 ms with none.

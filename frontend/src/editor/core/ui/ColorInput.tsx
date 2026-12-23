@@ -4,10 +4,8 @@ import {
   useEffect,
   useState,
 } from "react";
-import {
-  ColorInput as MantineColorInput,
-  type ColorInputProps as MantineColorInputProps,
-} from "@mantine/core";
+import type { ColorInputProps as MantineColorInputProps } from "@mantine/core";
+import { PaletteColorInput } from "@editor/ui/PaletteColorInput";
 import { useInputAria } from "@editor/ui/ariaForwarding";
 import "@editor/ui/MantineForms.css";
 
@@ -30,13 +28,9 @@ export interface ColorInputProps {
   onChange?: (value: string) => void;
   /** Fires once when picking finishes (pointer up / blur), not every drag frame — for committing expensive updates. */
   onChangeEnd?: (value: string) => void;
-  defaultValue?: string;
 
   // Behaviour
   format?: "hex" | "hexa" | "rgb" | "rgba" | "hsl" | "hsla";
-  swatches?: string[];
-  swatchesPerRow?: number;
-  withPicker?: boolean;
   /** Restrict the gamut live: every change is run through this (handle sticks at the boundary), receiving the previous in-gamut value so a clamp can preserve hue at achromatic extremes. */
   clampValue?: (value: string, previous: string) => string;
 
@@ -66,11 +60,7 @@ type PassthroughProps = Pick<
   | "value"
   | "onChange"
   | "onChangeEnd"
-  | "defaultValue"
   | "format"
-  | "swatches"
-  | "swatchesPerRow"
-  | "withPicker"
   | "popoverProps"
   | "placeholder"
   | "id"
@@ -85,7 +75,7 @@ type PassthroughProps = Pick<
 >;
 
 /**
- * SUI colour picker input with swatch preview and popover picker. Use with
+ * SUI colour input with swatch preview and the palette dropdown. Use with
  * <FormField> for labels and error display. Appearance is locked to SUI tokens.
  *
  * Defaults to hex format. Pass `popoverProps={{ withinPortal: true, zIndex: Z }}` when
@@ -99,10 +89,6 @@ export function ColorInput({
   onChange,
   onChangeEnd,
   clampValue,
-  defaultValue,
-  swatches,
-  swatchesPerRow,
-  withPicker,
   popoverProps,
   placeholder,
   id,
@@ -119,7 +105,7 @@ export function ColorInput({
   const inputRef = useInputAria({ describedBy: ariaDescribedBy });
 
   // With a clamp, this component owns the displayed value so the picker reflects the constraint live (clamped and mirrored back each frame); without one, value/handlers pass straight through.
-  const [clamped, setClamped] = useState(value ?? defaultValue ?? "");
+  const [clamped, setClamped] = useState(value ?? "");
   useEffect(() => {
     if (value !== undefined) setClamped(value);
   }, [value]);
@@ -138,11 +124,7 @@ export function ColorInput({
 
   const passthroughProps: PassthroughProps = {
     ...constrainedProps,
-    defaultValue,
     format,
-    swatches,
-    swatchesPerRow,
-    withPicker,
     popoverProps,
     placeholder,
     id,
@@ -157,7 +139,7 @@ export function ColorInput({
   };
 
   return (
-    <MantineColorInput
+    <PaletteColorInput
       size={inputSize}
       // Boolean error applies invalid styling without rendering Mantine's own
       // message element — FormField owns the visible error text.

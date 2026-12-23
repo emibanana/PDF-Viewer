@@ -319,10 +319,7 @@ test.describe("PDF text editor - formatting popovers stay open", () => {
     const before = await fillOf(page, body);
 
     await page.getByTestId("pdf-editor-colour").click();
-    const saturation = page.locator(".mantine-ColorInput-saturation").first();
-    await expect(saturation).toBeVisible();
-    const box = (await saturation.boundingBox())!;
-    await saturation.click({ position: { x: box.width - 4, y: 4 } });
+    await page.getByRole("button", { name: "#e53935" }).click();
 
     await expect.poll(() => fillOf(page, body)).not.toBe(before);
   });

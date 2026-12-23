@@ -29,7 +29,7 @@
 
 /* On a narrow window an open panel covers the page rather than squeezing it. */
 @media (max-width: 64rem) {
-  .home-row .reader-panel:not([hidden]),
+  .home-row .reader-panel,
   .home-row
     .tool-panel:not(.tool-panel--collapsed, .tool-panel--fullscreen-active) {
     position: absolute;
@@ -39,10 +39,29 @@
     box-shadow: 0 0 24px rgba(0, 0, 0, 0.18);
   }
 
-  .home-row .reader-panel:not([hidden]) {
-    inset-inline-start: 0;
-    height: auto;
+  /* Positioned by the row, so the slot, kept at the strip's width, does not clip it. */
+  .home-row .reader-panel-slot,
+  .home-row .reader-panel-slot[data-open] {
+    position: static;
+    width: 2rem;
+  }
+
+  .home-row .reader-panel-slot > .side-panel-strip {
+    position: static;
+    height: 100%;
+  }
+
+  .home-row .reader-panel {
+    inset-inline: 0 auto;
     background: var(--c-surface);
+    transition: opacity 300ms ease-out;
+  }
+
+  .home-row .reader-panel-slot:not([data-open]) > .reader-panel {
+    opacity: 0;
+    transition:
+      opacity 300ms ease-out,
+      visibility 0s 300ms;
   }
 
   .home-row
@@ -52,7 +71,7 @@
   }
 
   /* The toolbar stays reachable above an open panel. */
-  .home-row:has(.workbench-bar) .reader-panel:not([hidden]),
+  .home-row:has(.workbench-bar) .reader-panel,
   .home-row:has(.workbench-bar)
     .tool-panel:not(.tool-panel--collapsed, .tool-panel--fullscreen-active) {
     top: 39px;

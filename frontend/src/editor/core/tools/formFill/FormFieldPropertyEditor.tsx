@@ -12,8 +12,8 @@ import {
   Text,
   Alert,
   Tooltip,
-  ColorInput,
 } from "@mantine/core";
+import { PaletteColorInput } from "@editor/ui/PaletteColorInput";
 import { Button } from "@editor/ui/Button";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { ActionIcon } from "@editor/ui/ActionIcon";
@@ -453,7 +453,7 @@ export function FormFieldPropertyEditor({
       {!isSignature && (
         <Stack gap={6}>
           <Group grow gap={6} align="flex-start">
-            <ColorInput
+            <PaletteColorInput
               size="xs"
               label={t("formFill.editor.fillColor", "Background")}
               format="hex"
@@ -461,7 +461,7 @@ export function FormFieldPropertyEditor({
               placeholder={t("formFill.editor.none", "None")}
               onChange={(v) => onChange({ fillColor: v })}
             />
-            <ColorInput
+            <PaletteColorInput
               size="xs"
               label={t("formFill.editor.borderColor", "Border")}
               format="hex"
@@ -483,7 +483,7 @@ export function FormFieldPropertyEditor({
             }
           />
           {(isVariableText || isButton) && (
-            <ColorInput
+            <PaletteColorInput
               size="xs"
               label={t("formFill.editor.textColor", "Text colour")}
               format="hex"

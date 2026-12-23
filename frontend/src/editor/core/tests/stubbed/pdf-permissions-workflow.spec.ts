@@ -102,9 +102,6 @@ for (const { name, route } of [
       .click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page).toHaveURL(route);
-    await expect(page.getByTestId("tool-file-list")).toContainText(
-      "owner-only-restricted.pdf",
-    );
     await expect(
       page.getByRole("button", { name: "Back to all tools", exact: true }),
     ).toBeVisible();

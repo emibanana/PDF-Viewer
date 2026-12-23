@@ -4,6 +4,7 @@ import {
   createToolSteps,
   ToolStepProvider,
 } from "@editor/components/tools/shared/ToolStep";
+import type { FilesToolStepProps } from "@editor/components/tools/shared/FilesToolStep";
 import { ScopedOperationButton } from "@editor/components/tools/shared/ScopedOperationButton";
 import { ToolOperationHook } from "@editor/hooks/tools/shared/useToolOperation";
 import {
@@ -21,8 +22,8 @@ export interface FilesStepConfig {
   selectedFiles: StirlingFile[];
   isCollapsed?: boolean;
   minFiles?: number;
-  onCollapsedClick?: () => void;
   isVisible?: boolean;
+  picker?: FilesToolStepProps["picker"];
 }
 
 export interface MiddleStepConfig {
@@ -125,7 +126,7 @@ export function createToolFlow<TParams = unknown>(
             selectedFiles: config.files.selectedFiles,
             isCollapsed: config.files.isCollapsed,
             minFiles: config.files.minFiles,
-            onCollapsedClick: config.files.onCollapsedClick,
+            picker: config.files.picker,
             showUnavailableFiles: !config.review.isVisible,
           })}
 

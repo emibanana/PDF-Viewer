@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { Button } from "@editor/ui/Button";
+import { useShowInMarkupsList } from "@editor/components/viewer/markups/MarkupsBottomDock";
+import { showReaderNavTab } from "@editor/utils/readerNavStore";
 import type { FirstLinkTarget } from "@editor/components/viewer/useAnnotationMenuHandlers";
 import "@editor/components/viewer/TextSelectionMenu.css";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
@@ -36,6 +38,40 @@ export function EditTextButton({ onEdit }: { onEdit: () => void }) {
         <Icon name="pencil" size={18} />
       </button>
     </Tooltip>
+  );
+}
+
+/** Shows the markup's row in the Markups List, and its properties in the side panel. */
+export function MarkupPanelButtons() {
+  const { t } = useTranslation();
+  const showInList = useShowInMarkupsList();
+  const propertiesLabel = t("annotation.properties", "Properties");
+  const listLabel = t("annotation.showInList", "Show in Markups List");
+  return (
+    <>
+      {showInList && (
+        <Tooltip label={listLabel} withArrow>
+          <button
+            type="button"
+            className="embedpdf-floating-btn"
+            onClick={showInList}
+            aria-label={listLabel}
+          >
+            <Icon name="table-of-contents" size={18} />
+          </button>
+        </Tooltip>
+      )}
+      <Tooltip label={propertiesLabel} withArrow>
+        <button
+          type="button"
+          className="embedpdf-floating-btn"
+          onClick={() => showReaderNavTab("measure")}
+          aria-label={propertiesLabel}
+        >
+          <Icon name="sliders-horizontal" size={18} />
+        </button>
+      </Tooltip>
+    </>
   );
 }
 

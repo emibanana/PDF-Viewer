@@ -42,7 +42,7 @@ test("changing a colour keeps the annotation menu open", async ({ page }) => {
     .getByRole("button", { name: /^Change Colou?r$/ })
     .first()
     .click();
-  await page.locator(".mantine-ColorPicker-swatch").nth(2).click();
+  await page.locator(".sui-palette__swatch").nth(2).click();
 
   await expect(menu).toBeVisible({ timeout: 10_000 });
   await expect(menu.getByRole("button", { name: "Delete" })).toBeVisible();

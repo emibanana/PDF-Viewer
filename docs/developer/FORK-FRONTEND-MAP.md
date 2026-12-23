@@ -43,7 +43,7 @@ The Java backend, Gradle, Docker and `app/` are gone. Font fixtures for the text
 
 ## Left rail and reader panel
 
-`core/components/shared/quickNav/QuickNavRailBase.tsx` measures its entries and folds the ones that do not fit into a "More" dropdown (`useOverflowedIds`, testid `quick-nav-more`); a new entry needs no extra work for that. The reader/editor left panel has one fixed width, `--reader-panel-w` in `studio/components/viewer/readerPanel/ReaderLeftPanel.css`; panels inside it must fit that width. There is no documentation browser and no admin settings in this app: do not add them back.
+`core/components/shared/quickNav/QuickNavRailBase.tsx` measures its entries and folds the ones that do not fit into a "More" dropdown (`useOverflowedIds`, testid `quick-nav-more`); a new entry needs no extra work for that. The reader/editor left panel has one fixed width, `--reader-panel-w` in `studio/components/viewer/readerPanel/ReaderLeftPanel.css`; panels inside it must fit that width. Its scrollers show no scrollbar; a blurred bottom edge, driven by a CSS scroll timeline, says there is more below. Add a new scroller to both selector lists in that file. There is no documentation browser and no admin settings in this app: do not add them back.
 
 There is one desktop layout at every window size: no phone layout and no viewport hooks. Both side panels retract to a strip with a chevron; below 64rem an open panel covers the workbench (`core/components/layout/sidePanels.css`).
 
@@ -73,6 +73,9 @@ Everything the app remembers about the user lives in one file: `%APPDATA%\app.pd
 - Revu sizes a cloud's scallops by the room `/Rect` leaves around the shape, not by `/BE /I`. `cloudSizeWrite` (`cloudModel.ts`) gives a loaded cloud the intensity that draws that size, and the save pass puts the file's `/I` back.
 - An unedited markup shows the file's own appearance. `useAppearanceStream: false` on a tool or renderer throws it away for every markup it matches, including other programs'.
 - Markups stack in the file's `/Annots` order. A `zIndex` on a renderer lifts every markup it matches above later ones, so Revu's filled callout boxes hid the photos and sketches drawn on them.
+
+- A selected markup's properties are edited in one place, the Measure panel (`PropertiesPanel.tsx`); the floating bar's Properties and Show in Markups List buttons only open panels. Line styles are the dash patterns in `core/components/annotation/shared/annotationStyle.ts`.
+- Every colour field uses `core/ui/ColorPalette.tsx` (a matrix, with the free picker under "More colors"): as a dropdown through `PaletteColorInput` or `ColorInput`, never Mantine's `ColorInput` or `ColorPicker` directly.
 
 ## Right-click and Shift
 

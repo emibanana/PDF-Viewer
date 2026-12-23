@@ -1,5 +1,6 @@
 import { useId } from "react";
-import { Stack, Text, Select, ColorInput } from "@mantine/core";
+import { Stack, Text, Select } from "@mantine/core";
+import { PaletteColorInput } from "@editor/ui/PaletteColorInput";
 import { useTranslation } from "react-i18next";
 import { AddWatermarkParameters } from "@editor/hooks/tools/addWatermark/useAddWatermarkParameters";
 import { alphabetOptions } from "@editor/constants/addWatermarkConstants";
@@ -29,7 +30,7 @@ const WatermarkTextStyle = ({
         <Text id={colorLabelId} size="xs" fw={500}>
           {t("watermark.settings.color", "Colour")}
         </Text>
-        <ColorInput
+        <PaletteColorInput
           aria-labelledby={colorLabelId}
           value={parameters.customColor}
           onChange={(value) => onParameterChange("customColor", value)}

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useCallback, useState } from "react";
-import { Stack, Text, Divider, ColorInput } from "@mantine/core";
+import { Stack, Text, Divider } from "@mantine/core";
+import { PaletteColorInput } from "@editor/ui/PaletteColorInput";
 import { Button } from "@editor/ui/Button";
 import {
   useRedaction,
@@ -159,7 +160,7 @@ export default function ManualRedactionControls({
           )}
         </Text>
 
-        <ColorInput
+        <PaletteColorInput
           label={t("redact.manual.colorLabel", "Redaction Colour")}
           value={manualRedactColor}
           onChange={setManualRedactColor}

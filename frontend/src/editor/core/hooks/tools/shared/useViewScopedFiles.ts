@@ -4,6 +4,7 @@ import { useViewer } from "@editor/contexts/ViewerContext";
 import { useNavigationState } from "@editor/contexts/NavigationContext";
 import { StirlingFile, StirlingFileStub } from "@editor/types/fileContext";
 
+/** The viewed file in the viewer, every open file elsewhere. A tool that can run on several files uses useToolFiles. */
 export function useViewScopedFiles(ignoreViewerScope = false): StirlingFile[] {
   const { activeFileIndex } = useViewer();
   const { files: allFiles } = useAllFiles();

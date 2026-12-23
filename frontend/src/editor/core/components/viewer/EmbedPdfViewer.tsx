@@ -67,6 +67,8 @@ import {
 } from "@editor/types/fileContext";
 import { useViewerWorkbenchBarButtons } from "@editor/components/viewer/useViewerWorkbenchBarButtons";
 import { StampPlacementOverlay } from "@editor/components/viewer/StampPlacementOverlay";
+import { useReaderBarAutoHide } from "@editor/components/viewer/useReaderBarAutoHide";
+import { useReaderMode } from "@editor/contexts/ToolWorkflowContext";
 import { useViewerWheelZoom } from "@editor/components/viewer/useViewerWheelZoom";
 import { useFormFill } from "@editor/tools/formFill/FormFillContext";
 import { FormSaveBar } from "@editor/tools/formFill/FormSaveBar";
@@ -87,22 +89,9 @@ import {
   PAGES_PAST_INSET_ATTR,
   usePagesPastInset,
 } from "@editor/components/viewer/usePagesPastInset";
-import { shouldRefitOnResize } from "@editor/components/viewer/refitOnResize";
 import "@editor/components/viewer/viewerPages.css";
 
 // ──────────────────────────────────────────────────────────────────────────────
-
-/** Waits out the margin transition (0.3s) before refitting, so it fits the final width. */
-const FIT_WIDTH_SETTLE_MS = 350;
-
-/** The widest page the viewer has mounted in `area`, in CSS pixels; 0 when none. */
-function widestPage(area: HTMLElement): number {
-  let widest = 0;
-  for (const page of area.querySelectorAll("[data-page-index]")) {
-    widest = Math.max(widest, page.getBoundingClientRect().width);
-  }
-  return widest;
-}
 
 export interface EmbedPdfViewerProps {
   onClose?: () => void;
@@ -826,6 +815,11 @@ const EmbedPdfViewerContent = ({
   }, [activeFiles, previewFile, bookmarkCacheKey]);
 
   useViewerWheelZoom(viewerRef, zoomActions.zoomBy);
+  const readerMode = useReaderMode();
+  const pageBarHidden = useReaderBarAutoHide(
+    viewerRef,
+    readerMode && !pageToolActive && !previewFile,
+  );
 
   const viewerKeyCommand = useViewerKeyCommand();
   useDocumentUndoShortcut(
@@ -1889,40 +1883,6 @@ const EmbedPdfViewerContent = ({
     }
   }, [currentFile, currentFileId, fetchFormFields, isCurrentFileEncrypted]);
 
-  const hasPages = !!effectiveFile;
-  // A sidebar or a page tool's column narrows the pages area without a window resize.
-  useEffect(() => {
-    const area = pdfContainerRef.current;
-    if (!area) return;
-    let width = area.clientWidth;
-    // The margin animates, so the observer sees every width in between; compare
-    // against the width before the change began, not the last frame of it.
-    let settledWidth = width;
-    let settle: number | undefined;
-    const observer = new ResizeObserver(() => {
-      if (Math.abs(area.clientWidth - width) < 1) return;
-      width = area.clientWidth;
-      window.clearTimeout(settle);
-      settle = window.setTimeout(() => {
-        const before = settledWidth;
-        settledWidth = area.clientWidth;
-        const { level } = getZoomState();
-        const refit = shouldRefitOnResize({
-          fitting: level === ZoomMode.FitWidth || level === ZoomMode.Automatic,
-          before,
-          after: settledWidth,
-          widestPage: widestPage(area),
-        });
-        if (refit) zoomActions.requestZoom(ZoomMode.FitWidth);
-      }, FIT_WIDTH_SETTLE_MS);
-    });
-    observer.observe(area);
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(settle);
-    };
-  }, [hasPages, getZoomState, zoomActions]);
-
   // One content panel at most, against the edge, with the thumbnails strip
   // to its left.
   const sidebarDockElement = useSidebarDock()?.element ?? null;
@@ -2172,7 +2132,10 @@ const EmbedPdfViewerContent = ({
             background: "transparent",
           }}
         >
-          <div style={{ pointerEvents: "auto" }}>
+          <div
+            className="pdf-viewer-toolbar-dock__bar"
+            data-hidden={pageBarHidden || undefined}
+          >
             <PdfViewerToolbar
               currentPage={scrollState.currentPage}
               totalPages={scrollState.totalPages}

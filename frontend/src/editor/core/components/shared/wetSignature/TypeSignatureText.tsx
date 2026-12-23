@@ -1,11 +1,5 @@
-import {
-  Stack,
-  TextInput,
-  Select,
-  ColorPicker,
-  Slider,
-  Text,
-} from "@mantine/core";
+import { Stack, TextInput, Select, Slider, Text } from "@mantine/core";
+import { ColorPalette } from "@editor/ui/ColorPalette";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
@@ -151,18 +145,7 @@ export const TypeSignatureText: React.FC<TypeSignatureTextProps> = ({
         <Text size="sm" mb={4}>
           {t("certSign.collab.signRequest.textColor", "Text Color")}
         </Text>
-        <ColorPicker
-          value={color}
-          onChange={onColorChange}
-          format="hex"
-          // The saturation area and hue bar are role="slider" divs; these are
-          // their only accessible names.
-          saturationLabel={t(
-            "colorPicker.saturation",
-            "Saturation and brightness",
-          )}
-          hueLabel={t("colorPicker.hue", "Hue")}
-        />
+        <ColorPalette value={color} onPick={onColorChange} />
       </div>
 
       {/* Preview */}

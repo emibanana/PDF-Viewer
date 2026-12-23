@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { Icon } from "@editor/ui/Icon";
 import {
-  ColorInput,
   Group,
   Menu,
   NumberInput,
@@ -9,6 +8,7 @@ import {
   Select,
   Tooltip,
 } from "@mantine/core";
+import { PaletteColorInput } from "@editor/ui/PaletteColorInput";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import {
@@ -219,7 +219,7 @@ export function FormatGroup({
         data-testid="pdf-editor-font-size"
         style={NO_SHRINK}
       />
-      <ColorInput
+      <PaletteColorInput
         size={inputSize}
         w={touch ? (fillPickerOpen ? 150 : 96) : fillPickerOpen ? 116 : 74}
         withEyeDropper={false}
@@ -305,7 +305,7 @@ export function FormatGroup({
         </Popover.Target>
         <Popover.Dropdown>
           <Group gap="xs" align="center" wrap="nowrap">
-            <ColorInput
+            <PaletteColorInput
               size="xs"
               w={132}
               value={outlineHex}

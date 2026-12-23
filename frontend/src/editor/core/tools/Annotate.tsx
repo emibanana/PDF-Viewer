@@ -853,6 +853,7 @@ const Annotate = (_props: BaseToolProps) => {
         ];
   return createToolFlow({
     files: {
+      picker: "none",
       selectedFiles: editableFiles,
       isCollapsed: false,
     },

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useViewScopedFiles } from "@editor/hooks/tools/shared/useViewScopedFiles";
+import { useToolFiles } from "@editor/hooks/tools/shared/useToolFiles";
 import {
   createToolFlow,
   type MiddleStepConfig,
@@ -19,7 +19,7 @@ const AddPageNumbers = ({
   onError,
 }: BaseToolProps) => {
   const { t } = useTranslation();
-  const selectedFiles = useViewScopedFiles();
+  const selectedFiles = useToolFiles();
 
   const params = useAddPageNumbersParameters();
   const operation = useAddPageNumbersOperation();
