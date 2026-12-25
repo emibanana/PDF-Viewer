@@ -58,6 +58,10 @@ export const isMacLike = (): boolean => {
   );
 };
 
+export const isLinuxDesktop = (): boolean =>
+  typeof navigator !== "undefined" &&
+  /X11;.*Linux/.test(navigator.userAgent ?? "");
+
 export const modShortcut = (key: string): string =>
   isMacLike() ? `⌘${key}` : `Ctrl+${key}`;
 

@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { usePrintCapability } from "@embedpdf/plugin-print/react";
+import { alert } from "@editor/components/toast";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useDocumentReady } from "@editor/components/viewer/hooks/useDocumentReady";
 import { printPdfExternally, printsExternally } from "@editor/services/printExternal";
@@ -15,6 +17,7 @@ export interface PrintAPIBridgeProps {
  * Connects the PDF print plugin to the shared ViewerContext.
  */
 export function PrintAPIBridge({ canPrint = false }: PrintAPIBridgeProps) {
+  const { t } = useTranslation();
   const { provides: print } = usePrintCapability();
   const { registerBridge, exportActions } = useViewer();
   const exportRef = useRef(exportActions);
@@ -35,7 +38,15 @@ export function PrintAPIBridge({ canPrint = false }: PrintAPIBridgeProps) {
               void exportRef.current
                 .saveAsCopy()
                 .then((bytes) => bytes && printPdfExternally(bytes))
-                .catch((error: unknown) => console.error("Print failed:", error));
+                .catch((error: unknown) =>
+                  alert({
+                    alertType: "error",
+                    title: t("viewer.printFailed", "Could not print"),
+                    body: error instanceof Error ? error.message : String(error),
+                    privateBody: true,
+                    durationMs: 8000,
+                  }),
+                );
               return;
             }
             print.print();
@@ -47,7 +58,7 @@ export function PrintAPIBridge({ canPrint = false }: PrintAPIBridgeProps) {
     return () => {
       registerBridge("print", null);
     };
-  }, [print, documentReady, registerBridge, canPrint]);
+  }, [print, documentReady, registerBridge, canPrint, t]);
 
   return null;
 }

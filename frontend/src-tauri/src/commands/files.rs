@@ -189,7 +189,7 @@ mod os_codes {
     }
 }
 
-/// errno values as macOS numbers them; `kind` is where Windows' numbers are interpreted instead.
+/// errno values: the first three and `ACCESS_DENIED` are the same on macOS and Linux.
 #[cfg(not(windows))]
 mod os_codes {
     use super::WriteErrorKind;
@@ -197,12 +197,25 @@ mod os_codes {
     const EBUSY: i32 = 16;
     const ENOSPC: i32 = 28;
     const EROFS: i32 = 30;
-    const ENETDOWN: i32 = 50;
-    const ETIMEDOUT: i32 = 60;
-    const ENAMETOOLONG: i32 = 63;
-    const EHOSTDOWN: i32 = 64;
-    const EDQUOT: i32 = 69;
     pub const ACCESS_DENIED: i32 = 13;
+
+    #[cfg(target_os = "macos")]
+    mod numbered {
+        pub const ENETDOWN: i32 = 50;
+        pub const ETIMEDOUT: i32 = 60;
+        pub const ENAMETOOLONG: i32 = 63;
+        pub const EHOSTDOWN: i32 = 64;
+        pub const EDQUOT: i32 = 69;
+    }
+    #[cfg(target_os = "linux")]
+    mod numbered {
+        pub const ENETDOWN: i32 = 100;
+        pub const ETIMEDOUT: i32 = 110;
+        pub const ENAMETOOLONG: i32 = 36;
+        pub const EHOSTDOWN: i32 = 112;
+        pub const EDQUOT: i32 = 122;
+    }
+    use numbered::{EDQUOT, EHOSTDOWN, ENAMETOOLONG, ENETDOWN, ETIMEDOUT};
 
     pub fn kind(code: i32) -> Option<WriteErrorKind> {
         match code {

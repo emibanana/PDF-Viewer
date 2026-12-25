@@ -36,7 +36,8 @@ const SYSTEM_FONTS: &[(&str, &str)] = &[
     ("chinese-traditional.ttc", "msjh.ttc"),
 ];
 
-/// macOS ships the same Microsoft core fonts under their full names. The Segoe UI and CJK names
+/// macOS ships the same Microsoft core fonts under their full names, and so does Linux' optional
+/// msttcorefonts package, with underscores for the spaces. The Segoe UI and CJK names
 /// stay unmapped, so the page keeps its bundled fallback for them.
 #[cfg(not(windows))]
 const SYSTEM_FONTS: &[(&str, &str)] = &[
@@ -64,13 +65,20 @@ fn fonts_dir() -> PathBuf {
     PathBuf::from(windows).join("Fonts")
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
 fn fonts_dir() -> PathBuf {
     PathBuf::from("/System/Library/Fonts/Supplemental")
 }
 
+#[cfg(target_os = "linux")]
+fn fonts_dir() -> PathBuf {
+    PathBuf::from("/usr/share/fonts/truetype/msttcorefonts")
+}
+
 fn path_for(name: &str) -> Option<PathBuf> {
     let (_, file) = SYSTEM_FONTS.iter().find(|(served, _)| *served == name)?;
+    #[cfg(target_os = "linux")]
+    let file = file.replace(' ', "_");
     let path = fonts_dir().join(file);
     path.is_file().then_some(path)
 }

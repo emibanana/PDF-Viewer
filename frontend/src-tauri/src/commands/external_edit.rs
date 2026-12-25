@@ -87,9 +87,55 @@ fn launch_editor(path: &Path) -> Result<(), String> {
     open_on_mac(path, None)
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
-fn launch_editor(_path: &Path) -> Result<(), String> {
-    Err("Opening an image editor is only supported on Windows and macOS".to_string())
+#[cfg(target_os = "linux")]
+fn launch_editor(path: &Path) -> Result<(), String> {
+    open_on_linux(path, "image/png")
+}
+
+/// `value` without the path entries inside `app_dir`; None when it has none of them.
+#[cfg(target_os = "linux")]
+fn without_app_dir(value: &str, app_dir: &str) -> Option<String> {
+    let inside = |entry: &&str| entry.starts_with(app_dir);
+    if !value.split(':').any(|entry| inside(&entry)) {
+        return None;
+    }
+    let kept: Vec<&str> = value.split(':').filter(|entry| !inside(entry)).collect();
+    Some(kept.join(":"))
+}
+
+/// Opens `path` in the default app for `mime`, or in the next one when this app is the default:
+/// printing would otherwise hand the pages straight back to us.
+#[cfg(target_os = "linux")]
+fn open_on_linux(path: &Path, mime: &str) -> Result<(), String> {
+    use gtk::gio::{self, prelude::*};
+
+    let is_this_app = |app: &gio::AppInfo| {
+        app.executable()
+            .file_name()
+            .is_some_and(|name| name.to_string_lossy().starts_with("PDF-Viewer"))
+    };
+    let app = gio::AppInfo::default_for_type(mime, false)
+        .into_iter()
+        .chain(gio::AppInfo::all_for_type(mime))
+        .find(|app| !is_this_app(app))
+        .ok_or_else(|| format!("No other app is installed for {mime}"))?;
+
+    // An AppImage points library and plugin paths into its own mount, which breaks other programs.
+    let context = gio::AppLaunchContext::new();
+    if let Ok(app_dir) = std::env::var("APPDIR") {
+        for (name, value) in std::env::vars_os() {
+            let Some(kept) = value.to_str().and_then(|value| without_app_dir(value, &app_dir)) else {
+                continue;
+            };
+            if kept.is_empty() {
+                context.unsetenv(name);
+            } else {
+                context.setenv(name, kept);
+            }
+        }
+    }
+    app.launch(&[gio::File::for_path(path)], Some(&context))
+        .map_err(|e| e.to_string())
 }
 
 /// Writes the raw request body to a new scratch file with `extension` in the temp folder and
@@ -133,16 +179,18 @@ pub async fn external_edit_open(request: Request<'_>) -> Result<String, String> 
     Ok(path.to_string_lossy().into_owned())
 }
 
-/// Opens the raw request body (a PDF) in Preview, where the user prints it. WKWebView cannot
-/// print the PDF engine's hidden frame, which is how printing works on Windows. The scratch file
-/// is swept after a day.
+/// Opens the raw request body (a PDF) in another PDF app, where the user prints it: Preview on
+/// macOS, the default PDF app on Linux. WebKit cannot print the PDF engine's hidden frame, which is
+/// how printing works on Windows. The scratch file is swept after a day.
 #[tauri::command]
 pub async fn print_pdf_external(request: Request<'_>) -> Result<(), String> {
     let path = write_scratch(&request, "pdf")?;
     #[cfg(target_os = "macos")]
     let opened = open_on_mac(&path, Some("Preview"));
-    #[cfg(not(target_os = "macos"))]
-    let opened: Result<(), String> = Err("Printing through another app is only needed on macOS".to_string());
+    #[cfg(target_os = "linux")]
+    let opened = open_on_linux(&path, "application/pdf");
+    #[cfg(windows)]
+    let opened: Result<(), String> = Err("Printing through another app is not needed on Windows".to_string());
     if let Err(e) = &opened {
         let _ = std::fs::remove_file(&path);
         add_log(format!("Print could not start: {e}"));

@@ -185,7 +185,35 @@ fn font_dirs() -> Vec<PathBuf> {
     dirs
 }
 
-#[cfg(not(target_os = "macos"))]
+/// Linux sorts fonts into nested folders by format and family, so every folder is listed.
+#[cfg(target_os = "linux")]
+fn font_dirs() -> Vec<PathBuf> {
+    let mut pending = vec![
+        PathBuf::from("/usr/share/fonts"),
+        PathBuf::from("/usr/local/share/fonts"),
+    ];
+    if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+        pending.push(home.join(".local/share/fonts"));
+        pending.push(home.join(".fonts"));
+    }
+    let mut dirs = Vec::new();
+    while let Some(dir) = pending.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        // `file_type` does not follow symlinks, so a link back up the tree cannot loop.
+        pending.extend(
+            entries
+                .flatten()
+                .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+                .map(|entry| entry.path()),
+        );
+        dirs.push(dir);
+    }
+    dirs
+}
+
+#[cfg(windows)]
 fn font_dirs() -> Vec<PathBuf> {
     let windows = std::env::var_os("WINDIR").unwrap_or_else(|| r"C:\Windows".into());
     let mut dirs = vec![PathBuf::from(windows).join("Fonts")];

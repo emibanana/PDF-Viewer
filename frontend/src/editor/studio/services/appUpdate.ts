@@ -1,5 +1,6 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { isTauriRuntime } from "@editor/services/tauriFiles";
+import { isLinuxDesktop } from "@editor/utils/hotkeys";
 
 const LATEST_RELEASE_URL = "https://api.github.com/repos/emibanana/PDF-Viewer/releases/latest";
 
@@ -118,10 +119,11 @@ export async function checkForAppUpdate(current: string, signal?: AbortSignal): 
     update: {
       version: latest,
       // The in-app installer is a Windows MSI; on a Mac the link is the .dmg, or the release
-      // page while the build is still attaching it.
+      // page while the build is still attaching it; on Linux it is the release page, which has
+      // both the .deb and the AppImage.
       url: onMac() ? (pickMacDmgUrl(assets) ?? url) : url,
       publishedAt: typeof publishedAt === "string" ? publishedAt : null,
-      installer: onMac() ? null : pickInstaller(assets),
+      installer: onMac() || isLinuxDesktop() ? null : pickInstaller(assets),
     },
   };
 }

@@ -1,0 +1,115 @@
+# Builds the Linux packages (.deb and AppImage, x64) and drives the installed app on two Ubuntu
+# releases. Run it from the Actions tab, or push a vX.Y.Z tag to also attach the packages to that
+# tag's release once the app tests pass. A change to the build itself is tested on its pull request.
+name: Build Linux packages
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/build-linux.yml
+      - frontend/scripts/linux/**
+      - frontend/src-tauri/**
+  push:
+    branches: [linux]
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # The oldest supported Ubuntu: a binary runs on systems with the same or a newer glibc.
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/src-tauri
+      - name: Install build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patchelf xdg-utils
+      - run: npm ci
+      - run: npx tauri build --bundles deb,appimage
+      - name: Test the Rust host
+        run: cargo test --release --manifest-path src-tauri/Cargo.toml
+      - name: Name the packages
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          bundle=src-tauri/target/release/bundle
+          cp "$bundle"/deb/*.deb "PDF-Viewer_${version}_linux_x64.deb"
+          cp "$bundle"/appimage/*.AppImage "PDF-Viewer_${version}_linux_x64.AppImage"
+          dpkg-deb -I PDF-Viewer_*.deb
+          dpkg-deb --fsys-tarfile PDF-Viewer_*.deb | tar -xO --wildcards '*.desktop'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: frontend/PDF-Viewer_*_linux_x64.*
+
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: packages
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/tauri-driver
+          key: tauri-driver-2-${{ matrix.os }}
+      - name: Install the app and the test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./packages/*.deb webkit2gtk-driver xvfb openbox xdotool dbus-x11 imagemagick libfuse2
+          command -v tauri-driver || cargo install tauri-driver --version '^2' --locked
+      - name: Drive the installed app
+        run: |
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" sh -c \
+            'openbox & exec node frontend/scripts/linux/smoke-test.mjs /usr/bin/PDF-Viewer frontend/public/samples/Sample.pdf results'
+      - name: Start the AppImage
+        run: |
+          chmod +x packages/*.AppImage
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" sh -c '
+            openbox &
+            HOME=$(mktemp -d) ./packages/*.AppImage "$PWD/frontend/public/samples/Sample.pdf" & app=$!
+            timeout 60 sh -c "until xdotool search --onlyvisible --name Sample; do sleep 1; done"; found=$?
+            sleep 3; import -window root results/appimage.png
+            kill -0 $app && exit $found'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-${{ matrix.os }}
+          path: results
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" PDF-Viewer_*_linux_x64.* --clobber --repo "${{ github.repository }}"

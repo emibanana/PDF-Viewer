@@ -1,0 +1,8 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "bundle": {
+    "targets": ["deb", "appimage"],
+    "shortDescription": "PDF viewer, markup and takeoff tool",
+    "longDescription": "Free and open-source PDF viewer, editor and markup tool with calibrated measurement and quantity takeoff."
+  }
+}
