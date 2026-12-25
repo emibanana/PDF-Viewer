@@ -89,8 +89,28 @@ fn app_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
 
 const QUIT_MENU_ID: &str = "quit";
 
+/// WebKitGTK aborts at launch when its GPU renderer cannot load libGLESv2, which a system running
+/// the AppImage may not have. Its other renderer does without. The library must not be bundled
+/// instead: a copy that does not match the system's OpenGL libraries leaves the window blank.
+#[cfg(target_os = "linux")]
+fn use_basic_rendering_without_gles() {
+    use std::ffi::{c_char, c_int, c_void};
+    extern "C" {
+        fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
+    }
+    const RTLD_LAZY: c_int = 1;
+    // SAFETY: a valid C string and flag; the handle is left open for the life of the app.
+    let gles = unsafe { dlopen(c"libGLESv2.so.2".as_ptr(), RTLD_LAZY) };
+    if gles.is_null() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    use_basic_rendering_without_gles();
+
     tauri::Builder::default()
         .manage(InstalledFonts::default())
         .register_uri_scheme_protocol("sysfont", |_ctx, request| serve_system_font(request))

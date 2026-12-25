@@ -120,7 +120,7 @@ The installer is fetched with Windows' own `curl.exe` (no extra HTTP crate), sav
 
 - `src-tauri/tauri.linux.conf.json` is merged over `tauri.conf.json` on Linux only; the packages come from `.github/workflows/build-linux.yml`, which also drives the installed app with `scripts/linux/smoke-test.mjs`.
 - Build on the oldest supported Ubuntu: a binary needs the glibc it was built with, or a newer one.
-- WebKitGTK loads `libGLESv2` at run time, so the packager does not see it; `tauri.linux.conf.json` adds it to the AppImage, which otherwise crashes at launch where it is not installed.
+- WebKitGTK's GPU renderer loads `libGLESv2` at run time and aborts without it, so `lib.rs` turns that renderer off where the library is missing. Do not bundle it in the AppImage: Ubuntu 22.04's copy leaves the window blank on systems with newer OpenGL libraries, such as Ubuntu 24.04.
 - WebKit sends a `pointerleave` when pointer capture ends, even if the pointer did not move, and the engine's line, square and circle handlers cancel on it (`clickToClickLineHandler.ts` withholds it between the two clicks).
 - Printing and "edit in your image editor" open the default app for the type through GIO (`commands/external_edit.rs`). This app is skipped, or printing would open the pages in itself when it is the default PDF app.
 - The webview is WebKitGTK, so what fails in WKWebView on macOS usually fails here too. No OCR, no in-app update install and no default-app button; a file dropped on the window has no disk path, so it is saved with Save as.

@@ -82,12 +82,18 @@ jobs:
       - name: Start the AppImage
         run: |
           chmod +x packages/*.AppImage
-          dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" sh -c '
-            openbox &
-            HOME=$(mktemp -d) ./packages/*.AppImage "$PWD/frontend/public/samples/Sample.pdf" & app=$!
-            timeout 60 sh -c "until xdotool search --onlyvisible --name Sample; do sleep 1; done"; found=$?
-            sleep 3; import -window root results/appimage.png
-            kill -0 $app && exit $found'
+          start() {
+            dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" sh -c '
+              openbox &
+              HOME=$(mktemp -d) ./packages/*.AppImage "$PWD/frontend/public/samples/Sample.pdf" & app=$!
+              timeout 60 sh -c "until xdotool search --onlyvisible --name Sample; do sleep 1; done"; found=$?
+              sleep 3; import -window root "results/$1.png"
+              kill -0 $app && exit $found' sh "$1"
+          }
+          start appimage
+          # Not every system has this library, and WebKitGTK aborts without it unless the app steps in.
+          sudo rm /usr/lib/x86_64-linux-gnu/libGLESv2.so.2*
+          start appimage-without-gles
       - uses: actions/upload-artifact@v4
         if: always()
         with:
