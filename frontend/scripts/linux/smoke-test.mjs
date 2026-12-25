@@ -1,9 +1,8 @@
 // Drives the installed Linux app through WebDriver: open, measure, save, print, second launch.
-// Needs a display, a session bus, tauri-driver, WebKitWebDriver and xdotool; see
+// Needs a display, a session bus, WebKitWebDriver and xdotool; see
 // .github/workflows/build-linux.yml. Usage: node smoke-test.mjs <app> <pdf> <output folder>
 import { spawn, execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { inflateSync } from "node:zlib";
 
@@ -11,6 +10,11 @@ const [app, samplePdf, outDir] = process.argv.slice(2).map((arg) => resolve(arg)
 const DRIVER = "http://127.0.0.1:4444";
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 mkdirSync(outDir, { recursive: true });
+
+// A home of its own: the test writes file associations and app settings.
+const home = join(outDir, "home");
+process.env.HOME = home;
+for (const name of ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"]) delete process.env[name];
 
 const plan = join(outDir, "Plan é 1.pdf");
 const second = join(outDir, "Second plan.pdf");
@@ -21,15 +25,15 @@ copyFileSync(samplePdf, second);
 const printed = join(outDir, "printed.pdf");
 const catcher = join(outDir, "print-catcher.sh");
 writeFileSync(catcher, `#!/bin/sh\ncp "$1" "${printed}"\n`, { mode: 0o755 });
-const applications = join(homedir(), ".local/share/applications");
+const applications = join(home, ".local/share/applications");
 mkdirSync(applications, { recursive: true });
-mkdirSync(join(homedir(), ".config"), { recursive: true });
+mkdirSync(join(home, ".config"), { recursive: true });
 writeFileSync(
   join(applications, "print-catcher.desktop"),
   `[Desktop Entry]\nType=Application\nName=Print catcher\nExec="${catcher}" %f\nMimeType=application/pdf;\n`,
 );
 writeFileSync(
-  join(homedir(), ".config/mimeapps.list"),
+  join(home, ".config/mimeapps.list"),
   "[Default Applications]\napplication/pdf=PDF Viewer.desktop\n[Added Associations]\napplication/pdf=print-catcher.desktop;\n",
 );
 
@@ -55,7 +59,11 @@ async function until(what, check, timeoutMs = 30_000) {
   throw new Error(`Timed out waiting for ${what}${last ? `: ${last.message}` : ""}`);
 }
 
-const driver = spawn("tauri-driver", [], { stdio: "inherit" });
+// Tauri only lets a driver control the webview when this variable is set.
+const driver = spawn("WebKitWebDriver", ["--port=4444"], {
+  stdio: "inherit",
+  env: { ...process.env, TAURI_WEBVIEW_AUTOMATION: "true" },
+});
 let session;
 const at = (path) => `/session/${session}${path}`;
 const js = (script, ...args) => call("POST", at("/execute/sync"), { script, args });
@@ -130,9 +138,9 @@ async function step(name, run) {
 
 let failure;
 try {
-  await until("tauri-driver", async () => (await fetch(`${DRIVER}/status`)).ok);
+  await until("WebKitWebDriver", async () => (await fetch(`${DRIVER}/status`)).ok);
   ({ sessionId: session } = await call("POST", "/session", {
-    capabilities: { alwaysMatch: { "tauri:options": { application: app, args: [plan] } } },
+    capabilities: { alwaysMatch: { "webkitgtk:browserOptions": { binary: app, args: [plan] } } },
   }));
 
   await step("opens the PDF given on the command line", async () => {
@@ -140,6 +148,9 @@ try {
       js(
         "const page = document.querySelector('[data-page-index=\"0\"]'); return !!page && [...page.querySelectorAll('img, canvas')].some((el) => (el.naturalWidth ?? el.width) > 0);",
       ),
+    );
+    await until("the page picture on screen", () =>
+      js("const r = document.querySelector('[data-page-index=\"0\"]').getBoundingClientRect(); return r.width > 100 && r.top < innerHeight;"),
     );
     await shot("1-open");
   });
@@ -166,12 +177,16 @@ try {
     });
   });
 
-  await step("measures a length", async () => {
-    const box = await js(
+  /** Clicks points given as fractions of the visible part of page 1. */
+  const clickPage = async (...points) => {
+    const [left, top, width, height] = await js(
       "const r = document.querySelector('[data-page-index=\"0\"]').getBoundingClientRect(); return [r.left, Math.max(r.top, 0), r.width, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)];",
     );
-    await clickAt(box[0] + box[2] * 0.25, box[1] + box[3] * 0.4);
-    await clickAt(box[0] + box[2] * 0.65, box[1] + box[3] * 0.4);
+    for (const [x, y] of points) await clickAt(left + width * x, top + height * y);
+  };
+
+  await step("measures a length with two clicks", async () => {
+    await clickPage([0.25, 0.2], [0.65, 0.2]);
     const caption = await until("the measured value", () =>
       js("return document.querySelector('[data-testid=\"dimension-annotation\"]')?.textContent;"),
     );
@@ -180,7 +195,20 @@ try {
     return caption;
   });
 
-  await step("saves the measurement into the same file", async () => {
+  await step("measures an area", async () => {
+    await keys("\uE008", "a");
+    await clickPage([0.25, 0.35], [0.6, 0.35], [0.6, 0.6], [0.25, 0.6]);
+    await keys("\uE007");
+    const label = await until("the measured area", () =>
+      js(
+        "return [...document.querySelectorAll('[data-testid=\"measure-label\"], [data-testid=\"measure-caption\"]')].map((el) => el.textContent).find((text) => /\\d+\\.\\d+ (sq m|m²)/.test(text));",
+      ),
+    );
+    await shot("3-area");
+    return label;
+  });
+
+  await step("saves the measurements into the same file", async () => {
     await click('[data-testid="reader-save"]');
     await until("the saved file", () => pdfText(plan).includes("/Measure"));
     const leftovers = readdirSync(outDir).filter((name) => name.endsWith(".tmp"));

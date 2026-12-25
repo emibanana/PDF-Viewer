@@ -11,7 +11,6 @@ on:
       - frontend/scripts/linux/**
       - frontend/src-tauri/**
   push:
-    branches: [linux]
     tags: ["v*.*.*"]
 
 permissions:
@@ -72,15 +71,10 @@ jobs:
         with:
           name: linux-packages
           path: packages
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin/tauri-driver
-          key: tauri-driver-2-${{ matrix.os }}
       - name: Install the app and the test tools
         run: |
           sudo apt-get update
           sudo apt-get install -y ./packages/*.deb webkit2gtk-driver xvfb openbox xdotool dbus-x11 imagemagick libfuse2
-          command -v tauri-driver || cargo install tauri-driver --version '^2' --locked
       - name: Drive the installed app
         run: |
           dbus-run-session -- xvfb-run -a -s "-screen 0 1440x900x24" sh -c \

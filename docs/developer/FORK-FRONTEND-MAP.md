@@ -41,7 +41,7 @@ The "Wipe backend-only tools" commit removed the tool pages for compress, OCR, c
 
 Tests of removed tools were deleted or rewritten around live tools (rotate, sign, merge), and the brand-mark click tests in `pages/HomePage.startupView.test.tsx` went with the removed `.quick-nav-brand-button`. `core` and `studio` pass in full; new tests must not name a removed tool or route.
 
-The Java backend, Gradle, Docker and `app/` are gone. Font fixtures for the text-editor tests live in `src/editor/core/tests/test-fixtures/fonts/`. There is no `engine/`, no Docker/Gradle workflow, one GitHub Actions workflow (`.github/workflows/build-mac.yml`, the macOS .dmg) and no other release pipeline: checks run locally (`task check`), Windows releases are built by hand with `npx tauri build`, and `task pre-commit` runs its Python tools through pinned `uvx` calls.
+The Java backend, Gradle, Docker and `app/` are gone. Font fixtures for the text-editor tests live in `src/editor/core/tests/test-fixtures/fonts/`. There is no `engine/`, no Docker/Gradle workflow, two GitHub Actions workflows (`.github/workflows/build-mac.yml`, the macOS .dmg, and `build-linux.yml`, the .deb and AppImage) and no other release pipeline: checks run locally (`task check`), Windows releases are built by hand with `npx tauri build`, and `task pre-commit` runs its Python tools through pinned `uvx` calls.
 
 ## Left rail and reader panel
 
@@ -95,7 +95,7 @@ Everything the app remembers about the user lives in one file: `%APPDATA%\app.pd
 - GitHub's automatic asset `digest` (`sha256:...`) is checked after the download; the size is checked too. Upload the asset as-is (re-zipping or re-uploading under another name breaks the match).
 - Rust only downloads `https://github.com/emibanana/PDF-Viewer/releases/download/<tag>/<name>.msi`. If the repository is renamed or moved, change `RELEASE_URL_PREFIX` there and `LATEST_RELEASE_URL` in `appUpdate.ts` together.
 
-To release: `build-msi.ps1` raises the patch version itself (`-NoBump` keeps it), so build first, then commit the four version files, push, and run `gh release create vX.Y.Z` with both MSIs; the tag starts the Mac build, which attaches its `.dmg`. Run the browser tests against `dist/`, which that build leaves behind (`npx vite preview --mode studio`, `PLAYWRIGHT_BASE_URL`). To open the built app beside the installed one, build it with `-c` giving another `identifier`. The MSI cannot replace a running app cleanly, so ask the user to close it rather than ending the process.
+To release: `build-msi.ps1` raises the patch version itself (`-NoBump` keeps it), so build first, then commit the four version files, push, and run `gh release create vX.Y.Z` with both MSIs; the tag starts the Mac and Linux builds, which attach the `.dmg`, the `.deb` and the AppImage. Run the browser tests against `dist/`, which that build leaves behind (`npx vite preview --mode studio`, `PLAYWRIGHT_BASE_URL`). To open the built app beside the installed one, build it with `-c` giving another `identifier`. The MSI cannot replace a running app cleanly, so ask the user to close it rather than ending the process.
 
 The installer is fetched with Windows' own `curl.exe` (no extra HTTP crate), saved under `%TEMP%\PDF-Viewer-update`, then started with `msiexec /i`; the app closes every window through the normal close path, so the unsaved-changes prompt still applies. The "Do not remind me about updates" checkbox is the same flag as the Settings switch "Check for updates when the app starts" (`pdfviewer.updates.autoCheck` in localStorage); a manual "Check for Updates" still works when it is off.
 
@@ -115,6 +115,15 @@ The installer is fetched with Windows' own `curl.exe` (no extra HTTP crate), sav
 - Files are CRLF on disk; git warns about it. Keep edits line-ending neutral (read and write with `newline=''` in scripts).
 - Git Bash `/tmp` is not visible to a Windows `python`; pass paths through `cygpath -m`.
 - `git stash` / `stash pop` rewrites the mtime of every dirty file. Avoid it on this working tree; compare with `git diff` or a worktree instead.
+
+## Linux
+
+- `src-tauri/tauri.linux.conf.json` is merged over `tauri.conf.json` on Linux only; the packages come from `.github/workflows/build-linux.yml`, which also drives the installed app with `scripts/linux/smoke-test.mjs`.
+- Build on the oldest supported Ubuntu: a binary needs the glibc it was built with, or a newer one.
+- WebKitGTK loads `libGLESv2` at run time, so the packager does not see it; `tauri.linux.conf.json` adds it to the AppImage, which otherwise crashes at launch where it is not installed.
+- WebKit sends a `pointerleave` when pointer capture ends, even if the pointer did not move, and the engine's line, square and circle handlers cancel on it (`clickToClickLineHandler.ts` withholds it between the two clicks).
+- Printing and "edit in your image editor" open the default app for the type through GIO (`commands/external_edit.rs`). This app is skipped, or printing would open the pages in itself when it is the default PDF app.
+- The webview is WebKitGTK, so what fails in WKWebView on macOS usually fails here too. No OCR, no in-app update install and no default-app button; a file dropped on the window has no disk path, so it is saved with Save as.
 
 ## Per-user tooling (no admin)
 

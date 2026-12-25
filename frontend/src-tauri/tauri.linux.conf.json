@@ -3,6 +3,16 @@
   "bundle": {
     "targets": ["deb", "appimage"],
     "shortDescription": "PDF viewer, markup and takeoff tool",
-    "longDescription": "Free and open-source PDF viewer, editor and markup tool with calibrated measurement and quantity takeoff."
+    "longDescription": "Free and open-source PDF viewer, editor and markup tool with calibrated measurement and quantity takeoff.",
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/pdf-viewer.desktop"
+      },
+      "appimage": {
+        "files": {
+          "/usr/lib/libGLESv2.so.2": "/usr/lib/x86_64-linux-gnu/libGLESv2.so.2"
+        }
+      }
+    }
   }
 }

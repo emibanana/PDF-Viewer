@@ -14,6 +14,9 @@ const distance = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.y - b.y);
  * line handler. The first click's release is withheld, so the line stays in
  * progress with its preview following the cursor, and the next click away from
  * the start commits it. A drag still draws the line in one gesture.
+ *
+ * WebKit (macOS, Linux) sends a pointerleave when the first click's pointer capture ends, though
+ * the pointer has not moved. The base handler drops the line on any leave, so that one is withheld.
  */
 export function clickToClickLineHandler<
   A extends PdfAnnotationObject,
@@ -26,9 +29,11 @@ export function clickToClickLineHandler<
       const inner = base.create(context);
       let start: Position | null = null;
       let awaitingEnd = false;
+      let firstRelease: { clientX: number; clientY: number } | null = null;
       const reset = () => {
         start = null;
         awaitingEnd = false;
+        firstRelease = null;
       };
       return {
         ...inner,
@@ -42,10 +47,19 @@ export function clickToClickLineHandler<
           if (!start) return;
           if (distance(pos, start) < CLICK_DISTANCE) {
             awaitingEnd = true;
+            firstRelease = { clientX: evt.clientX, clientY: evt.clientY };
             return;
           }
           reset();
           inner.onPointerUp?.(pos, evt, modeId);
+        },
+        onPointerLeave(pos, evt, modeId) {
+          const stayedPut =
+            firstRelease?.clientX === evt.clientX &&
+            firstRelease?.clientY === evt.clientY;
+          if (awaitingEnd && stayedPut) return;
+          reset();
+          inner.onPointerLeave?.(pos, evt, modeId);
         },
         onPointerCancel(pos, evt, modeId) {
           reset();

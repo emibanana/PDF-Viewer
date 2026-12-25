@@ -29,7 +29,7 @@ Fully open source, no brand, no login required
 | Feature | PDF Viewer | Open PDF Studio | Bluebeam Revu | Acrobat Pro |
 | --- | :---: | :---: | :---: | :---: |
 | **Price** | Free | Free | Paid subscription | Paid subscription |
-| **Platforms** | Windows, macOS | Windows, macOS, Linux, Android, web | Windows, plus web and iPad | Windows, macOS, web, mobile |
+| **Platforms** | Windows, macOS, Linux | Windows, macOS, Linux, Android, web | Windows, plus web and iPad | Windows, macOS, web, mobile |
 | _Freedom and footprint_ | | | | |
 | Open source | ✅ | ✅ | ❌ | ❌ |
 | No account or sign-in | ✅ | ✅ | ❌ | ❌ |
@@ -106,7 +106,9 @@ The installer is not code-signed yet, so Windows SmartScreen may warn you the fi
 
 **macOS (13 or newer):** the `PDF-Viewer_<version>_macos_universal.dmg` from the release runs on Apple Silicon and Intel. It is not notarized: on macOS 15 open it once, then allow it under System Settings > Privacy & Security > Open Anyway (earlier versions: right-click the app, then Open). Some things differ from Windows: Print opens the pages in Preview (press Cmd+P there), updates are a download of the new .dmg, there is no text recognition (OCR) for scans yet, and there is no in-app default-app setting.
 
-Your settings and saved signatures are kept in one file, `%APPDATA%\app.pdfviewer.desktop\user-data.json`.
+**Linux (64-bit Intel/AMD):** on Ubuntu 22.04, Debian 12 or newer, download `PDF-Viewer_<version>_linux_x64.deb` and install it with `sudo apt install ./PDF-Viewer_<version>_linux_x64.deb`. On other distributions use the `.AppImage`: allow it to run as a program (`chmod +x`), then open it. Some things differ from Windows: Print opens the pages in your other PDF app to print from there, updates are a download from the Releases page, there is no text recognition (OCR) for scans yet, and there is no in-app default-app setting.
+
+Your settings and saved signatures are kept in one file, `user-data.json`, in `%APPDATA%\app.pdfviewer.desktop` on Windows and `~/.config/app.pdfviewer.desktop` on Linux.
 
 ## For contributors
 
