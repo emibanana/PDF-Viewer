@@ -29,7 +29,7 @@ Fully open source, no brand, no login required
 | Feature | PDF Viewer | Open PDF Studio | Bluebeam Revu | Acrobat Pro |
 | --- | :---: | :---: | :---: | :---: |
 | **Price** | Free | Free | Paid subscription | Paid subscription |
-| **Platforms** | Windows | Windows, macOS, Linux, Android, web | Windows, plus web and iPad | Windows, macOS, web, mobile |
+| **Platforms** | Windows, macOS | Windows, macOS, Linux, Android, web | Windows, plus web and iPad | Windows, macOS, web, mobile |
 | _Freedom and footprint_ | | | | |
 | Open source | ✅ | ✅ | ❌ | ❌ |
 | No account or sign-in | ✅ | ✅ | ❌ | ❌ |
@@ -96,8 +96,8 @@ The full feature-by-feature map is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Install
 
-1. Download the latest `PDF-Viewer_<version>_x64-setup.exe` from the [Releases page](https://github.com/emibanana/PDF-Viewer/releases).
-2. Run it. It installs for your Windows user only, so no admin rights are needed.
+1. Download the latest `PDF-Viewer_<version>_x64_user.msi` from the [Releases page](https://github.com/emibanana/PDF-Viewer/releases). To install for all users on the computer, choose `_x64_system.msi` instead.
+2. Run it. The `_user.msi` installs for your Windows user only, so no admin rights are needed; the `_system.msi` asks for them.
 3. Start **PDF Viewer** from the Start menu, or right-click a PDF and choose **Open with**.
 
 Needs Windows 10 or 11 (64-bit) with the Microsoft Edge WebView2 runtime, which Windows 11 and up-to-date Windows 10 already have.
